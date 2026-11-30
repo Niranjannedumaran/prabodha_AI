@@ -1,12 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React, { useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronDown, HelpCircle } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { Badge } from '../../components/ui/DisplayPrimitives';
 import { AppScreen } from '../../context/WorkspaceContext';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface FAQProps {
   onLaunchWorkspace: (screen?: AppScreen) => void;
@@ -62,46 +59,47 @@ const FAQ_ITEMS: FAQItem[] = [
 
 export const FAQ: React.FC<FAQProps> = ({ onLaunchWorkspace }) => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const sectionRef = useRef<HTMLElement>(null);
-  const { reducedMotion } = useTheme();
-
-  useEffect(() => {
-    if (reducedMotion || !sectionRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        '.faq-item',
-        { y: 18, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.5,
-          stagger: 0.05,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 80%',
-            once: true,
-          },
-        }
-      );
-    }, sectionRef);
-    return () => ctx.revert();
-  }, [reducedMotion]);
+  const { reducedMotion: themeReducedMotion } = useTheme();
+  const framerReduced = useReducedMotion();
+  const shouldReduce = themeReducedMotion || Boolean(framerReduced);
 
   const toggleIndex = (idx: number) => {
     setOpenIndex((prev) => (prev === idx ? null : idx));
   };
 
+  const listVariants = {
+    hidden: {},
+    visible: {
+      transition: {
+        staggerChildren: shouldReduce ? 0 : 0.055,
+      },
+    },
+  };
+
+  const itemVariants = {
+    hidden: shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { type: 'spring', damping: 28, stiffness: 160 },
+    },
+  };
+
   return (
     <section
-      ref={sectionRef}
       id="faq"
       className="py-24 sm:py-32 bg-[var(--bg-base)] text-[var(--text-primary)]"
     >
       <div className="max-w-[1280px] mx-auto px-5 sm:px-6">
         <div className="max-w-3xl mx-auto">
           {/* Header */}
-          <div className="text-center mb-12 sm:mb-14">
+          <motion.div
+            initial={shouldReduce ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 130 }}
+            className="text-center mb-12 sm:mb-14"
+          >
             <Badge tone="violet" className="mb-4 font-mono uppercase tracking-wider">
               <HelpCircle className="w-3 h-3" />
               Clarity First
@@ -112,18 +110,25 @@ export const FAQ: React.FC<FAQProps> = ({ onLaunchWorkspace }) => {
             <p className="text-base text-[var(--text-secondary)]">
               Honest answers on how Prabodha works, what it measures, and what it never promises.
             </p>
-          </div>
+          </motion.div>
 
           {/* Accordion */}
-          <div className="space-y-3">
+          <motion.div
+            variants={listVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.12 }}
+            className="space-y-3"
+          >
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openIndex === idx;
               const panelId = `faq-panel-${idx}`;
               const buttonId = `faq-button-${idx}`;
 
               return (
-                <div
+                <motion.div
                   key={item.question}
+                  variants={itemVariants}
                   className={`faq-item rounded-2xl border transition-colors ${
                     isOpen
                       ? 'bg-[var(--bg-elevated)] border-[#8B2CF5]/40 shadow-sm'
@@ -141,40 +146,58 @@ export const FAQ: React.FC<FAQProps> = ({ onLaunchWorkspace }) => {
                     <span className="font-display font-semibold text-base sm:text-lg text-[var(--text-primary)]">
                       {item.question}
                     </span>
-                    <ChevronDown
-                      className={`w-5 h-5 shrink-0 text-[#8B2CF5] dark:text-[#C98AFF] transition-transform duration-300 ${
-                        isOpen ? 'rotate-180' : 'rotate-0'
-                      }`}
-                    />
+                    <motion.div
+                      animate={{ rotate: isOpen ? 180 : 0 }}
+                      transition={
+                        shouldReduce
+                          ? { duration: 0 }
+                          : { type: 'spring', damping: 24, stiffness: 280 }
+                      }
+                      className="shrink-0"
+                    >
+                      <ChevronDown className="w-5 h-5 text-[#8B2CF5] dark:text-[#C98AFF]" />
+                    </motion.div>
                   </button>
 
-                  <div
-                    id={panelId}
-                    role="region"
-                    aria-labelledby={buttonId}
-                    className={`grid transition-all duration-300 ease-out ${
-                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                    }`}
-                  >
-                    <div className="overflow-hidden">
-                      <p className="px-5 sm:px-6 pb-5 pt-0 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-                        {item.answer}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={buttonId}
+                        initial={shouldReduce ? false : { height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={shouldReduce ? undefined : { height: 0, opacity: 0 }}
+                        transition={
+                          shouldReduce
+                            ? { duration: 0 }
+                            : {
+                                height: { type: 'spring', damping: 30, stiffness: 300 },
+                                opacity: { duration: 0.2 },
+                              }
+                        }
+                        className="overflow-hidden"
+                      >
+                        <p className="px-5 sm:px-6 pb-5 pt-0 text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                          {item.answer}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
               );
             })}
-          </div>
+          </motion.div>
 
           <div className="mt-10 text-center">
-            <button
+            <motion.button
               type="button"
+              whileHover={shouldReduce ? undefined : { x: 2 }}
               onClick={() => onLaunchWorkspace('overview')}
               className="text-sm font-medium text-[#8B2CF5] dark:text-[#C98AFF] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B2CF5] rounded"
             >
               Still curious? Try the interactive workspace prototype →
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>

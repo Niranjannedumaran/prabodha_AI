@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Layers, Compass, Map, Award } from 'lucide-react';
 import { AppScreen } from '../../context/WorkspaceContext';
+import { useTheme } from '../../context/ThemeContext';
 import { SectionGuides } from './SectionGuides';
 import { SkillGapVisualizationSVG, OutcomeIntelligenceLoopSVG } from '../../components/svg/PrabodhaMotionSVGs';
 
@@ -48,6 +50,27 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
 }) => {
   const [activeIdx, setActiveIdx] = useState(0);
   const current = STORIES[activeIdx];
+  const { reducedMotion: themeReducedMotion } = useTheme();
+  const framerReduced = useReducedMotion();
+  const shouldReduce = themeReducedMotion || Boolean(framerReduced);
+
+  const listVariants = {
+    hidden: {},
+    visible: {
+      transition: {
+        staggerChildren: shouldReduce ? 0 : 0.08,
+      },
+    },
+  };
+
+  const itemVariants = {
+    hidden: shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { type: 'spring', damping: 28, stiffness: 160 },
+    },
+  };
 
   return (
     <section
@@ -57,107 +80,172 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
       <SectionGuides />
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
-        {/* Centered Header (matches iAurora "Preparation changes everything.") */}
+        {/* Centered Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <h2 className="font-display font-medium tracking-[-0.04em] text-[2rem] sm:text-[3rem] lg:text-[3.75rem] leading-[1.08] text-[var(--text-primary)]">
+          <motion.h2
+            initial={shouldReduce ? false : { opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ type: 'spring', damping: 30, stiffness: 110 }}
+            className="font-display font-medium tracking-[-0.04em] text-[2rem] sm:text-[3rem] lg:text-[3.75rem] leading-[1.08] text-[var(--text-primary)]"
+          >
             Clarity changes everything.
-          </h2>
-          <p className="mt-4 text-base sm:text-lg text-[var(--text-secondary)] max-w-xl mx-auto leading-relaxed">
+          </motion.h2>
+          <motion.p
+            initial={shouldReduce ? false : { opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ type: 'spring', damping: 30, stiffness: 110, delay: shouldReduce ? 0 : 0.1 }}
+            className="mt-4 text-base sm:text-lg text-[var(--text-secondary)] max-w-xl mx-auto leading-relaxed"
+          >
             The moments before you start learning are your best chance to align effort with the capabilities that actually matter.
-          </p>
+          </motion.p>
         </div>
 
-        {/* 4-Story Interactive Stage (matches iAurora 4 animated cards) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-[24px] bg-[#F6F2FF] dark:bg-[#140D20] border border-[rgba(91,25,201,0.12)] dark:border-[#C98AFF]/15 p-5 sm:p-8 lg:p-10">
+        {/* 4-Story Interactive Stage */}
+        <motion.div
+          initial={shouldReduce ? false : { opacity: 0, scale: 0.97 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ type: 'spring', damping: 28, stiffness: 120, delay: shouldReduce ? 0 : 0.15 }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-[24px] bg-[#F6F2FF] dark:bg-[#140D20] border border-[rgba(91,25,201,0.12)] dark:border-[#C98AFF]/15 p-5 sm:p-8 lg:p-10"
+        >
           {/* Left: Interactive Visual Frame */}
-          <div className="lg:col-span-6 min-w-0 rounded-[18px] bg-[#090511] text-[#FAF8FF] p-6 sm:p-8 min-h-[320px] sm:min-h-[380px] flex flex-col justify-between border border-[#C98AFF]/20 shadow-elevated">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-[#D7FF00]">
-                {current.badge}
-              </span>
-              <span className="text-xs text-[#C8BEDE]">{activeIdx + 1} / {STORIES.length}</span>
-            </div>
+          <div className="lg:col-span-6 min-w-0 rounded-[18px] bg-[#090511] text-[#FAF8FF] p-6 sm:p-8 min-h-[320px] sm:min-h-[380px] flex flex-col justify-between border border-[#C98AFF]/20 shadow-elevated overflow-hidden">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`badge-${current.id}`}
+                initial={shouldReduce ? false : { opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduce ? undefined : { opacity: 0, y: 6 }}
+                transition={{ duration: 0.18 }}
+                className="flex items-center justify-between gap-3"
+              >
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[#D7FF00]">
+                  {current.badge}
+                </span>
+                <span className="text-xs text-[#C8BEDE]">
+                  {activeIdx + 1} / {STORIES.length}
+                </span>
+              </motion.div>
+            </AnimatePresence>
 
             <div className="my-6">
-              {activeIdx === 0 && (
-                <div className="space-y-4">
-                  <SkillGapVisualizationSVG current={72} target={90} label="React Architecture" />
-                  <SkillGapVisualizationSVG current={54} target={80} label="System Design" />
-                  <SkillGapVisualizationSVG current={81} target={90} label="TypeScript Systems" />
-                </div>
-              )}
-              {activeIdx === 1 && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-[12px] bg-white/5 border border-white/10 p-4">
-                    <div className="font-mono text-[10px] text-[#C98AFF]">CURRENT</div>
-                    <div className="font-display font-bold text-sm mt-1">Frontend Engineer</div>
-                    <div className="text-xs text-[#8E82AA] mt-2">72% Match</div>
-                  </div>
-                  <div className="rounded-[12px] bg-[#8B2CF5]/20 border border-[#D7FF00]/40 p-4">
-                    <div className="font-mono text-[10px] text-[#D7FF00]">TARGET ROLE</div>
-                    <div className="font-display font-bold text-sm mt-1">Senior Systems Dev</div>
-                    <div className="text-xs text-[#E8D5FF] mt-2">3 Gaps Mapped</div>
-                  </div>
-                </div>
-              )}
-              {activeIdx === 2 && <OutcomeIntelligenceLoopSVG className="max-h-[240px]" />}
-              {activeIdx === 3 && (
-                <div className="flex items-center gap-4">
-                  <img
-                    src="/assets/mascots/student-stand-thumb.png"
-                    alt="Prabodha learner with verified evidence"
-                    className="w-28 h-28 object-contain shrink-0"
-                  />
-                  <div className="space-y-2 flex-1">
-                    <div className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between">
-                      <span>Design System Tokens</span>
-                      <span className="text-[#D7FF00] font-mono">Verified</span>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={current.id}
+                  initial={shouldReduce ? false : { opacity: 0, scale: 0.96, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={shouldReduce ? undefined : { opacity: 0, scale: 0.96, y: -10 }}
+                  transition={{ type: 'spring', damping: 28, stiffness: 240 }}
+                >
+                  {activeIdx === 0 && (
+                    <div className="space-y-4">
+                      <SkillGapVisualizationSVG current={72} target={90} label="React Architecture" />
+                      <SkillGapVisualizationSVG current={54} target={80} label="System Design" />
+                      <SkillGapVisualizationSVG current={81} target={90} label="TypeScript Systems" />
                     </div>
-                    <div className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between">
-                      <span>Perf Audit Case Study</span>
-                      <span className="text-[#C98AFF] font-mono">Public</span>
+                  )}
+                  {activeIdx === 1 && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-[12px] bg-white/5 border border-white/10 p-4">
+                        <div className="font-mono text-[10px] text-[#C98AFF]">CURRENT</div>
+                        <div className="font-display font-bold text-sm mt-1">Frontend Engineer</div>
+                        <div className="text-xs text-[#8E82AA] mt-2">72% Match</div>
+                      </div>
+                      <div className="rounded-[12px] bg-[#8B2CF5]/20 border border-[#D7FF00]/40 p-4">
+                        <div className="font-mono text-[10px] text-[#D7FF00]">TARGET ROLE</div>
+                        <div className="font-display font-bold text-sm mt-1">Senior Systems Dev</div>
+                        <div className="text-xs text-[#E8D5FF] mt-2">3 Gaps Mapped</div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              )}
+                  )}
+                  {activeIdx === 2 && <OutcomeIntelligenceLoopSVG className="max-h-[240px]" />}
+                  {activeIdx === 3 && (
+                    <div className="flex items-center gap-4">
+                      <img
+                        src="/assets/mascots/student-stand-thumb.png"
+                        alt="Prabodha learner with verified evidence"
+                        className="w-28 h-28 object-contain shrink-0"
+                      />
+                      <div className="space-y-2 flex-1">
+                        <div className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between">
+                          <span>Design System Tokens</span>
+                          <span className="text-[#D7FF00] font-mono">Verified</span>
+                        </div>
+                        <div className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between">
+                          <span>Perf Audit Case Study</span>
+                          <span className="text-[#C98AFF] font-mono">Public</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onLaunchWorkspace(current.screen)}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-[#D7FF00] hover:underline w-fit"
-            >
-              <span>{current.cta}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <AnimatePresence mode="wait">
+              <motion.button
+                key={`cta-${current.id}`}
+                type="button"
+                initial={shouldReduce ? false : { opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={shouldReduce ? undefined : { opacity: 0, x: 10 }}
+                transition={{ duration: 0.18 }}
+                whileHover={shouldReduce ? undefined : { x: 3 }}
+                onClick={() => onLaunchWorkspace(current.screen)}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-[#D7FF00] hover:underline w-fit"
+              >
+                <span>{current.cta}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </motion.button>
+            </AnimatePresence>
           </div>
 
           {/* Right: 4 Selectable Story Rows */}
-          <div className="lg:col-span-6 min-w-0 space-y-3">
+          <motion.div
+            variants={listVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.2 }}
+            className="lg:col-span-6 min-w-0 space-y-3"
+          >
             {STORIES.map((story, idx) => {
               const Icon = story.icon;
               const isActive = idx === activeIdx;
               return (
-                <button
+                <motion.button
                   key={story.id}
+                  variants={itemVariants}
                   type="button"
                   onClick={() => setActiveIdx(idx)}
-                  className={`w-full text-left rounded-[14px] p-4 sm:p-5 transition-all border ${
-                    isActive
-                      ? 'bg-white dark:bg-[#1B122B] border-[#8B2CF5]/45 shadow-card'
-                      : 'bg-transparent border-transparent hover:bg-white/60 dark:hover:bg-white/5'
-                  }`}
+                  whileHover={shouldReduce ? undefined : { x: 3 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+                  className="relative w-full text-left rounded-[14px] p-4 sm:p-5 transition-colors border border-transparent"
                 >
-                  <div className="flex items-start gap-3.5">
-                    <div
-                      className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${
+                  {isActive && (
+                    <motion.span
+                      layoutId="preparation-active-card"
+                      transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                      className="absolute inset-0 rounded-[14px] bg-white dark:bg-[#1B122B] border border-[#8B2CF5]/45 shadow-card"
+                    />
+                  )}
+                  <div className="relative z-10 flex items-start gap-3.5">
+                    <motion.div
+                      animate={
+                        shouldReduce
+                          ? undefined
+                          : { scale: isActive ? [1, 1.1, 1] : 1 }
+                      }
+                      transition={{ type: 'spring', stiffness: 350, damping: 20 }}
+                      className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 transition-colors ${
                         isActive
                           ? 'bg-[#8B2CF5] text-white'
                           : 'bg-[#E8D5FF]/70 dark:bg-[#8B2CF5]/20 text-[#5B19C9] dark:text-[#C98AFF]'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
-                    </div>
+                    </motion.div>
                     <div className="min-w-0">
                       <h3 className="font-display font-semibold text-base sm:text-lg text-[var(--text-primary)]">
                         {story.title}
@@ -167,11 +255,11 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
                       </p>
                     </div>
                   </div>
-                </button>
+                </motion.button>
               );
             })}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </div>
     </section>
   );

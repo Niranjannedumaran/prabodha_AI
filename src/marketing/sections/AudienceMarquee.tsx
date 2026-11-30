@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   GraduationCap,
   BookOpen,
@@ -9,6 +10,7 @@ import {
   Award,
 } from 'lucide-react';
 import { AppScreen } from '../../context/WorkspaceContext';
+import { useTheme } from '../../context/ThemeContext';
 
 const AUDIENCES = [
   { label: 'Exam Aspirants', icon: BookOpen },
@@ -23,19 +25,33 @@ const AUDIENCES = [
 export const AudienceMarquee: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) => void }> = ({
   onLaunchWorkspace,
 }) => {
+  const { reducedMotion: themeReducedMotion } = useTheme();
+  const framerReduced = useReducedMotion();
+  const shouldReduce = themeReducedMotion || Boolean(framerReduced);
+
   return (
-    <section
+    <motion.section
       id="audiences"
+      initial={shouldReduce ? false : { opacity: 0, y: 15 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.35 }}
+      transition={{ type: 'spring', damping: 28, stiffness: 170 }}
       className="relative flex items-stretch min-h-[68px] sm:min-h-[96px] border-b border-[rgba(91,25,201,0.14)] dark:border-white/10 bg-[var(--bg-base)] overflow-hidden"
     >
       {/* Left Pinned Label */}
-      <div className="relative z-10 flex items-center px-5 sm:px-10 bg-[var(--bg-base)] border-r border-[rgba(91,25,201,0.12)] dark:border-white/10 shrink-0">
+      <motion.div
+        initial={shouldReduce ? false : { opacity: 0, x: -12 }}
+        whileInView={{ opacity: 1, x: 0 }}
+        viewport={{ once: true, amount: 0.4 }}
+        transition={{ type: 'spring', damping: 28, stiffness: 190, delay: shouldReduce ? 0 : 0.08 }}
+        className="relative z-10 flex items-center px-5 sm:px-10 bg-[var(--bg-base)] border-r border-[rgba(91,25,201,0.12)] dark:border-white/10 shrink-0"
+      >
         <h2 className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap">
           Built for:
         </h2>
-      </div>
+      </motion.div>
 
-      {/* Continuous Marquee Track (matches iAurora .use-cases-strip__track) */}
+      {/* Continuous Marquee Track */}
       <div className="flex-1 overflow-hidden flex items-center">
         <div className="use-cases-marquee-track items-center">
           {[...AUDIENCES, ...AUDIENCES].map((item, idx) => {
@@ -56,6 +72,6 @@ export const AudienceMarquee: React.FC<{ onLaunchWorkspace: (screen?: AppScreen)
           })}
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 };
