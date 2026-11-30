@@ -1,27 +1,98 @@
-import React from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { WorkspaceProvider, useWorkspace } from './context/WorkspaceContext';
-import { MarketingWebsite } from './marketing/MarketingWebsite';
 import { AppShell } from './app/AppShell';
-import { OverviewScreen } from './app/screens/OverviewScreen';
-import { GrowthGraphScreen } from './app/screens/GrowthGraphScreen';
-import { CareerScreen } from './app/screens/CareerScreen';
-import { SkillsScreen } from './app/screens/SkillsScreen';
-import { LearnScreen } from './app/screens/LearnScreen';
-import { MentorScreen } from './app/screens/MentorScreen';
-import { PracticeScreen } from './app/screens/PracticeScreen';
-import { AssessmentScreen } from './app/screens/AssessmentScreen';
-import { ProjectsScreen } from './app/screens/ProjectsScreen';
-import { PortfolioScreen } from './app/screens/PortfolioScreen';
-import { RoadmapScreen } from './app/screens/RoadmapScreen';
-import { AnalyticsScreen } from './app/screens/AnalyticsScreen';
-import { SettingsScreen } from './app/screens/SettingsScreen';
+import { ErrorBoundary } from './components/feedback/ErrorBoundary';
+import {
+  MarketingSkeleton,
+  WorkspaceScreenSkeleton,
+} from './components/feedback/PageSkeleton';
+import { NotFoundPage } from './components/feedback/NotFoundPage';
+
+const MarketingWebsite = lazy(() =>
+  import('./marketing/MarketingWebsite').then((m) => ({ default: m.MarketingWebsite }))
+);
+const OverviewScreen = lazy(() =>
+  import('./app/screens/OverviewScreen').then((m) => ({ default: m.OverviewScreen }))
+);
+const GrowthGraphScreen = lazy(() =>
+  import('./app/screens/GrowthGraphScreen').then((m) => ({ default: m.GrowthGraphScreen }))
+);
+const CareerScreen = lazy(() =>
+  import('./app/screens/CareerScreen').then((m) => ({ default: m.CareerScreen }))
+);
+const SkillsScreen = lazy(() =>
+  import('./app/screens/SkillsScreen').then((m) => ({ default: m.SkillsScreen }))
+);
+const LearnScreen = lazy(() =>
+  import('./app/screens/LearnScreen').then((m) => ({ default: m.LearnScreen }))
+);
+const MentorScreen = lazy(() =>
+  import('./app/screens/MentorScreen').then((m) => ({ default: m.MentorScreen }))
+);
+const PracticeScreen = lazy(() =>
+  import('./app/screens/PracticeScreen').then((m) => ({ default: m.PracticeScreen }))
+);
+const AssessmentScreen = lazy(() =>
+  import('./app/screens/AssessmentScreen').then((m) => ({ default: m.AssessmentScreen }))
+);
+const ProjectsScreen = lazy(() =>
+  import('./app/screens/ProjectsScreen').then((m) => ({ default: m.ProjectsScreen }))
+);
+const PortfolioScreen = lazy(() =>
+  import('./app/screens/PortfolioScreen').then((m) => ({ default: m.PortfolioScreen }))
+);
+const RoadmapScreen = lazy(() =>
+  import('./app/screens/RoadmapScreen').then((m) => ({ default: m.RoadmapScreen }))
+);
+const AnalyticsScreen = lazy(() =>
+  import('./app/screens/AnalyticsScreen').then((m) => ({ default: m.AnalyticsScreen }))
+);
+const SettingsScreen = lazy(() =>
+  import('./app/screens/SettingsScreen').then((m) => ({ default: m.SettingsScreen }))
+);
+
+const isKnownPath = (pathname: string): boolean => {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return normalized === '/' || normalized === '/index.html';
+};
 
 const AppRouter: React.FC = () => {
-  const { mode, screen } = useWorkspace();
+  const { mode, screen, setMode, navigateTo } = useWorkspace();
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
+
+  useEffect(() => {
+    const onPopState = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  if (!isKnownPath(pathname)) {
+    return (
+      <NotFoundPage
+        attemptedPath={pathname}
+        onGoHome={() => {
+          window.history.pushState({}, '', '/');
+          setPathname('/');
+          setMode('marketing');
+        }}
+        onOpenWorkspace={() => {
+          window.history.pushState({}, '', '/');
+          setPathname('/');
+          navigateTo('overview');
+        }}
+      />
+    );
+  }
 
   if (mode === 'marketing') {
-    return <MarketingWebsite />;
+    return (
+      <Suspense fallback={<MarketingSkeleton />}>
+        <MarketingWebsite />
+      </Suspense>
+    );
   }
 
   const renderScreen = () => {
@@ -57,16 +128,22 @@ const AppRouter: React.FC = () => {
     }
   };
 
-  return <AppShell>{renderScreen()}</AppShell>;
+  return (
+    <AppShell>
+      <Suspense fallback={<WorkspaceScreenSkeleton />}>{renderScreen()}</Suspense>
+    </AppShell>
+  );
 };
 
 export function App() {
   return (
-    <ThemeProvider>
-      <WorkspaceProvider>
-        <AppRouter />
-      </WorkspaceProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <WorkspaceProvider>
+          <AppRouter />
+        </WorkspaceProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 

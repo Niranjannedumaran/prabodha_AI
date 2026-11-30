@@ -1,0 +1,21 @@
+{
+  "name": "Prabodha AI",
+  "short_name": "Prabodha",
+  "description": "Personal growth intelligence platform connecting skills, learning, and verifiable evidence.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090511",
+  "theme_color": "#8B2CF5",
+  "icons": [
+    {
+      "src": "/assets/prabodha-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
