@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Clock, Bot, Users, ShieldCheck } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { SectionGuides } from './SectionGuides';
+import { ScrollWordReveal } from '../../components/motion/ScrollWordReveal';
 
 const UPCOMING = [
   {
@@ -88,15 +89,12 @@ export const FutureNextSection: React.FC = () => {
             >
               What we are building next
             </motion.span>
-            <motion.h2
-              initial={shouldReduce ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 120, delay: shouldReduce ? 0 : 0.06 }}
+            <ScrollWordReveal
+              as="h2"
+              text="Autonomous Growth Agents"
+              delay={0.05}
               className="font-display font-medium tracking-[-0.04em] text-[2rem] sm:text-[3rem] lg:text-[3.5rem] leading-[1.06] text-[var(--text-primary)]"
-            >
-              Autonomous Growth Agents
-            </motion.h2>
+            />
             <motion.p
               initial={shouldReduce ? false : { opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}

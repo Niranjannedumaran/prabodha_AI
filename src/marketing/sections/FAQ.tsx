@@ -4,6 +4,7 @@ import { ChevronDown, HelpCircle } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { Badge } from '../../components/ui/DisplayPrimitives';
 import { AppScreen } from '../../context/WorkspaceContext';
+import { ScrollWordReveal } from '../../components/motion/ScrollWordReveal';
 
 interface FAQProps {
   onLaunchWorkspace: (screen?: AppScreen) => void;
@@ -88,25 +89,27 @@ export const FAQ: React.FC<FAQProps> = ({ onLaunchWorkspace }) => {
   return (
     <section
       id="faq"
-      className="py-24 sm:py-32 bg-[var(--bg-base)] text-[var(--text-primary)]"
+      className="py-14 sm:py-20 bg-[var(--bg-base)] text-[var(--text-primary)]"
     >
       <div className="max-w-[1280px] mx-auto px-5 sm:px-6">
         <div className="max-w-3xl mx-auto">
           {/* Header */}
           <motion.div
-            initial={shouldReduce ? false : { opacity: 0, y: 24 }}
+            initial={shouldReduce ? false : { opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
             transition={{ type: 'spring', damping: 28, stiffness: 130 }}
-            className="text-center mb-12 sm:mb-14"
+            className="text-center mb-10 sm:mb-12"
           >
             <Badge tone="violet" className="mb-4 font-mono uppercase tracking-wider">
               <HelpCircle className="w-3 h-3" />
               Clarity First
             </Badge>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-4">
-              Frequently Asked Questions
-            </h2>
+            <ScrollWordReveal
+              as="h2"
+              text="Frequently Asked Questions"
+              className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-4"
+            />
             <p className="text-base text-[var(--text-secondary)]">
               Honest answers on how Prabodha works, what it measures, and what it never promises.
             </p>

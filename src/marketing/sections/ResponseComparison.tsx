@@ -11,6 +11,7 @@ import {
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { SectionGuides } from './SectionGuides';
+import { ScrollWordReveal } from '../../components/motion/ScrollWordReveal';
 
 const MANUAL_STEPS = [
   { text: 'Pick a random course playlist', active: false },
@@ -198,25 +199,15 @@ export const ResponseComparison: React.FC<{ onLaunchWorkspace: (screen?: AppScre
 
       <div className="mx-[var(--section-guide-inset)]">
         {/* Centered Heading */}
-        <div className="text-center px-6 pt-16 pb-10 sm:pb-14">
+        <div className="text-center px-6 pt-10 sm:pt-12 pb-8 sm:pb-10">
           <h2 className="font-display font-medium tracking-[-0.045em] text-[2.25rem] sm:text-[3.25rem] lg:text-[4rem] leading-[1.05] text-[var(--text-primary)] flex flex-col items-center">
-            <motion.span
-              initial={shouldReduce ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 130 }}
-            >
-              Go from guesswork to
-            </motion.span>
-            <motion.span
-              initial={shouldReduce ? false : { opacity: 0, x: 24 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 130, delay: shouldReduce ? 0 : 0.12 }}
-              className="inline-flex items-center gap-2.5 text-[#8B2CF5] mt-2"
-            >
-              <span>15 mins a day.</span>
-            </motion.span>
+            <ScrollWordReveal as="span" text="Go from guesswork to" />
+            <ScrollWordReveal
+              as="span"
+              text="15 mins a day."
+              delay={0.18}
+              className="inline-flex items-center text-[#8B2CF5] mt-2"
+            />
           </h2>
           <motion.p
             initial={shouldReduce ? false : { opacity: 0, y: 16 }}

@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { SectionGuides } from './SectionGuides';
+import { ScrollWordReveal } from '../../components/motion/ScrollWordReveal';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -95,7 +96,7 @@ export const HowStepsSticky: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) 
       <SectionGuides />
 
       {/* Centered Intro */}
-      <div className="max-w-[1100px] mx-auto px-6 pt-12 pb-6 text-center">
+      <div className="max-w-[1100px] mx-auto px-6 pt-10 pb-4 text-center">
         <motion.span
           initial={shouldReduce ? false : { opacity: 0, y: -10 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -105,20 +106,17 @@ export const HowStepsSticky: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) 
         >
           How it works
         </motion.span>
-        <motion.h2
-          initial={shouldReduce ? false : { opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ type: 'spring', damping: 30, stiffness: 110, delay: shouldReduce ? 0 : 0.06 }}
+        <ScrollWordReveal
+          as="h2"
+          mode="scrub"
+          text="Built to guide quietly. Designed to act daily."
           className="font-display font-medium tracking-[-0.04em] text-[2rem] sm:text-[3rem] lg:text-[3.75rem] leading-[1.08] mt-3 text-[var(--text-primary)]"
-        >
-          Built to guide quietly. Designed to act daily.
-        </motion.h2>
+        />
         <motion.p
-          initial={shouldReduce ? false : { opacity: 0, y: 20 }}
+          initial={shouldReduce ? false : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
-          transition={{ type: 'spring', damping: 30, stiffness: 110, delay: shouldReduce ? 0 : 0.14 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
           className="mt-4 text-base sm:text-lg text-[var(--text-secondary)] max-w-2xl mx-auto leading-relaxed"
         >
           It begins with a clear baseline before you study. Once your target is set, Prabodha keeps your daily priorities, practice, and evidence aligned.
@@ -126,9 +124,9 @@ export const HowStepsSticky: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) 
       </div>
 
       {/* Sticky 3-Step Container */}
-      <div ref={scrollWrapRef} className="relative lg:h-[185vh]">
-        <div className="lg:sticky lg:top-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:items-center">
-          <div className="w-full max-w-[1240px] mx-auto px-6 sm:px-10 py-8 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+      <div ref={scrollWrapRef} className="relative lg:h-[145vh]">
+        <div className="lg:sticky lg:top-20">
+          <div className="w-full max-w-[1240px] mx-auto px-6 sm:px-10 py-6 lg:py-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             {/* Left Visual Stage */}
             <div className="lg:col-span-6 min-w-0">
               <div className="aspect-square max-h-[500px] w-full rounded-[22px] bg-[#F6F2FF] dark:bg-[#140D20] border border-[rgba(91,25,201,0.14)] dark:border-[#C98AFF]/15 p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">

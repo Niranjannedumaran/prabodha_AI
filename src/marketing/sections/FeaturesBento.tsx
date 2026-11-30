@@ -4,6 +4,7 @@ import { Network, Sparkles, Layers, Dumbbell, Award, ArrowUpRight } from 'lucide
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { SectionGuides } from './SectionGuides';
+import { ScrollWordReveal } from '../../components/motion/ScrollWordReveal';
 
 const FEATURE_CARDS = [
   {
@@ -100,15 +101,12 @@ export const FeaturesBento: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) =
           >
             Features
           </motion.span>
-          <motion.h2
-            initial={shouldReduce ? false : { opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.35 }}
-            transition={{ type: 'spring', damping: 28, stiffness: 115, delay: shouldReduce ? 0 : 0.08 }}
+          <ScrollWordReveal
+            as="h2"
+            text="Intelligently designed for more than courses."
+            delay={0.06}
             className="font-display font-medium tracking-[-0.04em] text-[2rem] sm:text-[3rem] lg:text-[3.5rem] leading-[1.08] mt-3 text-[var(--text-primary)]"
-          >
-            Intelligently designed for more than courses.
-          </motion.h2>
+          />
         </div>
 
         {/* 5-Card Bento Grid */}

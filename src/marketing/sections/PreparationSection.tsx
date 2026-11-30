@@ -4,6 +4,7 @@ import { ArrowRight, Layers, Compass, Map, Award } from 'lucide-react';
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { SectionGuides } from './SectionGuides';
+import { ScrollWordReveal } from '../../components/motion/ScrollWordReveal';
 import { SkillGapVisualizationSVG, OutcomeIntelligenceLoopSVG } from '../../components/svg/PrabodhaMotionSVGs';
 
 const STORIES = [
@@ -81,16 +82,13 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
         {/* Centered Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <motion.h2
-            initial={shouldReduce ? false : { opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ type: 'spring', damping: 30, stiffness: 110 }}
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
+          <ScrollWordReveal
+            as="h2"
+            mode="scrub"
+            text="Clarity changes everything."
             className="font-display font-medium tracking-[-0.04em] text-[2rem] sm:text-[3rem] lg:text-[3.75rem] leading-[1.08] text-[var(--text-primary)]"
-          >
-            Clarity changes everything.
-          </motion.h2>
+          />
           <motion.p
             initial={shouldReduce ? false : { opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
