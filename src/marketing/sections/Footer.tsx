@@ -195,15 +195,15 @@ export const Footer: React.FC<{
         aria-hidden="true"
         style={shouldReduce ? {} : { y: watermarkY }}
         onClick={triggerRipple}
-        className="pointer-events-auto absolute bottom-[-0.5rem] left-1/2 -translate-x-1/2 whitespace-nowrap select-none z-0 cursor-pointer"
+        className="pointer-events-auto absolute bottom-[-0.5rem] left-0 right-0 w-full select-none z-0 cursor-pointer overflow-hidden"
       >
         <span
-          className="font-display font-black leading-none tracking-[-0.04em]"
+          className="font-display font-black leading-none tracking-[-0.02em] flex items-center justify-center"
           style={{
-            fontSize: 'clamp(4.5rem, 13vw, 11rem)',
+            fontSize: 'clamp(2.8rem, 7.5vw, 7rem)',
             WebkitTextStroke: '1px rgba(255,255,255,0.08)',
             color: 'transparent',
-            display: 'block',
+            display: 'flex',
           }}
         >
           {WATERMARK_CHARS.map((char, i) => (
