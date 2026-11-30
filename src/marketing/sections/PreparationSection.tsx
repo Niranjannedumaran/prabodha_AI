@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Layers, Compass, Map, Award } from 'lucide-react';
 import { AppScreen } from '../../context/WorkspaceContext';
@@ -50,10 +50,20 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
   onLaunchWorkspace,
 }) => {
   const [activeIdx, setActiveIdx] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const current = STORIES[activeIdx];
   const { reducedMotion: themeReducedMotion } = useTheme();
   const framerReduced = useReducedMotion();
   const shouldReduce = themeReducedMotion || Boolean(framerReduced);
+
+  // Auto-cycle smoothly across the 4 stories unless hovered or reduced-motion
+  useEffect(() => {
+    if (shouldReduce || isPaused) return;
+    const timer = window.setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % STORIES.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [shouldReduce, isPaused]);
 
   const listVariants = {
     hidden: {},
@@ -106,6 +116,8 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ type: 'spring', damping: 28, stiffness: 120, delay: shouldReduce ? 0 : 0.15 }}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-[24px] bg-[#F6F2FF] dark:bg-[#140D20] border border-[rgba(91,25,201,0.12)] dark:border-[#C98AFF]/15 p-5 sm:p-8 lg:p-10"
         >
           {/* Left: Interactive Visual Frame */}
@@ -148,42 +160,72 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
                 >
                   {activeIdx === 0 && (
                     <div className="space-y-4">
-                      <SkillGapVisualizationSVG current={72} target={90} label="React Architecture" />
-                      <SkillGapVisualizationSVG current={54} target={80} label="System Design" />
-                      <SkillGapVisualizationSVG current={81} target={90} label="TypeScript Systems" />
+                      <SkillGapVisualizationSVG current={72} target={90} label="React Architecture" darkSurface delay={0.04} />
+                      <SkillGapVisualizationSVG current={54} target={80} label="System Design" darkSurface delay={0.14} />
+                      <SkillGapVisualizationSVG current={81} target={90} label="TypeScript Systems" darkSurface delay={0.24} />
                     </div>
                   )}
                   {activeIdx === 1 && (
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-[12px] bg-white/5 border border-white/10 p-4">
+                      <motion.div
+                        initial={shouldReduce ? false : { opacity: 0, x: -12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ type: 'spring', damping: 24, stiffness: 220 }}
+                        className="rounded-[12px] bg-white/5 border border-white/10 p-4"
+                      >
                         <div className="font-mono text-[10px] text-[#C98AFF]">CURRENT</div>
                         <div className="font-display font-bold text-sm mt-1">Frontend Engineer</div>
                         <div className="text-xs text-[#8E82AA] mt-2">72% Match</div>
-                      </div>
-                      <div className="rounded-[12px] bg-[#8B2CF5]/20 border border-[#D7FF00]/40 p-4">
+                      </motion.div>
+                      <motion.div
+                        initial={shouldReduce ? false : { opacity: 0, x: 12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ type: 'spring', damping: 24, stiffness: 220, delay: 0.08 }}
+                        className="rounded-[12px] bg-[#8B2CF5]/20 border border-[#D7FF00]/40 p-4"
+                      >
                         <div className="font-mono text-[10px] text-[#D7FF00]">TARGET ROLE</div>
                         <div className="font-display font-bold text-sm mt-1">Senior Systems Dev</div>
                         <div className="text-xs text-[#E8D5FF] mt-2">3 Gaps Mapped</div>
-                      </div>
+                      </motion.div>
                     </div>
                   )}
-                  {activeIdx === 2 && <OutcomeIntelligenceLoopSVG className="max-h-[240px]" />}
+                  {activeIdx === 2 && (
+                    <motion.div
+                      initial={shouldReduce ? false : { opacity: 0, scale: 0.94 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ type: 'spring', damping: 24, stiffness: 200 }}
+                    >
+                      <OutcomeIntelligenceLoopSVG className="max-h-[240px]" />
+                    </motion.div>
+                  )}
                   {activeIdx === 3 && (
                     <div className="flex items-center gap-4">
-                      <img
+                      <motion.img
                         src="/assets/mascots/student-stand-thumb.png"
                         alt="Prabodha learner with verified evidence"
+                        animate={shouldReduce ? undefined : { y: [-3, 3, -3] }}
+                        transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
                         className="w-28 h-28 object-contain shrink-0"
                       />
                       <div className="space-y-2 flex-1">
-                        <div className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between">
+                        <motion.div
+                          initial={shouldReduce ? false : { opacity: 0, x: 12 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ type: 'spring', damping: 24, stiffness: 220 }}
+                          className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between"
+                        >
                           <span>Design System Tokens</span>
                           <span className="text-[#D7FF00] font-mono">Verified</span>
-                        </div>
-                        <div className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between">
+                        </motion.div>
+                        <motion.div
+                          initial={shouldReduce ? false : { opacity: 0, x: 12 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ type: 'spring', damping: 24, stiffness: 220, delay: 0.1 }}
+                          className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between"
+                        >
                           <span>Perf Audit Case Study</span>
                           <span className="text-[#C98AFF] font-mono">Public</span>
-                        </div>
+                        </motion.div>
                       </div>
                     </div>
                   )}

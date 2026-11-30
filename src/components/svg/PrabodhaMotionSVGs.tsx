@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -244,28 +245,64 @@ export const SkillGapVisualizationSVG: React.FC<{
   current: number;
   target: number;
   label: string;
-}> = ({ current, target, label }) => {
+  darkSurface?: boolean;
+  delay?: number;
+}> = ({ current, target, label, darkSurface = false, delay = 0 }) => {
+  const { reducedMotion } = useTheme();
   const barWidth = 280;
   const currentW = Math.round((current / 100) * barWidth);
   const targetX = Math.round((target / 100) * barWidth);
 
+  const labelFill = darkSurface ? '#FAF8FF' : 'var(--text-secondary)';
+  const metaFill = darkSurface ? '#C8BEDE' : 'var(--text-muted)';
+  const trackFill = darkSurface ? 'rgba(255,255,255,0.12)' : 'var(--bg-subtle)';
+
   return (
     <svg viewBox="0 0 320 64" className="w-full h-auto" role="img" aria-label={`${label}: current ${current}%, target ${target}%`}>
-      <text x="0" y="14" fill="var(--text-secondary)" fontSize="11" fontWeight="600" fontFamily="Inter">
+      <text x="0" y="14" fill={labelFill} fontSize="11" fontWeight="600" fontFamily="Inter">
         {label}
       </text>
-      <text x="320" y="14" textAnchor="end" fill="var(--text-muted)" fontSize="11" fontFamily="JetBrains Mono">
+      <text x="320" y="14" textAnchor="end" fill={metaFill} fontSize="11" fontFamily="JetBrains Mono">
         {current}% / {target}%
       </text>
       {/* Track */}
-      <rect x="0" y="26" width={barWidth} height="12" rx="6" fill="var(--bg-subtle)" />
+      <rect x="0" y="26" width={barWidth} height="12" rx="6" fill={trackFill} />
       {/* Target zone */}
-      <rect x={currentW} y="26" width={Math.max(0, targetX - currentW)} height="12" rx="4" fill="#8B2CF5" fillOpacity="0.22" />
+      <motion.rect
+        x={currentW}
+        y="26"
+        rx="4"
+        height="12"
+        fill="#8B2CF5"
+        fillOpacity="0.28"
+        initial={reducedMotion ? { width: Math.max(0, targetX - currentW) } : { width: 0 }}
+        animate={{ width: Math.max(0, targetX - currentW) }}
+        transition={{ duration: 0.7, delay: delay + 0.15, ease: [0.22, 1, 0.36, 1] }}
+      />
       {/* Current bar */}
-      <rect x="0" y="26" width={currentW} height="12" rx="6" fill="#8B2CF5" />
+      <motion.rect
+        x="0"
+        y="26"
+        height="12"
+        rx="6"
+        fill="#8B2CF5"
+        initial={reducedMotion ? { width: currentW } : { width: 0 }}
+        animate={{ width: currentW }}
+        transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
+      />
       {/* Target marker */}
-      <line x1={targetX} y1="21" x2={targetX} y2="43" stroke="#D7FF00" strokeWidth="2.5" strokeLinecap="round" />
-      <text x={targetX} y="56" textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="JetBrains Mono">
+      <motion.line
+        x1={targetX}
+        y1="21"
+        x2={targetX}
+        y2="43"
+        stroke="#D7FF00"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        animate={reducedMotion ? undefined : { opacity: [0.7, 1, 0.7] }}
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <text x={targetX} y="56" textAnchor="middle" fill={metaFill} fontSize="9" fontFamily="JetBrains Mono">
         Target
       </text>
     </svg>
