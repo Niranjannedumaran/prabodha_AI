@@ -8,11 +8,18 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
+import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { AnimatedPrabodhaEmblem } from '../../components/svg/PrabodhaMotionSVGs';
 
 const WATERMARK_CHARS = 'PRABODHA AI'.split('');
+
+const QUICK_LAUNCH_PILLS: { label: string; screen: AppScreen }[] = [
+  { label: 'Growth Graph', screen: 'growth' },
+  { label: 'AI Mentor', screen: 'mentor' },
+  { label: 'Project Studio', screen: 'projects' },
+];
 
 const InteractiveWatermarkLetter: React.FC<{
   char: string;
@@ -27,16 +34,16 @@ const InteractiveWatermarkLetter: React.FC<{
   const isNear = distance === 1;
   const isMid = distance === 2;
 
-  const targetY = shouldReduce ? 0 : isActive ? -12 : isNear ? -6 : isMid ? -2 : 0;
-  const targetScale = shouldReduce ? 1 : isActive ? 1.08 : isNear ? 1.03 : 1;
+  const targetY = shouldReduce ? 0 : isActive ? -14 : isNear ? -7 : isMid ? -2 : 0;
+  const targetScale = shouldReduce ? 1 : isActive ? 1.09 : isNear ? 1.035 : 1;
   const targetColor =
     isActive
       ? '#D7FF00'
       : isNear
-      ? 'rgba(201, 138, 255, 0.55)'
+      ? 'rgba(201, 138, 255, 0.72)'
       : isMid
-      ? 'rgba(139, 44, 245, 0.28)'
-      : 'rgba(255, 255, 255, 0.055)';
+      ? 'rgba(139, 44, 245, 0.42)'
+      : 'rgba(255, 255, 255, 0.11)';
 
   return (
     <motion.span
@@ -46,7 +53,7 @@ const InteractiveWatermarkLetter: React.FC<{
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.1 }}
       animate={{
-        y: rippleTick > 0 && !shouldReduce ? [0, -10, 0] : targetY,
+        y: rippleTick > 0 && !shouldReduce ? [0, -12, 0] : targetY,
         scale: targetScale,
         color: targetColor,
       }}
@@ -56,14 +63,18 @@ const InteractiveWatermarkLetter: React.FC<{
             ? { duration: 0.45, delay: index * 0.03, ease: [0.22, 1, 0.36, 1] }
             : { type: 'spring', stiffness: 320, damping: 22 },
         scale: { type: 'spring', stiffness: 340, damping: 22 },
-        color: { duration: 0.22 },
+        color: { duration: 0.2 },
         opacity: { duration: 0.5, delay: shouldReduce ? 0 : index * 0.035 },
       }}
-      className={`inline-block cursor-pointer select-none transition-shadow ${
+      className={`inline-block cursor-pointer select-none ${
         char === ' ' ? 'w-[0.28em]' : ''
       }`}
       style={{
-        textShadow: isActive ? '0 0 42px rgba(215, 255, 0, 0.32)' : 'none',
+        textShadow: isActive
+          ? '0 0 46px rgba(215, 255, 0, 0.38)'
+          : isNear
+          ? '0 0 28px rgba(139, 44, 245, 0.35)'
+          : 'none',
       }}
     >
       {char === ' ' ? '\u00A0' : char}
@@ -88,13 +99,13 @@ export const Footer: React.FC<{
   const pointerY = useMotionValue(50);
   const smoothPointerX = useSpring(pointerX, { stiffness: 140, damping: 24 });
   const smoothPointerY = useSpring(pointerY, { stiffness: 140, damping: 24 });
-  const spotlightBg = useMotionTemplate`radial-gradient(360px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(139,44,245,0.22), rgba(215,255,0,0.06) 45%, transparent 72%)`;
+  const spotlightBg = useMotionTemplate`radial-gradient(380px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(139,44,245,0.28), rgba(215,255,0,0.08) 45%, transparent 72%)`;
 
   const { scrollYProgress } = useScroll({
     target: footerRef,
     offset: ['start end', 'end end'],
   });
-  const watermarkY = useTransform(scrollYProgress, [0, 1], [28, -4]);
+  const watermarkY = useTransform(scrollYProgress, [0, 1], [24, -4]);
 
   const handleWatermarkMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (shouldReduce || !watermarkRef.current) return;
@@ -125,9 +136,50 @@ export const Footer: React.FC<{
     <footer
       ref={footerRef}
       id="footer"
-      className="relative overflow-hidden bg-[#101010] text-white pt-16 sm:pt-20 pb-6"
+      className="relative overflow-hidden bg-[#0D0816] text-white pt-16 sm:pt-20 pb-6"
     >
+      {/* Ambient top aurora glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[760px] h-[220px] rounded-full bg-gradient-to-r from-[#8B2CF5]/25 via-[#A855F7]/20 to-[#D7FF00]/10 blur-[80px]"
+      />
+
       <div className="max-w-[1280px] mx-auto px-6 sm:px-10 relative z-10">
+        {/* Interactive Status & Quick-Jump Strip */}
+        <motion.div
+          initial={shouldReduce ? false : { opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ type: 'spring', damping: 28, stiffness: 160 }}
+          className="mb-12 rounded-[16px] bg-white/[0.04] border border-white/10 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 backdrop-blur-md"
+        >
+          <div className="flex items-center gap-3">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D7FF00] opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#D7FF00]" />
+            </span>
+            <span className="font-mono text-xs text-white/80 tracking-wide">
+              PRABODHA V2 INTERACTIVE PROTOTYPE · READY TO EXPLORE
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {QUICK_LAUNCH_PILLS.map((pill) => (
+              <motion.button
+                key={pill.screen}
+                type="button"
+                whileHover={shouldReduce ? undefined : { y: -2, scale: 1.03 }}
+                whileTap={shouldReduce ? undefined : { scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                onClick={() => onLaunchWorkspace(pill.screen)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-[#8B2CF5]/30 border border-white/10 hover:border-[#C98AFF]/50 text-xs font-medium text-white/85 hover:text-white transition-colors"
+              >
+                <span>{pill.label}</span>
+                <ArrowUpRight className="w-3 h-3 text-[#D7FF00]" />
+              </motion.button>
+            ))}
+          </div>
+        </motion.div>
+
         <motion.div
           variants={containerVariants}
           initial="hidden"
@@ -240,7 +292,10 @@ export const Footer: React.FC<{
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-6 text-xs text-white/45">
           <span>© 2026 Prabodha AI. All rights reserved.</span>
-          <span>Your growth. Intelligently guided.</span>
+          <span className="inline-flex items-center gap-1.5 text-white/55">
+            <Sparkles className="w-3 h-3 text-[#C98AFF]" />
+            <span>Your growth. Intelligently guided.</span>
+          </span>
         </div>
       </div>
 
