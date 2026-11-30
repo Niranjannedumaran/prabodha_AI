@@ -3,13 +3,13 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Layers, Compass, Map, Award } from 'lucide-react';
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
+import { SectionGuides } from './SectionGuides';
 import { ScrollWordReveal } from '../../components/motion/ScrollWordReveal';
 import { SkillGapVisualizationSVG, OutcomeIntelligenceLoopSVG } from '../../components/svg/PrabodhaMotionSVGs';
 
 const STORIES = [
   {
     id: 'clarity',
-    short: 'Clarity',
     title: 'Know where you stand',
     desc: 'Separate self-declared confidence from assessment-supported and evidence-backed capability before you commit hours to the wrong topic.',
     icon: Layers,
@@ -19,7 +19,6 @@ const STORIES = [
   },
   {
     id: 'direction',
-    short: 'Paths',
     title: 'Compare real paths',
     desc: 'Inspect responsibilities, skill benchmarks, and transferable strengths across roles before locking in your next target.',
     icon: Compass,
@@ -29,7 +28,6 @@ const STORIES = [
   },
   {
     id: 'action',
-    short: 'Action',
     title: 'Turn gaps into action',
     desc: 'Every missing subskill links directly to focused lessons, applied practice drills, and sequenced Project Studio milestones.',
     icon: Map,
@@ -39,7 +37,6 @@ const STORIES = [
   },
   {
     id: 'proof',
-    short: 'Proof',
     title: 'Prove with evidence',
     desc: 'Ship reviewable deliverables and curate a private-by-default Evidence Portfolio that demonstrates real capability.',
     icon: Award,
@@ -59,6 +56,7 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
   const framerReduced = useReducedMotion();
   const shouldReduce = themeReducedMotion || Boolean(framerReduced);
 
+  // Auto-cycle smoothly across the 4 stories unless hovered or reduced-motion
   useEffect(() => {
     if (shouldReduce || isPaused) return;
     const timer = window.setInterval(() => {
@@ -88,63 +86,42 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
   return (
     <section
       id="preparation"
-      className="relative bg-[var(--bg-base)] text-[var(--text-primary)] py-14 sm:py-20"
+      className="section-guided section-guided--light relative bg-[var(--bg-base)] text-[var(--text-primary)] px-[var(--section-guide-inset)] py-12 sm:py-16"
     >
-      <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
-        {/* Apple-style Centered Editorial Header */}
-        <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-14">
+      <SectionGuides />
+
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
+        {/* Centered Header */}
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           <ScrollWordReveal
             as="h2"
             mode="scrub"
             text="Clarity changes everything."
-            className="font-display font-semibold tracking-[-0.04em] text-[2rem] sm:text-[3.1rem] lg:text-[3.75rem] leading-[1.08] text-[var(--text-primary)]"
+            className="font-display font-medium tracking-[-0.04em] text-[2rem] sm:text-[3rem] lg:text-[3.75rem] leading-[1.08] text-[var(--text-primary)]"
           />
           <motion.p
-            initial={shouldReduce ? false : { opacity: 0, y: 18 }}
+            initial={shouldReduce ? false : { opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
             transition={{ type: 'spring', damping: 30, stiffness: 110, delay: shouldReduce ? 0 : 0.1 }}
-            className="mt-3 sm:mt-4 text-[15px] sm:text-lg text-[var(--text-secondary)] max-w-xl mx-auto leading-relaxed"
+            className="mt-4 text-base sm:text-lg text-[var(--text-secondary)] max-w-xl mx-auto leading-relaxed"
           >
             The moments before you start learning are your best chance to align effort with the capabilities that actually matter.
           </motion.p>
         </div>
 
-        {/* Apple iOS Segmented Control for Mobile */}
-        <div className="flex lg:hidden justify-center mb-5">
-          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#EFEAF8] dark:bg-white/10 border border-[rgba(91,25,201,0.1)] dark:border-white/10">
-            {STORIES.map((story, idx) => {
-              const isActive = idx === activeIdx;
-              return (
-                <button
-                  key={`mob-${story.id}`}
-                  type="button"
-                  onClick={() => setActiveIdx(idx)}
-                  className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-white dark:bg-[#8B2CF5] text-[#090511] dark:text-white shadow-sm'
-                      : 'text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {story.short}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Apple-style Rounded-28px Interactive Stage */}
+        {/* 4-Story Interactive Stage */}
         <motion.div
           initial={shouldReduce ? false : { opacity: 0, scale: 0.97 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true, amount: 0.15 }}
-          transition={{ type: 'spring', damping: 28, stiffness: 120 }}
+          transition={{ type: 'spring', damping: 28, stiffness: 120, delay: shouldReduce ? 0 : 0.15 }}
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center rounded-[28px] bg-[#F5F2FA] dark:bg-[#140D20] border border-[rgba(91,25,201,0.08)] dark:border-white/10 p-4 sm:p-8 lg:p-10"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-[24px] bg-[#F6F2FF] dark:bg-[#140D20] border border-[rgba(91,25,201,0.12)] dark:border-[#C98AFF]/15 p-5 sm:p-8 lg:p-10"
         >
           {/* Left: Interactive Visual Frame */}
-          <div className="lg:col-span-6 min-w-0 rounded-[22px] bg-[#090511] text-[#FAF8FF] p-5 sm:p-8 min-h-[300px] sm:min-h-[370px] flex flex-col justify-between border border-white/10 shadow-elevated overflow-hidden">
+          <div className="lg:col-span-6 min-w-0 rounded-[18px] bg-[#090511] text-[#FAF8FF] p-6 sm:p-8 min-h-[320px] sm:min-h-[380px] flex flex-col justify-between border border-[#C98AFF]/20 shadow-elevated overflow-hidden">
             <div className="space-y-3">
               <AnimatePresence mode="wait">
                 <motion.div
@@ -172,7 +149,7 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
               </div>
             </div>
 
-            <div className="my-5 sm:my-6">
+            <div className="my-6">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={current.id}
@@ -189,12 +166,12 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
                     </div>
                   )}
                   {activeIdx === 1 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3">
                       <motion.div
                         initial={shouldReduce ? false : { opacity: 0, x: -12 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ type: 'spring', damping: 24, stiffness: 220 }}
-                        className="rounded-[14px] bg-white/5 border border-white/10 p-4"
+                        className="rounded-[12px] bg-white/5 border border-white/10 p-4"
                       >
                         <div className="font-mono text-[10px] text-[#C98AFF]">CURRENT</div>
                         <div className="font-display font-bold text-sm mt-1">Frontend Engineer</div>
@@ -204,7 +181,7 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
                         initial={shouldReduce ? false : { opacity: 0, x: 12 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ type: 'spring', damping: 24, stiffness: 220, delay: 0.08 }}
-                        className="rounded-[14px] bg-[#8B2CF5]/20 border border-[#D7FF00]/40 p-4"
+                        className="rounded-[12px] bg-[#8B2CF5]/20 border border-[#D7FF00]/40 p-4"
                       >
                         <div className="font-mono text-[10px] text-[#D7FF00]">TARGET ROLE</div>
                         <div className="font-display font-bold text-sm mt-1">Senior Systems Dev</div>
@@ -218,24 +195,24 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ type: 'spring', damping: 24, stiffness: 200 }}
                     >
-                      <OutcomeIntelligenceLoopSVG className="max-h-[220px]" />
+                      <OutcomeIntelligenceLoopSVG className="max-h-[240px]" />
                     </motion.div>
                   )}
                   {activeIdx === 3 && (
-                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                    <div className="flex items-center gap-4">
                       <motion.img
                         src="/assets/mascots/student-stand-thumb.png"
                         alt="Prabodha learner with verified evidence"
                         animate={shouldReduce ? undefined : { y: [-3, 3, -3] }}
                         transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                        className="w-24 h-24 sm:w-28 sm:h-28 object-contain shrink-0"
+                        className="w-28 h-28 object-contain shrink-0"
                       />
-                      <div className="space-y-2 w-full flex-1">
+                      <div className="space-y-2 flex-1">
                         <motion.div
                           initial={shouldReduce ? false : { opacity: 0, x: 12 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ type: 'spring', damping: 24, stiffness: 220 }}
-                          className="rounded-[12px] bg-white/10 px-3.5 py-2.5 text-xs flex justify-between"
+                          className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between"
                         >
                           <span>Design System Tokens</span>
                           <span className="text-[#D7FF00] font-mono">Verified</span>
@@ -244,7 +221,7 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
                           initial={shouldReduce ? false : { opacity: 0, x: 12 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ type: 'spring', damping: 24, stiffness: 220, delay: 0.1 }}
-                          className="rounded-[12px] bg-white/10 px-3.5 py-2.5 text-xs flex justify-between"
+                          className="rounded-[10px] bg-white/10 px-3 py-2 text-xs flex justify-between"
                         >
                           <span>Perf Audit Case Study</span>
                           <span className="text-[#C98AFF] font-mono">Public</span>
@@ -274,23 +251,13 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
             </AnimatePresence>
           </div>
 
-          {/* Mobile Active Story Summary (clean, concise, zero clutter) */}
-          <div className="lg:hidden px-1 pt-1">
-            <h3 className="font-display font-semibold text-lg text-[var(--text-primary)]">
-              {current.title}
-            </h3>
-            <p className="text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">
-              {current.desc}
-            </p>
-          </div>
-
-          {/* Desktop: 4 Selectable Story Rows */}
+          {/* Right: 4 Selectable Story Rows */}
           <motion.div
             variants={listVariants}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
-            className="hidden lg:block lg:col-span-6 min-w-0 space-y-3"
+            className="lg:col-span-6 min-w-0 space-y-3"
           >
             {STORIES.map((story, idx) => {
               const Icon = story.icon;
@@ -303,13 +270,13 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
                   onClick={() => setActiveIdx(idx)}
                   whileHover={shouldReduce ? undefined : { x: 3 }}
                   transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-                  className="relative w-full text-left rounded-[18px] p-5 transition-colors border border-transparent"
+                  className="relative w-full text-left rounded-[14px] p-4 sm:p-5 transition-colors border border-transparent"
                 >
                   {isActive && (
                     <motion.span
                       layoutId="preparation-active-card"
                       transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-                      className="absolute inset-0 rounded-[18px] bg-white dark:bg-[#1B122B] border border-[#8B2CF5]/30 shadow-card"
+                      className="absolute inset-0 rounded-[14px] bg-white dark:bg-[#1B122B] border border-[#8B2CF5]/45 shadow-card"
                     />
                   )}
                   <div className="relative z-10 flex items-start gap-3.5">
@@ -320,7 +287,7 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
                           : { scale: isActive ? [1, 1.1, 1] : 1 }
                       }
                       transition={{ type: 'spring', stiffness: 350, damping: 20 }}
-                      className={`w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0 transition-colors ${
+                      className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 transition-colors ${
                         isActive
                           ? 'bg-[#8B2CF5] text-white'
                           : 'bg-[#E8D5FF]/70 dark:bg-[#8B2CF5]/20 text-[#5B19C9] dark:text-[#C98AFF]'
@@ -329,7 +296,7 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
                       <Icon className="w-4 h-4" />
                     </motion.div>
                     <div className="min-w-0">
-                      <h3 className="font-display font-semibold text-lg text-[var(--text-primary)]">
+                      <h3 className="font-display font-semibold text-base sm:text-lg text-[var(--text-primary)]">
                         {story.title}
                       </h3>
                       <p className="text-sm text-[var(--text-secondary)] mt-1 leading-relaxed">

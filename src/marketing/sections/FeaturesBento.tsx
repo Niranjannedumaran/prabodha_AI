@@ -3,6 +3,7 @@ import { motion, useMotionTemplate, useMotionValue, useReducedMotion } from 'fra
 import { Network, Sparkles, Layers, Dumbbell, Award, ArrowUpRight, LucideIcon } from 'lucide-react';
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
+import { SectionGuides } from './SectionGuides';
 import { ScrollWordReveal } from '../../components/motion/ScrollWordReveal';
 
 interface FeatureCardItem {
@@ -71,7 +72,7 @@ const SpotlightBentoCard: React.FC<{
   const Icon = card.icon;
   const mouseX = useMotionValue(-200);
   const mouseY = useMotionValue(-200);
-  const spotlight = useMotionTemplate`radial-gradient(280px circle at ${mouseX}px ${mouseY}px, rgba(139,44,245,0.12), transparent 72%)`;
+  const spotlight = useMotionTemplate`radial-gradient(280px circle at ${mouseX}px ${mouseY}px, rgba(139,44,245,0.14), transparent 72%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (shouldReduce) return;
@@ -83,7 +84,7 @@ const SpotlightBentoCard: React.FC<{
   const cardVariants = {
     hidden: shouldReduce
       ? { opacity: 1, y: 0, scale: 1 }
-      : { opacity: 0, y: 28, scale: 0.97 },
+      : { opacity: 0, y: 34, scale: 0.96 },
     visible: {
       opacity: 1,
       y: 0,
@@ -98,10 +99,10 @@ const SpotlightBentoCard: React.FC<{
       type="button"
       onClick={() => onLaunch(card.screen)}
       onMouseMove={handleMouseMove}
-      whileHover={shouldReduce ? undefined : { scale: 1.02, y: -4 }}
+      whileHover={shouldReduce ? undefined : { scale: 1.022, y: -4 }}
       whileTap={shouldReduce ? undefined : { scale: 0.985 }}
       transition={{ type: 'spring', damping: 20, stiffness: 320 }}
-      className={`${card.span} relative overflow-hidden group text-left rounded-[28px] bg-[#F5F2FA] dark:bg-[#140D20] border border-[rgba(91,25,201,0.08)] dark:border-white/10 p-6 sm:p-8 flex flex-col justify-between min-h-[190px] sm:min-h-[230px] hover:border-[#8B2CF5]/40 hover:shadow-elevated transition-colors`}
+      className={`${card.span} relative overflow-hidden group text-left rounded-[18px] bg-white dark:bg-[#1B122B] border border-[rgba(91,25,201,0.12)] dark:border-[#C98AFF]/15 p-6 sm:p-7 flex flex-col justify-between min-h-[220px] hover:border-[#8B2CF5]/50 hover:shadow-elevated transition-colors`}
     >
       {!shouldReduce && (
         <motion.div
@@ -112,10 +113,10 @@ const SpotlightBentoCard: React.FC<{
       )}
 
       <div className="relative z-10 flex items-start justify-between gap-3 w-full">
-        <div className="w-11 h-11 rounded-[14px] bg-white dark:bg-[#8B2CF5]/20 text-[#8B2CF5] dark:text-[#C98AFF] shadow-sm flex items-center justify-center transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105">
+        <div className="w-10 h-10 rounded-[10px] bg-[#F3EEFF] dark:bg-[#8B2CF5]/20 text-[#8B2CF5] dark:text-[#C98AFF] flex items-center justify-center transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105">
           <Icon className="w-5 h-5" />
         </div>
-        <span className="font-mono text-[10px] uppercase tracking-wider px-3 py-1 rounded-full bg-white dark:bg-white/5 text-[#5B19C9] dark:text-[#D7FF00] border border-[rgba(91,25,201,0.08)] dark:border-white/10">
+        <span className="font-mono text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#F6F2FF] dark:bg-white/5 text-[#5B19C9] dark:text-[#D7FF00]">
           {card.tag}
         </span>
       </div>
@@ -154,17 +155,19 @@ export const FeaturesBento: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) =
   return (
     <section
       id="features"
-      className="relative bg-[var(--bg-base)] text-[var(--text-primary)] py-14 sm:py-20"
+      className="section-guided section-guided--light relative bg-[var(--bg-base)] text-[var(--text-primary)]"
     >
-      <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
+      <SectionGuides />
+
+      <div className="mx-[var(--section-guide-inset)] bg-[#F5F0FF] dark:bg-[#140D20] px-5 sm:px-10 lg:px-14 py-14 sm:py-20">
         {/* Centered Header */}
-        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
           <motion.span
-            initial={shouldReduce ? false : { opacity: 0, y: -8 }}
+            initial={shouldReduce ? false : { opacity: 0, y: -10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ type: 'spring', damping: 26, stiffness: 180 }}
-            className="inline-block px-3 py-1 rounded-full bg-[#F3EEFF] dark:bg-[#8B2CF5]/20 font-mono text-[11px] uppercase tracking-[0.14em] text-[#8B2CF5] dark:text-[#C98AFF] font-semibold"
+            className="inline-block font-mono text-xs uppercase tracking-[0.14em] text-[#8B2CF5] font-semibold"
           >
             Features
           </motion.span>
@@ -172,17 +175,17 @@ export const FeaturesBento: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) =
             as="h2"
             text="Intelligently designed for more than courses."
             delay={0.06}
-            className="font-display font-semibold tracking-[-0.04em] text-[2rem] sm:text-[3rem] lg:text-[3.5rem] leading-[1.08] mt-3 text-[var(--text-primary)]"
+            className="font-display font-medium tracking-[-0.04em] text-[2rem] sm:text-[3rem] lg:text-[3.5rem] leading-[1.08] mt-3 text-[var(--text-primary)]"
           />
         </div>
 
-        {/* 5-Card Apple Bento Grid */}
+        {/* 5-Card Bento Grid */}
         <motion.div
           variants={gridVariants}
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.15 }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 sm:gap-5"
+          className="max-w-[1200px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5"
         >
           {FEATURE_CARDS.map((card) => (
             <SpotlightBentoCard

@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
+import { SectionGuides } from './SectionGuides';
 
 const BANNER_WORDS = ['Intelligent', 'growth', 'that', 'works', 'in', 'the', 'background.'];
 
@@ -61,9 +62,11 @@ export const DownloadBanner: React.FC<{
     <section
       ref={bannerRef}
       id="waitlist"
-      className="relative bg-[var(--bg-base)] px-5 sm:px-8 py-4 sm:py-6"
+      className="section-guided section-guided--light relative bg-[var(--bg-base)] px-[var(--section-guide-inset)] py-4"
     >
-      <div className="max-w-[1200px] mx-auto relative overflow-hidden rounded-[32px] bg-[#090511] text-white px-6 sm:px-14 py-12 sm:py-24">
+      <SectionGuides />
+
+      <div className="relative overflow-hidden rounded-[24px] bg-[#090511] text-white px-6 sm:px-14 py-20 sm:py-28">
         {/* Parallax Ambient Radial Glow */}
         <motion.div
           aria-hidden="true"
@@ -79,14 +82,14 @@ export const DownloadBanner: React.FC<{
           />
         </motion.div>
 
-        <div className="max-w-[1080px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center relative z-10 text-center lg:text-left">
-          <div className="lg:col-span-7 space-y-5 sm:space-y-6">
+        <div className="max-w-[1160px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
+          <div className="lg:col-span-7 space-y-6">
             <motion.h2
               variants={wordContainerVariants}
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true, amount: 0.3 }}
-              className="font-display font-semibold tracking-[-0.04em] text-[2rem] sm:text-[3.4rem] lg:text-[4rem] leading-[1.08] text-white"
+              className="font-display font-medium tracking-[-0.04em] text-[2.25rem] sm:text-[3.5rem] lg:text-[4.25rem] leading-[1.1] text-white"
             >
               {BANNER_WORDS.map((word) => (
                 <motion.span
@@ -103,8 +106,8 @@ export const DownloadBanner: React.FC<{
               initial={shouldReduce ? false : { opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 150, delay: shouldReduce ? 0 : 0.2 }}
-              className="text-sm sm:text-base text-[#C8BEDE] max-w-lg mx-auto lg:mx-0 leading-relaxed"
+              transition={{ type: 'spring', damping: 28, stiffness: 150, delay: shouldReduce ? 0 : 0.22 }}
+              className="text-sm sm:text-base text-[#C8BEDE] max-w-lg leading-relaxed"
             >
               Every lesson, practice session, and shipped project keeps your personal Growth Graph accurate—so you always know what to do next.
             </motion.p>
@@ -113,8 +116,8 @@ export const DownloadBanner: React.FC<{
               initial={shouldReduce ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 150, delay: shouldReduce ? 0 : 0.3 }}
-              className="flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-1"
+              transition={{ type: 'spring', damping: 28, stiffness: 150, delay: shouldReduce ? 0 : 0.32 }}
+              className="flex flex-wrap items-center gap-4 pt-2"
             >
               <motion.button
                 type="button"
@@ -122,7 +125,7 @@ export const DownloadBanner: React.FC<{
                 whileHover={shouldReduce ? undefined : { scale: 1.04, y: -2 }}
                 whileTap={shouldReduce ? undefined : { scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-                className="shiny-button relative overflow-hidden inline-flex items-center justify-center h-12 px-7 rounded-full bg-[#8B2CF5] hover:bg-[#A855F7] text-white text-sm font-semibold transition-colors"
+                className="shiny-button relative overflow-hidden inline-flex items-center justify-center min-w-[164px] h-[52px] px-6 rounded-[10px] bg-[#8B2CF5] hover:bg-[#A855F7] text-white text-sm font-medium transition-colors"
               >
                 <span
                   aria-hidden="true"
@@ -137,9 +140,9 @@ export const DownloadBanner: React.FC<{
                 whileHover={shouldReduce ? undefined : { scale: 1.03, y: -2 }}
                 whileTap={shouldReduce ? undefined : { scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-                className="inline-flex items-center justify-center gap-2.5 h-12 px-6 rounded-full bg-white text-[#090511] text-sm font-semibold hover:bg-[#D7FF00] transition-colors"
+                className="inline-flex items-center justify-center gap-2.5 min-w-[152px] h-[52px] px-6 rounded-[10px] bg-white text-[#090511] text-sm font-medium hover:bg-[#D7FF00] transition-colors"
               >
-                <span className="w-0 h-0 border-y-[5px] border-y-transparent border-l-[9px] border-l-[#090511]" />
+                <span className="w-0 h-0 border-y-[6px] border-y-transparent border-l-[10px] border-l-[#090511]" />
                 <span>Explore App</span>
               </motion.button>
             </motion.div>
@@ -156,7 +159,7 @@ export const DownloadBanner: React.FC<{
                 <img
                   src="/assets/mascots/robot-cheer.png"
                   alt="Prabodha AI companion"
-                  className="w-44 sm:w-64 h-auto object-contain drop-shadow-[0_24px_48px_rgba(139,44,245,0.4)]"
+                  className="w-52 sm:w-64 h-auto object-contain drop-shadow-[0_24px_48px_rgba(139,44,245,0.4)]"
                 />
               </div>
             </motion.div>
