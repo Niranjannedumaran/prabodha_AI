@@ -122,6 +122,27 @@ export const HowStepsSticky: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) 
         </motion.p>
       </div>
 
+      {/* Mobile Step Pill Switcher */}
+      <div className="flex lg:hidden items-center justify-center gap-2 px-6 pb-5">
+        {STEPS.map((step, idx) => {
+          const isActive = idx === activeStep;
+          return (
+            <button
+              key={`mob-step-${step.num}`}
+              type="button"
+              onClick={() => setActiveStep(idx)}
+              className={`px-3.5 py-1.5 rounded-full font-mono text-xs font-semibold transition-all border ${
+                isActive
+                  ? 'bg-[#8B2CF5] text-white border-[#8B2CF5] shadow-sm'
+                  : 'bg-[#F6F2FF] dark:bg-[#140D20] text-[var(--text-secondary)] border-[rgba(91,25,201,0.16)] dark:border-white/10'
+              }`}
+            >
+              Step {step.num}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Zero-Gap 2-Column 3-Step Stage */}
       <div className="w-full max-w-[1240px] mx-auto px-6 sm:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
         {/* Left Visual Stage */}

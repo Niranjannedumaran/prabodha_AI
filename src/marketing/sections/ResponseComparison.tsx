@@ -99,10 +99,10 @@ export const ResponseComparison: React.FC<{ onLaunchWorkspace: (screen?: AppScre
         </p>
       </div>
 
-      <div className="relative flex items-end min-h-[300px] mt-8">
+      <div className="relative flex flex-col sm:flex-row sm:items-end gap-6 sm:gap-0 min-h-[280px] sm:min-h-[300px] mt-6 sm:mt-8">
         {/* Giant Metric Counter bottom-left */}
         <div className="flex items-end gap-2 pb-1">
-          <strong className="font-display font-normal tracking-[-0.07em] text-[68px] sm:text-[96px] leading-[0.75] text-[#090511] dark:text-white">
+          <strong className="font-display font-normal tracking-[-0.07em] text-[58px] sm:text-[96px] leading-[0.75] text-[#090511] dark:text-white">
             <CountUpMetric target={45} shouldReduce={shouldReduce} />
           </strong>
           <div className="flex flex-col items-start gap-1">
@@ -119,7 +119,7 @@ export const ResponseComparison: React.FC<{ onLaunchWorkspace: (screen?: AppScre
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.25 }}
-          className="ml-auto w-[62%] sm:w-[64%] space-y-2"
+          className="ml-auto w-[92%] sm:w-[64%] space-y-2"
         >
           {MANUAL_STEPS.map((s) => (
             <motion.li
@@ -156,10 +156,10 @@ export const ResponseComparison: React.FC<{ onLaunchWorkspace: (screen?: AppScre
         </p>
       </div>
 
-      <div className="relative flex items-end min-h-[300px] mt-8">
+      <div className="relative flex flex-col sm:flex-row sm:items-end gap-6 sm:gap-0 min-h-[280px] sm:min-h-[300px] mt-6 sm:mt-8">
         {/* Giant Metric Counter bottom-left */}
         <div className="flex items-end gap-2 pb-1">
-          <strong className="font-display font-normal tracking-[-0.07em] text-[76px] sm:text-[104px] leading-[0.75] text-[#5B19C9] dark:text-[#D7FF00]">
+          <strong className="font-display font-normal tracking-[-0.07em] text-[64px] sm:text-[104px] leading-[0.75] text-[#5B19C9] dark:text-[#D7FF00]">
             <CountUpMetric target={15} shouldReduce={shouldReduce} />
           </strong>
           <div className="flex flex-col items-start pb-1">
@@ -174,7 +174,7 @@ export const ResponseComparison: React.FC<{ onLaunchWorkspace: (screen?: AppScre
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.25 }}
-          className="ml-auto w-[62%] sm:w-[64%] space-y-2"
+          className="ml-auto w-[92%] sm:w-[64%] space-y-2"
         >
           {PRABODHA_STEPS.map((s) => (
             <motion.li

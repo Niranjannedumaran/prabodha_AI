@@ -102,7 +102,7 @@ const SpotlightBentoCard: React.FC<{
       whileHover={shouldReduce ? undefined : { scale: 1.022, y: -4 }}
       whileTap={shouldReduce ? undefined : { scale: 0.985 }}
       transition={{ type: 'spring', damping: 20, stiffness: 320 }}
-      className={`${card.span} relative overflow-hidden group text-left rounded-[18px] bg-white dark:bg-[#1B122B] border border-[rgba(91,25,201,0.12)] dark:border-[#C98AFF]/15 p-6 sm:p-7 flex flex-col justify-between min-h-[220px] hover:border-[#8B2CF5]/50 hover:shadow-elevated transition-colors`}
+      className={`${card.span} relative overflow-hidden group text-left rounded-[18px] bg-white dark:bg-[#1B122B] border border-[rgba(91,25,201,0.12)] dark:border-[#C98AFF]/15 p-5 sm:p-7 flex flex-col justify-between min-h-[172px] sm:min-h-[220px] hover:border-[#8B2CF5]/50 hover:shadow-elevated transition-colors`}
     >
       {!shouldReduce && (
         <motion.div
@@ -159,9 +159,9 @@ export const FeaturesBento: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) =
     >
       <SectionGuides />
 
-      <div className="mx-[var(--section-guide-inset)] bg-[#F5F0FF] dark:bg-[#140D20] px-5 sm:px-10 lg:px-14 py-14 sm:py-20">
+      <div className="mx-[var(--section-guide-inset)] bg-[#F5F0FF] dark:bg-[#140D20] px-4 sm:px-10 lg:px-14 py-10 sm:py-20">
         {/* Centered Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
+        <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-16">
           <motion.span
             initial={shouldReduce ? false : { opacity: 0, y: -10 }}
             whileInView={{ opacity: 1, y: 0 }}

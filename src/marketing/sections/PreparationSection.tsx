@@ -110,6 +110,27 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
           </motion.p>
         </div>
 
+        {/* Mobile Segmented Pill Switcher (keeps visual card in view when tapping) */}
+        <div className="flex lg:hidden items-center gap-2 overflow-x-auto pb-4 no-scrollbar">
+          {STORIES.map((story, idx) => {
+            const isActive = idx === activeIdx;
+            return (
+              <button
+                key={`mob-${story.id}`}
+                type="button"
+                onClick={() => setActiveIdx(idx)}
+                className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-medium transition-all border ${
+                  isActive
+                    ? 'bg-[#8B2CF5] text-white border-[#8B2CF5] shadow-sm'
+                    : 'bg-white/80 dark:bg-[#1B122B] text-[var(--text-secondary)] border-[rgba(91,25,201,0.14)] dark:border-white/10'
+                }`}
+              >
+                0{idx + 1} · {story.title.split(' ')[0]}
+              </button>
+            );
+          })}
+        </div>
+
         {/* 4-Story Interactive Stage */}
         <motion.div
           initial={shouldReduce ? false : { opacity: 0, scale: 0.97 }}

@@ -205,10 +205,10 @@ export const Footer: React.FC<{
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.15 }}
-          className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/[0.08]"
+          className="grid grid-cols-2 md:grid-cols-12 gap-8 sm:gap-10 pb-10 sm:pb-12 border-b border-white/[0.08]"
         >
           {/* Left Brand + Early Access */}
-          <motion.div variants={colVariants} className="md:col-span-5 space-y-5">
+          <motion.div variants={colVariants} className="col-span-2 md:col-span-5 space-y-5">
             <div className="flex items-center gap-3">
               <AnimatedPrabodhaEmblem size={38} />
               <div>
@@ -252,7 +252,7 @@ export const Footer: React.FC<{
           </motion.div>
 
           {/* Product Column */}
-          <motion.div variants={colVariants} className="md:col-span-3 space-y-3.5">
+          <motion.div variants={colVariants} className="col-span-1 md:col-span-3 space-y-3.5">
             <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">
               Workspace
             </h3>
@@ -281,7 +281,7 @@ export const Footer: React.FC<{
           </motion.div>
 
           {/* Explore Column */}
-          <motion.div variants={colVariants} className="md:col-span-2 space-y-3.5">
+          <motion.div variants={colVariants} className="col-span-1 md:col-span-2 space-y-3.5">
             <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">
               Explore
             </h3>
@@ -307,7 +307,7 @@ export const Footer: React.FC<{
           </motion.div>
 
           {/* Prototype / Contact Column */}
-          <motion.div variants={colVariants} className="md:col-span-2 space-y-3.5">
+          <motion.div variants={colVariants} className="col-span-2 md:col-span-2 space-y-3.5">
             <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">
               Prototype
             </h3>

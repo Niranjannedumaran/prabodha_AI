@@ -112,7 +112,7 @@ export const HeroSection: React.FC<{
       id="top"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="section-guided section-guided--hero relative overflow-hidden text-white min-h-[760px] lg:min-h-[100vh] flex items-center pt-28 pb-24 lg:pt-32 lg:pb-24"
+      className="section-guided section-guided--hero relative overflow-hidden text-white min-h-[640px] sm:min-h-[720px] lg:min-h-[100vh] flex items-center pt-24 pb-12 sm:pt-28 sm:pb-20 lg:pt-32 lg:pb-24"
       style={{
         background:
           'radial-gradient(circle at 75% 30%, rgba(168,85,247,0.45) 0%, transparent 48%), linear-gradient(155deg, #1E074D 0%, #4C15B3 45%, #7C22E8 100%)',
@@ -231,7 +231,7 @@ export const HeroSection: React.FC<{
                 <img
                   src="/assets/mascots/duo-hero-showcase.png"
                   alt="Prabodha AI learner and mentor companion"
-                  className="w-[88%] sm:w-[78%] lg:w-[86%] max-w-[540px] h-auto object-contain drop-shadow-[0_28px_56px_rgba(9,5,17,0.55)]"
+                  className="w-[74%] sm:w-[76%] lg:w-[86%] max-w-[330px] sm:max-w-[460px] lg:max-w-[540px] h-auto object-contain drop-shadow-[0_28px_56px_rgba(9,5,17,0.55)]"
                 />
               </div>
             </motion.div>

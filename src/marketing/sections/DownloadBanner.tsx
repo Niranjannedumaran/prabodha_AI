@@ -66,7 +66,7 @@ export const DownloadBanner: React.FC<{
     >
       <SectionGuides />
 
-      <div className="relative overflow-hidden rounded-[24px] bg-[#090511] text-white px-6 sm:px-14 py-20 sm:py-28">
+      <div className="relative overflow-hidden rounded-[24px] bg-[#090511] text-white px-5 sm:px-14 py-12 sm:py-24">
         {/* Parallax Ambient Radial Glow */}
         <motion.div
           aria-hidden="true"
@@ -82,8 +82,8 @@ export const DownloadBanner: React.FC<{
           />
         </motion.div>
 
-        <div className="max-w-[1160px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
-          <div className="lg:col-span-7 space-y-6">
+        <div className="max-w-[1160px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center relative z-10 text-center lg:text-left">
+          <div className="lg:col-span-7 space-y-5 sm:space-y-6">
             <motion.h2
               variants={wordContainerVariants}
               initial="hidden"
@@ -117,7 +117,7 @@ export const DownloadBanner: React.FC<{
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ type: 'spring', damping: 28, stiffness: 150, delay: shouldReduce ? 0 : 0.32 }}
-              className="flex flex-wrap items-center gap-4 pt-2"
+              className="flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-2"
             >
               <motion.button
                 type="button"
