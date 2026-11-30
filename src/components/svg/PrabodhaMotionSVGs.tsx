@@ -7,67 +7,45 @@ gsap.registerPlugin(ScrollTrigger);
 
 /**
  * 8. Animated Prabodha Emblem
- * Original vector emblem inspired by the rising pathway & guiding star.
+ * Official Prabodha AI logo with subtle ambient glow.
  */
 export const AnimatedPrabodhaEmblem: React.FC<{ size?: number; className?: string }> = ({
   size = 34,
   className = '',
 }) => {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const wrapRef = useRef<HTMLSpanElement>(null);
   const { reducedMotion } = useTheme();
 
   useEffect(() => {
-    if (reducedMotion || !svgRef.current) return;
+    if (reducedMotion || !wrapRef.current) return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        '.emblem-star',
-        { scale: 0.8, opacity: 0.75, transformOrigin: 'center' },
-        { scale: 1.08, opacity: 1, duration: 2.2, repeat: -1, yoyo: true, ease: 'sine.inOut' }
+        '.emblem-glow',
+        { opacity: 0.45, scale: 0.94 },
+        { opacity: 0.85, scale: 1.06, duration: 2.4, repeat: -1, yoyo: true, ease: 'sine.inOut' }
       );
-    }, svgRef);
+    }, wrapRef);
     return () => ctx.revert();
   }, [reducedMotion]);
 
   return (
-    <svg
-      ref={svgRef}
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
+    <span
+      ref={wrapRef}
+      style={{ width: size, height: size }}
+      className={`relative inline-flex items-center justify-center rounded-[9px] overflow-hidden shrink-0 ring-1 ring-[#C98AFF]/35 shadow-[0_2px_12px_rgba(139,44,245,0.35)] ${className}`}
     >
-      <defs>
-        <linearGradient id="prabodha-grad" x1="6" y1="42" x2="42" y2="6" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#5B19C9" />
-          <stop offset="55%" stopColor="#8B2CF5" />
-          <stop offset="100%" stopColor="#C98AFF" />
-        </linearGradient>
-      </defs>
-      <rect width="48" height="48" rx="12" fill="#090511" />
-      {/* Rising growth pathway */}
-      <path
-        d="M11 39C14 29 22 21 34 15"
-        stroke="url(#prabodha-grad)"
-        strokeWidth="4.5"
-        strokeLinecap="round"
+      <span
+        aria-hidden="true"
+        className="emblem-glow pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#8B2CF5]/30 via-transparent to-[#D7FF00]/20"
       />
-      <path
-        d="M14 20C18 13 28 11 35 16C39 19 39 27 33 32C28 36 22 35 19 31"
-        stroke="url(#prabodha-grad)"
-        strokeWidth="3.2"
-        strokeLinecap="round"
+      <img
+        src="/assets/prabodha-logo.jpg"
+        alt="Prabodha AI logo"
+        width={size}
+        height={size}
+        className="relative z-10 w-full h-full object-cover"
       />
-      <circle cx="24" cy="21" r="3.6" fill="#E8D5FF" />
-      {/* Guiding star */}
-      <path
-        className="emblem-star"
-        d="M38 7L39.4 10.6L43 12L39.4 13.4L38 17L36.6 13.4L33 12L36.6 10.6L38 7Z"
-        fill="#D7FF00"
-      />
-    </svg>
+    </span>
   );
 };
 
