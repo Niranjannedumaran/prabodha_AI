@@ -110,23 +110,32 @@ export const PreparationSection: React.FC<{ onLaunchWorkspace: (screen?: AppScre
         >
           {/* Left: Interactive Visual Frame */}
           <div className="lg:col-span-6 min-w-0 rounded-[18px] bg-[#090511] text-[#FAF8FF] p-6 sm:p-8 min-h-[320px] sm:min-h-[380px] flex flex-col justify-between border border-[#C98AFF]/20 shadow-elevated overflow-hidden">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`badge-${current.id}`}
-                initial={shouldReduce ? false : { opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduce ? undefined : { opacity: 0, y: 6 }}
-                transition={{ duration: 0.18 }}
-                className="flex items-center justify-between gap-3"
-              >
-                <span className="font-mono text-[11px] uppercase tracking-wider text-[#D7FF00]">
-                  {current.badge}
-                </span>
-                <span className="text-xs text-[#C8BEDE]">
-                  {activeIdx + 1} / {STORIES.length}
-                </span>
-              </motion.div>
-            </AnimatePresence>
+            <div className="space-y-3">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`badge-${current.id}`}
+                  initial={shouldReduce ? false : { opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduce ? undefined : { opacity: 0, y: 6 }}
+                  transition={{ duration: 0.18 }}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#D7FF00]">
+                    {current.badge}
+                  </span>
+                  <span className="text-xs text-[#C8BEDE]">
+                    {activeIdx + 1} / {STORIES.length}
+                  </span>
+                </motion.div>
+              </AnimatePresence>
+              <div className="h-[2px] w-full bg-white/10 rounded-full overflow-hidden">
+                <motion.div
+                  animate={{ width: `${((activeIdx + 1) / STORIES.length) * 100}%` }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+                  className="h-full bg-gradient-to-r from-[#8B2CF5] to-[#D7FF00]"
+                />
+              </div>
+            </div>
 
             <div className="my-6">
               <AnimatePresence mode="wait">

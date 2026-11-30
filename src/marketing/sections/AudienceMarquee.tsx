@@ -52,14 +52,17 @@ export const AudienceMarquee: React.FC<{ onLaunchWorkspace: (screen?: AppScreen)
       </motion.div>
 
       {/* Continuous Marquee Track */}
-      <div className="flex-1 overflow-hidden flex items-center">
-        <div className="use-cases-marquee-track items-center">
+      <div className="flex-1 overflow-hidden flex items-center group">
+        <div className="use-cases-marquee-track items-center group-hover:[animation-play-state:paused]">
           {[...AUDIENCES, ...AUDIENCES].map((item, idx) => {
             const Icon = item.icon;
             return (
-              <button
+              <motion.button
                 key={`${item.label}-${idx}`}
                 type="button"
+                whileHover={shouldReduce ? undefined : { y: -2, scale: 1.04 }}
+                whileTap={shouldReduce ? undefined : { scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 22 }}
                 onClick={() => onLaunchWorkspace('overview')}
                 className="inline-flex items-center gap-2.5 px-6 sm:px-9 py-3 text-sm sm:text-base font-medium text-[var(--text-primary)] hover:text-[#8B2CF5] transition-colors whitespace-nowrap"
               >
@@ -67,7 +70,7 @@ export const AudienceMarquee: React.FC<{ onLaunchWorkspace: (screen?: AppScreen)
                   <Icon className="w-4 h-4" />
                 </span>
                 <span>{item.label}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>

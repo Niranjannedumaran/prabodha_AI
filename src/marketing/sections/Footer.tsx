@@ -1,23 +1,107 @@
-import React, { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import React, { useRef, useState } from 'react';
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { AnimatedPrabodhaEmblem } from '../../components/svg/PrabodhaMotionSVGs';
+
+const WATERMARK_CHARS = 'PRABODHA AI'.split('');
+
+const InteractiveWatermarkLetter: React.FC<{
+  char: string;
+  index: number;
+  hoveredIdx: number | null;
+  rippleTick: number;
+  shouldReduce: boolean;
+  onHover: (idx: number | null) => void;
+}> = ({ char, index, hoveredIdx, rippleTick, shouldReduce, onHover }) => {
+  const distance = hoveredIdx === null ? 99 : Math.abs(hoveredIdx - index);
+  const isActive = distance === 0;
+  const isNear = distance === 1;
+  const isMid = distance === 2;
+
+  const targetY = shouldReduce ? 0 : isActive ? -12 : isNear ? -6 : isMid ? -2 : 0;
+  const targetScale = shouldReduce ? 1 : isActive ? 1.08 : isNear ? 1.03 : 1;
+  const targetColor =
+    isActive
+      ? '#D7FF00'
+      : isNear
+      ? 'rgba(201, 138, 255, 0.55)'
+      : isMid
+      ? 'rgba(139, 44, 245, 0.28)'
+      : 'rgba(255, 255, 255, 0.055)';
+
+  return (
+    <motion.span
+      onMouseEnter={() => onHover(index)}
+      onMouseLeave={() => onHover(null)}
+      initial={shouldReduce ? false : { opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.1 }}
+      animate={{
+        y: rippleTick > 0 && !shouldReduce ? [0, -10, 0] : targetY,
+        scale: targetScale,
+        color: targetColor,
+      }}
+      transition={{
+        y:
+          rippleTick > 0
+            ? { duration: 0.45, delay: index * 0.03, ease: [0.22, 1, 0.36, 1] }
+            : { type: 'spring', stiffness: 320, damping: 22 },
+        scale: { type: 'spring', stiffness: 340, damping: 22 },
+        color: { duration: 0.22 },
+        opacity: { duration: 0.5, delay: shouldReduce ? 0 : index * 0.035 },
+      }}
+      className={`inline-block cursor-pointer select-none transition-shadow ${
+        char === ' ' ? 'w-[0.28em]' : ''
+      }`}
+      style={{
+        textShadow: isActive ? '0 0 42px rgba(215, 255, 0, 0.32)' : 'none',
+      }}
+    >
+      {char === ' ' ? '\u00A0' : char}
+    </motion.span>
+  );
+};
 
 export const Footer: React.FC<{
   onLaunchWorkspace: (screen?: AppScreen) => void;
   onOpenWaitlist: () => void;
 }> = ({ onLaunchWorkspace, onOpenWaitlist }) => {
   const footerRef = useRef<HTMLElement>(null);
+  const watermarkRef = useRef<HTMLDivElement>(null);
   const { reducedMotion: themeReducedMotion } = useTheme();
   const framerReduced = useReducedMotion();
   const shouldReduce = themeReducedMotion || Boolean(framerReduced);
+
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [rippleTick, setRippleTick] = useState(0);
+
+  const pointerX = useMotionValue(50);
+  const pointerY = useMotionValue(50);
+  const smoothPointerX = useSpring(pointerX, { stiffness: 140, damping: 24 });
+  const smoothPointerY = useSpring(pointerY, { stiffness: 140, damping: 24 });
+  const spotlightBg = useMotionTemplate`radial-gradient(360px circle at ${smoothPointerX}% ${smoothPointerY}%, rgba(139,44,245,0.22), rgba(215,255,0,0.06) 45%, transparent 72%)`;
 
   const { scrollYProgress } = useScroll({
     target: footerRef,
     offset: ['start end', 'end end'],
   });
-  const watermarkY = useTransform(scrollYProgress, [0, 1], [32, -8]);
+  const watermarkY = useTransform(scrollYProgress, [0, 1], [28, -4]);
+
+  const handleWatermarkMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (shouldReduce || !watermarkRef.current) return;
+    const rect = watermarkRef.current.getBoundingClientRect();
+    pointerX.set(((e.clientX - rect.left) / rect.width) * 100);
+    pointerY.set(((e.clientY - rect.top) / rect.height) * 100);
+  };
 
   const containerVariants = {
     hidden: {},
@@ -160,13 +244,37 @@ export const Footer: React.FC<{
         </div>
       </div>
 
-      {/* Giant Watermark Wordmark with Scroll Parallax */}
-      <div aria-hidden="true" className="w-full overflow-hidden select-none pointer-events-none pt-2">
+      {/* Interactive Giant Watermark Wordmark with Cursor Spotlight + Magnetic Wave */}
+      <div
+        ref={watermarkRef}
+        onMouseMove={handleWatermarkMove}
+        onMouseLeave={() => setHoveredIdx(null)}
+        onClick={() => setRippleTick((t) => t + 1)}
+        title="Hover or click to animate"
+        className="relative w-full overflow-hidden pt-4 pb-2"
+      >
+        {!shouldReduce && (
+          <motion.div
+            aria-hidden="true"
+            style={{ background: spotlightBg }}
+            className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          />
+        )}
         <motion.div
           style={shouldReduce ? undefined : { y: watermarkY }}
-          className="font-display font-extrabold text-[13vw] leading-[0.82] tracking-[-0.05em] text-center text-white/[0.045] whitespace-nowrap"
+          className="relative z-10 font-display font-extrabold text-[13vw] leading-[0.86] tracking-[-0.05em] text-center whitespace-nowrap"
         >
-          PRABODHA AI
+          {WATERMARK_CHARS.map((char, idx) => (
+            <InteractiveWatermarkLetter
+              key={`${char}-${idx}`}
+              char={char}
+              index={idx}
+              hoveredIdx={hoveredIdx}
+              rippleTick={rippleTick}
+              shouldReduce={shouldReduce}
+              onHover={setHoveredIdx}
+            />
+          ))}
         </motion.div>
       </div>
     </footer>
