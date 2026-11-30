@@ -1,0 +1,121 @@
+/* ============================================================================
+   PRABODHA AI V2 — DESIGN TOKEN SYSTEM
+   Brand: Prabodha AI | Tagline: Your growth. Intelligently guided.
+   ============================================================================ */
+
+:root {
+  /* Brand Core Palette */
+  --color-violet-primary: #8B2CF5;
+  --color-violet-deep: #5B19C9;
+  --color-violet-electric: #A855F7;
+  --color-lavender: #C98AFF;
+  --color-soft-lavender: #E8D5FF;
+  --color-warm-white: #FAF8FF;
+  --color-near-black: #090511;
+  --color-dark-surface: #140D20;
+  --color-accent-lime: #D7FF00;
+
+  /* Functional Light Theme Tokens */
+  --bg-base: #FAF8FF;
+  --bg-subtle: #F3EEFF;
+  --bg-elevated: #FFFFFF;
+  --bg-floating: #FFFFFF;
+  --bg-glass: rgba(250, 248, 255, 0.82);
+
+  --border-subtle: rgba(91, 25, 201, 0.10);
+  --border-strong: rgba(91, 25, 201, 0.22);
+  --border-focus: #8B2CF5;
+
+  --text-primary: #090511;
+  --text-secondary: #3D3550;
+  --text-muted: #6E6584;
+  --text-disabled: #A79FB9;
+
+  --action-primary-bg: #8B2CF5;
+  --action-primary-hover: #5B19C9;
+  --action-primary-text: #FFFFFF;
+  --action-secondary-bg: #F3EEFF;
+  --action-secondary-hover: #E8D5FF;
+  --action-secondary-text: #5B19C9;
+
+  --status-success: #16A34A;
+  --status-success-bg: rgba(22, 163, 74, 0.10);
+  --status-warning: #D97706;
+  --status-warning-bg: rgba(217, 119, 6, 0.10);
+  --status-error: #DC2626;
+  --status-error-bg: rgba(220, 38, 38, 0.10);
+  --status-info: #2563EB;
+  --status-info-bg: rgba(37, 99, 235, 0.10);
+
+  /* Typography Fluid Scale */
+  --font-display: 'Manrope', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --text-display-lg: clamp(2.5rem, 4.5vw, 4.25rem);
+  --text-display-md: clamp(1.875rem, 3.2vw, 2.875rem);
+  --text-page-title: clamp(1.5rem, 2.2vw, 2rem);
+  --text-section-title: 1.25rem;
+  --text-card-title: 1.0625rem;
+  --text-body-lg: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-supporting: 0.875rem;
+  --text-caption: 0.75rem;
+  --text-label: 0.6875rem;
+
+  /* Shape */
+  --radius-control: 8px;
+  --radius-input: 10px;
+  --radius-card: 14px;
+  --radius-panel: 20px;
+  --radius-hero: 24px;
+
+  /* 8px-Oriented Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Motion */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dark {
+  --bg-base: #090511;
+  --bg-subtle: #100A1B;
+  --bg-elevated: #140D20;
+  --bg-floating: #1B122B;
+  --bg-glass: rgba(9, 5, 17, 0.84);
+
+  --border-subtle: rgba(201, 138, 255, 0.12);
+  --border-strong: rgba(201, 138, 255, 0.25);
+  --border-focus: #A855F7;
+
+  --text-primary: #FAF8FF;
+  --text-secondary: #C8BEDE;
+  --text-muted: #8E82AA;
+  --text-disabled: #5B5075;
+
+  --action-primary-bg: #8B2CF5;
+  --action-primary-hover: #A855F7;
+  --action-primary-text: #FFFFFF;
+  --action-secondary-bg: rgba(139, 44, 245, 0.16);
+  --action-secondary-hover: rgba(139, 44, 245, 0.26);
+  --action-secondary-text: #E8D5FF;
+
+  --status-success: #4ADE80;
+  --status-success-bg: rgba(74, 222, 128, 0.14);
+  --status-warning: #FBBF24;
+  --status-warning-bg: rgba(251, 191, 36, 0.14);
+  --status-error: #F87171;
+  --status-error-bg: rgba(248, 113, 113, 0.14);
+  --status-info: #60A5FA;
+  --status-info-bg: rgba(96, 165, 250, 0.14);
+}

@@ -1,0 +1,415 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  INITIAL_PROFILE,
+  INITIAL_SKILLS,
+  INITIAL_PROJECTS,
+  INITIAL_EVIDENCE,
+  INITIAL_ROADMAP,
+  INITIAL_CONVERSATIONS,
+  LEARNING_PATHS,
+  CAREER_ROLES,
+  UserProfile,
+  SkillItem,
+  ProjectItem,
+  EvidenceItem,
+  RoadmapMilestone,
+  MentorConversation,
+  MentorMode,
+  LearningPath,
+} from '../data/prabodhaData';
+
+export type AppScreen =
+  | 'overview'
+  | 'growth'
+  | 'career'
+  | 'skills'
+  | 'learn'
+  | 'practice'
+  | 'assessment'
+  | 'mentor'
+  | 'projects'
+  | 'portfolio'
+  | 'roadmap'
+  | 'analytics'
+  | 'settings';
+
+export type AppMode = 'marketing' | 'app';
+
+interface NotificationItem {
+  id: string;
+  title: string;
+  detail: string;
+  time: string;
+  read: boolean;
+}
+
+interface WorkspaceContextValue {
+  mode: AppMode;
+  setMode: (mode: AppMode) => void;
+  screen: AppScreen;
+  navigateTo: (screen: AppScreen, selectedId?: string) => void;
+  selectedContextId: string | null;
+  setSelectedContextId: (id: string | null) => void;
+
+  profile: UserProfile;
+  updateProfile: (patch: Partial<UserProfile>) => void;
+  setTargetCareer: (careerId: string) => void;
+
+  skills: SkillItem[];
+  updateSkillLevel: (skillId: string, newLevel: number, newState?: SkillItem['state']) => void;
+
+  learningPaths: LearningPath[];
+  toggleLessonComplete: (pathId: string, lessonId: string) => void;
+
+  projects: ProjectItem[];
+  toggleProjectTask: (projectId: string, milestoneId: string, taskId: string) => void;
+  updateProjectNotes: (projectId: string, notes: string) => void;
+  startProject: (projectId: string) => void;
+
+  evidence: EvidenceItem[];
+  toggleEvidencePublic: (evidenceId: string) => void;
+  addEvidence: (item: Omit<EvidenceItem, 'id'>) => void;
+
+  roadmap: RoadmapMilestone[];
+  toggleRoadmapTask: (milestoneId: string, taskId: string) => void;
+
+  conversations: MentorConversation[];
+  sendMentorMessage: (convId: string, text: string, mode: MentorMode) => void;
+  createConversation: (title?: string, relatedSkill?: string) => string;
+
+  notifications: NotificationItem[];
+  markAllNotificationsRead: () => void;
+
+  toastMessage: string | null;
+  showToast: (msg: string) => void;
+}
+
+const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(undefined);
+
+function parseHashRoute(): { mode: AppMode; screen: AppScreen } {
+  if (typeof window === 'undefined') return { mode: 'marketing', screen: 'overview' };
+  const hash = window.location.hash.replace(/^#\/?/, '');
+  if (hash.startsWith('app/')) {
+    const seg = hash.slice(4) as AppScreen;
+    const valid: AppScreen[] = [
+      'overview',
+      'growth',
+      'career',
+      'skills',
+      'learn',
+      'practice',
+      'assessment',
+      'mentor',
+      'projects',
+      'portfolio',
+      'roadmap',
+      'analytics',
+      'settings',
+    ];
+    if (valid.includes(seg)) return { mode: 'app', screen: seg };
+    return { mode: 'app', screen: 'overview' };
+  }
+  if (hash === 'app') return { mode: 'app', screen: 'overview' };
+  return { mode: 'marketing', screen: 'overview' };
+}
+
+export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const initial = parseHashRoute();
+  const [mode, setModeState] = useState<AppMode>(initial.mode);
+  const [screen, setScreenState] = useState<AppScreen>(initial.screen);
+  const [selectedContextId, setSelectedContextId] = useState<string | null>(null);
+
+  const [profile, setProfile] = useState<UserProfile>(INITIAL_PROFILE);
+  const [skills, setSkills] = useState<SkillItem[]>(INITIAL_SKILLS);
+  const [learningPaths, setLearningPaths] = useState<LearningPath[]>(LEARNING_PATHS);
+  const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
+  const [evidence, setEvidence] = useState<EvidenceItem[]>(INITIAL_EVIDENCE);
+  const [roadmap, setRoadmap] = useState<RoadmapMilestone[]>(INITIAL_ROADMAP);
+  const [conversations, setConversations] = useState<MentorConversation[]>(INITIAL_CONVERSATIONS);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const [notifications, setNotifications] = useState<NotificationItem[]>([
+    {
+      id: 'not-1',
+      title: 'Today’s Priority Ready',
+      detail: 'Complete Lesson 2 in React Component Architecture to advance Phase 02.',
+      time: 'Just now',
+      read: false,
+    },
+    {
+      id: 'not-2',
+      title: 'Skill Gap Highlighted',
+      detail: 'Web Performance & Core Vitals is AI-inferred at 54%. Run the baseline diagnostic.',
+      time: '2h ago',
+      read: false,
+    },
+  ]);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const t = setTimeout(() => setToastMessage(null), 3200);
+    return () => clearTimeout(t);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute();
+      setModeState(parsed.mode);
+      setScreenState(parsed.screen);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const setMode = useCallback((nextMode: AppMode) => {
+    setModeState(nextMode);
+    if (nextMode === 'marketing') {
+      window.location.hash = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.location.hash = `#/app/${screen}`;
+      window.scrollTo({ top: 0 });
+    }
+  }, [screen]);
+
+  const navigateTo = useCallback((nextScreen: AppScreen, selectedId?: string) => {
+    setModeState('app');
+    setScreenState(nextScreen);
+    setSelectedContextId(selectedId ?? null);
+    window.location.hash = `#/app/${nextScreen}`;
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const updateProfile = useCallback(
+    (patch: Partial<UserProfile>) => {
+      setProfile((prev) => ({ ...prev, ...patch }));
+      showToast('Profile preferences updated locally.');
+    },
+    [showToast]
+  );
+
+  const setTargetCareer = useCallback(
+    (careerId: string) => {
+      const role = CAREER_ROLES.find((r) => r.id === careerId);
+      setProfile((prev) => ({ ...prev, targetCareerId: careerId }));
+      if (role) {
+        showToast(`Target direction updated to ${role.title}.`);
+      }
+    },
+    [showToast]
+  );
+
+  const updateSkillLevel = useCallback(
+    (skillId: string, newLevel: number, newState?: SkillItem['state']) => {
+      setSkills((prev) =>
+        prev.map((s) =>
+          s.id === skillId
+            ? {
+                ...s,
+                currentLevel: Math.min(100, Math.max(0, newLevel)),
+                state: newState ?? s.state,
+                lastAssessed: 'Today',
+              }
+            : s
+        )
+      );
+    },
+    []
+  );
+
+  const toggleLessonComplete = useCallback(
+    (pathId: string, lessonId: string) => {
+      setLearningPaths((prev) =>
+        prev.map((path) => {
+          if (path.id !== pathId) return path;
+          const updatedModules = path.modules.map((mod) => ({
+            ...mod,
+            lessons: mod.lessons.map((les) =>
+              les.id === lessonId ? { ...les, completed: !les.completed } : les
+            ),
+          }));
+          const allLessons = updatedModules.flatMap((m) => m.lessons);
+          const doneCount = allLessons.filter((l) => l.completed).length;
+          const progress = allLessons.length ? Math.round((doneCount / allLessons.length) * 100) : 0;
+          return { ...path, modules: updatedModules, progress };
+        })
+      );
+      showToast('Learning progress updated.');
+    },
+    [showToast]
+  );
+
+  const toggleProjectTask = useCallback((projectId: string, milestoneId: string, taskId: string) => {
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const milestones = proj.milestones.map((m) =>
+          m.id !== milestoneId
+            ? m
+            : {
+                ...m,
+                tasks: m.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)),
+              }
+        );
+        const allTasks = milestones.flatMap((m) => m.tasks);
+        const allDone = allTasks.length > 0 && allTasks.every((t) => t.done);
+        return {
+          ...proj,
+          milestones,
+          status: allDone ? 'completed' : 'in-progress',
+        };
+      })
+    );
+  }, []);
+
+  const updateProjectNotes = useCallback((projectId: string, notes: string) => {
+    setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, notes } : p)));
+  }, []);
+
+  const startProject = useCallback(
+    (projectId: string) => {
+      setProjects((prev) =>
+        prev.map((p) => (p.id === projectId && p.status === 'not-started' ? { ...p, status: 'in-progress' } : p))
+      );
+      showToast('Project opened in Project Studio.');
+    },
+    [showToast]
+  );
+
+  const toggleEvidencePublic = useCallback((evidenceId: string) => {
+    setEvidence((prev) =>
+      prev.map((e) => (e.id === evidenceId ? { ...e, isPublic: !e.isPublic } : e))
+    );
+  }, []);
+
+  const addEvidence = useCallback(
+    (item: Omit<EvidenceItem, 'id'>) => {
+      const id = `ev-${Date.now()}`;
+      setEvidence((prev) => [{ ...item, id }, ...prev]);
+      showToast('Evidence added to your portfolio.');
+    },
+    [showToast]
+  );
+
+  const toggleRoadmapTask = useCallback((milestoneId: string, taskId: string) => {
+    setRoadmap((prev) =>
+      prev.map((ms) => {
+        if (ms.id !== milestoneId) return ms;
+        const tasks = ms.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
+        const allDone = tasks.every((t) => t.done);
+        return {
+          ...ms,
+          tasks,
+          status: allDone ? 'completed' : ms.status === 'completed' ? 'current' : ms.status,
+        };
+      })
+    );
+  }, []);
+
+  const sendMentorMessage = useCallback((convId: string, text: string, mentorMode: MentorMode) => {
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const userMsg = {
+      id: `u-${Date.now()}`,
+      sender: 'user' as const,
+      text,
+      timestamp: now,
+    };
+
+    const replyMap: Record<MentorMode, string> = {
+      Learn: `Let’s break "${text.slice(0, 60)}" down from first principles: focus on separating structural layout from shared state ownership, then verify with a small component contract before scaling.`,
+      Practice: `Here is a focused 10-minute exercise: take one component with 5+ boolean props in your workspace and refactor it into a compound slot API. Test keyboard focus and contrast after refactoring.`,
+      Evaluate: `Looking at your current profile (72% aligned with Senior Frontend Systems Engineer), your strongest signal is TypeScript (81%). Strengthening Web Performance (currently 54%) will balance your systems readiness.`,
+      Plan: `To keep momentum on Phase 02 without overloading your week: (1) Finish Lesson 2 today (15 min), (2) Run the Dialog focus-trap task in Project Studio tomorrow, and (3) Take the 6-min Performance Baseline on Friday.`,
+      Reflect: `You have moved React Architecture +8% this month and verified your Design Token Architecture. Notice where you still rely on AI-inferred levels (Web Performance) and turn one inference into measured evidence next.`,
+    };
+
+    const mentorMsg = {
+      id: `m-${Date.now() + 1}`,
+      sender: 'mentor' as const,
+      mode: mentorMode,
+      text: `${replyMap[mentorMode]} (Simulated contextual guidance)`,
+      timestamp: now,
+    };
+
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === convId
+          ? { ...c, updatedAt: 'Just now', messages: [...c.messages, userMsg, mentorMsg] }
+          : c
+      )
+    );
+  }, []);
+
+  const createConversation = useCallback((title = 'New Growth Thread', relatedSkill = 'React Component Architecture') => {
+    const id = `conv-${Date.now()}`;
+    const newConv: MentorConversation = {
+      id,
+      title,
+      updatedAt: 'Just now',
+      relatedSkill,
+      messages: [
+        {
+          id: `init-${Date.now()}`,
+          sender: 'mentor',
+          mode: 'Plan',
+          text: `Started a new contextual thread linked to ${relatedSkill}. Choose a mode (Learn, Practice, Evaluate, Plan, Reflect) and ask anything.`,
+          timestamp: 'Now',
+        },
+      ],
+    };
+    setConversations((prev) => [newConv, ...prev]);
+    return id;
+  }, []);
+
+  const markAllNotificationsRead = useCallback(() => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
+
+  return (
+    <WorkspaceContext.Provider
+      value={{
+        mode,
+        setMode,
+        screen,
+        navigateTo,
+        selectedContextId,
+        setSelectedContextId,
+        profile,
+        updateProfile,
+        setTargetCareer,
+        skills,
+        updateSkillLevel,
+        learningPaths,
+        toggleLessonComplete,
+        projects,
+        toggleProjectTask,
+        updateProjectNotes,
+        startProject,
+        evidence,
+        toggleEvidencePublic,
+        addEvidence,
+        roadmap,
+        toggleRoadmapTask,
+        conversations,
+        sendMentorMessage,
+        createConversation,
+        notifications,
+        markAllNotificationsRead,
+        toastMessage,
+        showToast,
+      }}
+    >
+      {children}
+    </WorkspaceContext.Provider>
+  );
+};
+
+export const useWorkspace = () => {
+  const ctx = useContext(WorkspaceContext);
+  if (!ctx) throw new Error('useWorkspace must be used within WorkspaceProvider');
+  return ctx;
+};

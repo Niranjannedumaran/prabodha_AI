@@ -1,0 +1,61 @@
+import React from 'react';
+import {
+  GraduationCap,
+  BookOpen,
+  Briefcase,
+  Compass,
+  Code2,
+  Sparkles,
+  Award,
+} from 'lucide-react';
+import { AppScreen } from '../../context/WorkspaceContext';
+
+const AUDIENCES = [
+  { label: 'Exam Aspirants', icon: BookOpen },
+  { label: 'College Students', icon: GraduationCap },
+  { label: 'Fresh Graduates', icon: Award },
+  { label: 'Working Professionals', icon: Briefcase },
+  { label: 'Career Switchers', icon: Compass },
+  { label: 'Practicing Builders', icon: Code2 },
+  { label: 'Lifelong Learners', icon: Sparkles },
+];
+
+export const AudienceMarquee: React.FC<{ onLaunchWorkspace: (screen?: AppScreen) => void }> = ({
+  onLaunchWorkspace,
+}) => {
+  return (
+    <section
+      id="audiences"
+      className="relative flex items-stretch min-h-[68px] sm:min-h-[96px] border-b border-[rgba(91,25,201,0.14)] dark:border-white/10 bg-[var(--bg-base)] overflow-hidden"
+    >
+      {/* Left Pinned Label */}
+      <div className="relative z-10 flex items-center px-5 sm:px-10 bg-[var(--bg-base)] border-r border-[rgba(91,25,201,0.12)] dark:border-white/10 shrink-0">
+        <h2 className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap">
+          Built for:
+        </h2>
+      </div>
+
+      {/* Continuous Marquee Track (matches iAurora .use-cases-strip__track) */}
+      <div className="flex-1 overflow-hidden flex items-center">
+        <div className="use-cases-marquee-track items-center">
+          {[...AUDIENCES, ...AUDIENCES].map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={`${item.label}-${idx}`}
+                type="button"
+                onClick={() => onLaunchWorkspace('overview')}
+                className="inline-flex items-center gap-2.5 px-6 sm:px-9 py-3 text-sm sm:text-base font-medium text-[var(--text-primary)] hover:text-[#8B2CF5] transition-colors whitespace-nowrap"
+              >
+                <span className="w-7 h-7 rounded-[8px] bg-[#F3EEFF] dark:bg-[#8B2CF5]/20 text-[#8B2CF5] dark:text-[#C98AFF] flex items-center justify-center">
+                  <Icon className="w-4 h-4" />
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+};

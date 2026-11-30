@@ -1,0 +1,1263 @@
+// ============================================================================
+// PRABODHA AI V2 — INTERCONNECTED LOCAL MOCK DATA
+// Strictly frontend local data. No backend, no APIs, no guaranteed outcomes.
+// ============================================================================
+
+export type SkillCategory =
+  | 'Technical'
+  | 'Professional'
+  | 'Communication'
+  | 'Problem solving'
+  | 'Domain-specific'
+  | 'Creative';
+
+export type SkillVerificationState =
+  | 'User declared'
+  | 'AI inferred'
+  | 'Assessment supported'
+  | 'Evidence supported'
+  | 'Independently verified';
+
+export interface SkillItem {
+  id: string;
+  name: string;
+  category: SkillCategory;
+  description: string;
+  currentLevel: number; // 0-100
+  targetLevel: number; // 0-100
+  confidence: number; // 0-100
+  state: SkillVerificationState;
+  trend: string;
+  lastAssessed: string;
+  missingSubskills: string[];
+  dependencies: string[];
+  whyItMatters: string;
+  recommendedAction: string;
+  relatedLearningIds: string[];
+  relatedProjectIds: string[];
+  evidenceIds: string[];
+  assessmentHistory: { date: string; score: number; label: string }[];
+}
+
+export interface CareerRole {
+  id: string;
+  title: string;
+  category: string;
+  interestArea: string;
+  summary: string;
+  responsibilities: string[];
+  requiredCapabilities: string[];
+  technicalSkills: { name: string; target: number }[];
+  professionalSkills: { name: string; target: number }[];
+  practicalExperience: string[];
+  exampleProjects: string[];
+  roadmapFocus: string[];
+  relatedRoles: string[];
+}
+
+export interface LearningLesson {
+  id: string;
+  title: string;
+  duration: string;
+  completed: boolean;
+  objectives: string[];
+  explanation: string[];
+  codeSnippet?: { language: string; code: string; caption: string };
+  takeaways: string[];
+  knowledgeCheck: {
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+  };
+}
+
+export interface LearningPath {
+  id: string;
+  title: string;
+  skillId: string;
+  objective: string;
+  level: string;
+  progress: number;
+  modules: {
+    id: string;
+    title: string;
+    lessons: LearningLesson[];
+  }[];
+}
+
+export interface DocumentMock {
+  id: string;
+  title: string;
+  fileType: string;
+  pages: number;
+  overview: string;
+  keyConcepts: string[];
+  relatedSkills: string[];
+  suggestedQuestions: string[];
+  sampleAnswer: string;
+}
+
+export type PracticeType = 'multiple-choice' | 'short-answer' | 'coding' | 'scenario' | 'reflection';
+
+export interface PracticeExercise {
+  id: string;
+  title: string;
+  skillId: string;
+  skillName: string;
+  type: PracticeType;
+  difficulty: 'Foundational' | 'Intermediate' | 'Advanced';
+  estimatedMinutes: number;
+  prompt: string;
+  options?: string[];
+  correctIndex?: number;
+  starterCode?: string;
+  rubricHints: string[];
+  explanation: string;
+}
+
+export interface AssessmentItem {
+  id: string;
+  title: string;
+  skillCoverage: string[];
+  questionCount: number;
+  illustrativeDuration: string;
+  status: 'recommended' | 'available' | 'completed';
+  lastScore?: number;
+  lastDate?: string;
+  objective: string;
+  rules: string[];
+  questions: {
+    id: string;
+    skill: string;
+    topic: string;
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+  }[];
+}
+
+export interface ProjectItem {
+  id: string;
+  title: string;
+  description: string;
+  difficulty: 'Intermediate' | 'Advanced';
+  estimatedEffort: string;
+  requiredSkills: string[];
+  problemStatement: string;
+  learningObjectives: string[];
+  deliverables: string[];
+  evaluationCriteria: string[];
+  status: 'not-started' | 'in-progress' | 'completed';
+  milestones: {
+    id: string;
+    title: string;
+    tasks: { id: string; label: string; done: boolean }[];
+  }[];
+  notes: string;
+}
+
+export type EvidenceType =
+  | 'Project'
+  | 'Certificate'
+  | 'Assessment'
+  | 'Work sample'
+  | 'Experience'
+  | 'Achievement';
+
+export type EvidenceState =
+  | 'Self-submitted'
+  | 'Assessment-supported'
+  | 'Evidence-supported'
+  | 'Verified';
+
+export interface EvidenceItem {
+  id: string;
+  title: string;
+  type: EvidenceType;
+  date: string;
+  relatedSkill: string;
+  description: string;
+  source: string;
+  verificationStatus: EvidenceState;
+  isPublic: boolean;
+}
+
+export interface RoadmapMilestone {
+  id: string;
+  title: string;
+  phase: string;
+  objective: string;
+  status: 'completed' | 'current' | 'upcoming';
+  estimatedEffort: string;
+  dependencies: string[];
+  requiredSkills: string[];
+  evidenceRequirement: string;
+  completionCriteria: string;
+  tasks: {
+    id: string;
+    title: string;
+    kind: 'Learn' | 'Practice' | 'Project' | 'Assessment';
+    done: boolean;
+  }[];
+}
+
+export type GraphCategory =
+  | 'IDENTITY'
+  | 'KNOWLEDGE'
+  | 'SKILLS'
+  | 'EXPERIENCE'
+  | 'ASSESSMENT'
+  | 'EVIDENCE'
+  | 'CAREER'
+  | 'OUTCOMES';
+
+export interface GraphNode {
+  id: string;
+  label: string;
+  category: GraphCategory;
+  x: number;
+  y: number;
+  subtitle: string;
+  status: string;
+  details: string;
+  linkedId?: string;
+}
+
+export interface GraphEdge {
+  from: string;
+  to: string;
+  strength: 'strong' | 'moderate' | 'gap';
+  label?: string;
+}
+
+export type MentorMode = 'Learn' | 'Practice' | 'Evaluate' | 'Plan' | 'Reflect';
+
+export interface MentorMessage {
+  id: string;
+  sender: 'user' | 'mentor';
+  mode?: MentorMode;
+  text: string;
+  timestamp: string;
+}
+
+export interface MentorConversation {
+  id: string;
+  title: string;
+  updatedAt: string;
+  relatedSkill: string;
+  messages: MentorMessage[];
+}
+
+export interface UserProfile {
+  name: string;
+  roleTitle: string;
+  intro: string;
+  education: string;
+  experience: string;
+  interests: string[];
+  targetCareerId: string;
+  targetDate: string;
+}
+
+export const INITIAL_PROFILE: UserProfile = {
+  name: 'Alex Rivera',
+  roleTitle: 'Frontend Engineer & Systems Builder',
+  intro:
+    'Building resilient web interfaces and transitioning toward Senior Frontend Systems Architecture with verifiable project evidence.',
+  education: 'B.S. in Computer Science — State Technical University',
+  experience: '3 years building React & TypeScript product interfaces',
+  interests: ['Design Systems', 'Frontend Architecture', 'AI Interfaces', 'Performance Engineering'],
+  targetCareerId: 'senior-frontend-systems',
+  targetDate: 'Q3 2027 (Illustrative)',
+};
+
+export const INITIAL_SKILLS: SkillItem[] = [
+  {
+    id: 'react-arch',
+    name: 'React Component Architecture',
+    category: 'Technical',
+    description: 'Designing composable, accessible, predictable component trees and state boundaries at scale.',
+    currentLevel: 72,
+    targetLevel: 90,
+    confidence: 84,
+    state: 'Assessment supported',
+    trend: '+8% this month',
+    lastAssessed: 'Nov 18, 2026',
+    missingSubskills: ['Compound component APIs', 'Render-prop & slot inversion', 'Concurrent transition scheduling'],
+    dependencies: ['TypeScript Type Systems', 'State Machine Design'],
+    whyItMatters: 'Core capability for leading frontend architecture without brittle prop-drilling or re-render cascades.',
+    recommendedAction: 'Complete Lesson 2 in Component Architecture & run the Slot Composition practice lab.',
+    relatedLearningIds: ['path-react-arch'],
+    relatedProjectIds: ['proj-design-tokens'],
+    evidenceIds: ['ev-1', 'ev-3'],
+    assessmentHistory: [
+      { date: 'Sep 2026', score: 58, label: 'Initial Baseline' },
+      { date: 'Oct 2026', score: 66, label: 'Mid-cycle Check' },
+      { date: 'Nov 2026', score: 72, label: 'Architecture Diagnostic' },
+    ],
+  },
+  {
+    id: 'ts-systems',
+    name: 'TypeScript Type Systems',
+    category: 'Technical',
+    description: 'Modeling domain invariants with discriminated unions, generics, and strict compile-time contracts.',
+    currentLevel: 81,
+    targetLevel: 88,
+    confidence: 89,
+    state: 'Evidence supported',
+    trend: '+4% this month',
+    lastAssessed: 'Nov 10, 2026',
+    missingSubskills: ['Variadic tuple inference', 'Brand types for domain IDs'],
+    dependencies: ['JavaScript Runtime Semantics'],
+    whyItMatters: 'Prevents entire classes of integration bugs before code reaches review.',
+    recommendedAction: 'Apply branded types in the Telemetry Workbench project.',
+    relatedLearningIds: ['path-ts-contracts'],
+    relatedProjectIds: ['proj-telemetry'],
+    evidenceIds: ['ev-2'],
+    assessmentHistory: [
+      { date: 'Sep 2026', score: 72, label: 'Baseline' },
+      { date: 'Nov 2026', score: 81, label: 'Type Safety Review' },
+    ],
+  },
+  {
+    id: 'web-perf',
+    name: 'Web Performance & Core Vitals',
+    category: 'Technical',
+    description: 'Diagnosing layout shifts, hydration bottlenecks, bundle bloat, and main-thread scheduling.',
+    currentLevel: 54,
+    targetLevel: 85,
+    confidence: 65,
+    state: 'AI inferred',
+    trend: '+2% this month',
+    lastAssessed: 'Oct 22, 2026',
+    missingSubskills: ['INP profiling', 'Code-splitting boundaries', 'Virtualization for dense graphs'],
+    dependencies: ['React Component Architecture'],
+    whyItMatters: 'Critical differentiator between mid-level UI implementation and senior systems ownership.',
+    recommendedAction: 'Take the Web Performance Diagnostic to validate current baseline.',
+    relatedLearningIds: ['path-perf'],
+    relatedProjectIds: ['proj-telemetry'],
+    evidenceIds: [],
+    assessmentHistory: [{ date: 'Oct 2026', score: 54, label: 'Self-check' }],
+  },
+  {
+    id: 'system-design-comm',
+    name: 'Technical RFC & Architecture Writing',
+    category: 'Communication',
+    description: 'Structuring trade-off analyses, architectural decision records, and cross-team alignment briefs.',
+    currentLevel: 68,
+    targetLevel: 85,
+    confidence: 76,
+    state: 'Evidence supported',
+    trend: '+6% this month',
+    lastAssessed: 'Nov 14, 2026',
+    missingSubskills: ['Quantifying migration risk', 'Concise executive summaries'],
+    dependencies: ['React Component Architecture'],
+    whyItMatters: 'Senior engineers multiply team clarity through written design proposals.',
+    recommendedAction: 'Draft the Architecture Decision Record inside Project Studio.',
+    relatedLearningIds: ['path-react-arch'],
+    relatedProjectIds: ['proj-design-tokens'],
+    evidenceIds: ['ev-4'],
+    assessmentHistory: [{ date: 'Nov 2026', score: 68, label: 'Peer Rubric Mock' }],
+  },
+  {
+    id: 'design-systems',
+    name: 'Design Token & Accessibility Engineering',
+    category: 'Creative',
+    description: 'Translating Figma tokens into WCAG AA+ accessible, themeable UI primitives.',
+    currentLevel: 76,
+    targetLevel: 88,
+    confidence: 82,
+    state: 'Independently verified',
+    trend: '+5% this month',
+    lastAssessed: 'Nov 20, 2026',
+    missingSubskills: ['Automated contrast regression gates'],
+    dependencies: ['React Component Architecture'],
+    whyItMatters: 'Ensures visual craft and keyboard/screen-reader parity across every product surface.',
+    recommendedAction: 'Publish your token architecture case study to Evidence Portfolio.',
+    relatedLearningIds: ['path-react-arch'],
+    relatedProjectIds: ['proj-design-tokens'],
+    evidenceIds: ['ev-1'],
+    assessmentHistory: [
+      { date: 'Oct 2026', score: 69, label: 'A11y Audit' },
+      { date: 'Nov 2026', score: 76, label: 'Verified Review' },
+    ],
+  },
+  {
+    id: 'root-cause-debug',
+    name: 'Systems Root-Cause Analysis',
+    category: 'Problem solving',
+    description: 'Isolating race conditions, state desynchronization, and distributed frontend failure modes.',
+    currentLevel: 64,
+    targetLevel: 82,
+    confidence: 70,
+    state: 'User declared',
+    trend: 'Steady',
+    lastAssessed: 'Not yet assessed',
+    missingSubskills: ['Deterministic state replay', 'Network waterfall triage'],
+    dependencies: ['TypeScript Type Systems'],
+    whyItMatters: 'Reduces incident recovery time and strengthens production reliability.',
+    recommendedAction: 'Complete the State Race Condition scenario in Practice Engine.',
+    relatedLearningIds: ['path-perf'],
+    relatedProjectIds: ['proj-telemetry'],
+    evidenceIds: [],
+    assessmentHistory: [],
+  },
+];
+
+export const CAREER_ROLES: CareerRole[] = [
+  {
+    id: 'senior-frontend-systems',
+    title: 'Senior Frontend Systems Engineer',
+    category: 'Software Engineering',
+    interestArea: 'Frontend Architecture',
+    summary:
+      'Owns client-side architecture, design system primitives, performance budgets, and cross-team technical standards.',
+    responsibilities: [
+      'Architect composable UI systems and predictable state boundaries',
+      'Lead technical RFCs and mentor engineers on maintainability',
+      'Establish performance, accessibility, and testing standards',
+    ],
+    requiredCapabilities: [
+      'Component API design at scale',
+      'Strict TypeScript domain modeling',
+      'Core Web Vitals profiling & optimization',
+      'Clear architectural communication',
+    ],
+    technicalSkills: [
+      { name: 'React Component Architecture', target: 90 },
+      { name: 'TypeScript Type Systems', target: 88 },
+      { name: 'Web Performance & Core Vitals', target: 85 },
+    ],
+    professionalSkills: [
+      { name: 'Technical RFC & Architecture Writing', target: 85 },
+      { name: 'Systems Root-Cause Analysis', target: 82 },
+    ],
+    practicalExperience: [
+      'Shipped a multi-theme design system used across 3+ product surfaces',
+      'Led a measurable Core Web Vitals optimization initiative',
+    ],
+    exampleProjects: ['Token-Driven Design System Core', 'Real-Time Telemetry Workbench'],
+    roadmapFocus: ['Compound component mastery', 'INP & bundle profiling', 'RFC portfolio evidence'],
+    relatedRoles: ['design-systems-architect', 'ai-product-engineer'],
+  },
+  {
+    id: 'ai-product-engineer',
+    title: 'AI Product Engineer',
+    category: 'Applied AI',
+    interestArea: 'AI Interfaces',
+    summary:
+      'Designs human-in-the-loop AI interfaces, streaming state flows, evaluation harnesses, and contextual UX.',
+    responsibilities: [
+      'Build responsive streaming and multi-step agentic UI patterns',
+      'Design evaluation rubrics for AI output quality and latency',
+      'Bridge product UX with structured model workflows',
+    ],
+    requiredCapabilities: [
+      'Streaming UI & optimistic state management',
+      'Evaluation & prompt-testing workflows',
+      'Interactive data & graph visualization',
+    ],
+    technicalSkills: [
+      { name: 'React Component Architecture', target: 85 },
+      { name: 'TypeScript Type Systems', target: 85 },
+      { name: 'Web Performance & Core Vitals', target: 78 },
+    ],
+    professionalSkills: [
+      { name: 'Systems Root-Cause Analysis', target: 84 },
+      { name: 'Technical RFC & Architecture Writing', target: 80 },
+    ],
+    practicalExperience: [
+      'Designed contextual AI mentor or copilot workflows with clear user control',
+      'Built structured evaluation interfaces for qualitative outputs',
+    ],
+    exampleProjects: ['Contextual AI Mentor Workspace', 'Interactive Knowledge Graph Canvas'],
+    roadmapFocus: ['Streaming state machines', 'Evaluation UX', 'Graph interaction'],
+    relatedRoles: ['senior-frontend-systems', 'fullstack-platform'],
+  },
+  {
+    id: 'design-systems-architect',
+    title: 'Design Systems Architect',
+    category: 'Design Engineering',
+    interestArea: 'Design Systems',
+    summary:
+      'Unifies visual design language, token pipelines, accessible primitives, and motion standards across products.',
+    responsibilities: [
+      'Maintain multi-brand, multi-theme design token architectures',
+      'Build accessible headless & styled UI primitives',
+      'Partner with product designers on Figma-to-code parity',
+    ],
+    requiredCapabilities: [
+      'Token architecture & CSS variable systems',
+      'WCAG AA/AAA keyboard & ARIA engineering',
+      'Motion choreography & reduced-motion fallbacks',
+    ],
+    technicalSkills: [
+      { name: 'Design Token & Accessibility Engineering', target: 92 },
+      { name: 'React Component Architecture', target: 88 },
+      { name: 'TypeScript Type Systems', target: 82 },
+    ],
+    professionalSkills: [
+      { name: 'Technical RFC & Architecture Writing', target: 86 },
+      { name: 'Systems Root-Cause Analysis', target: 74 },
+    ],
+    practicalExperience: [
+      'Authored a documented component library with automated accessibility checks',
+      'Established visual regression and token governance',
+    ],
+    exampleProjects: ['Token-Driven Design System Core', 'Accessible Data Visualization Kit'],
+    roadmapFocus: ['ARIA patterns', 'Token automation', 'Motion accessibility'],
+    relatedRoles: ['senior-frontend-systems'],
+  },
+];
+
+export const LEARNING_PATHS: LearningPath[] = [
+  {
+    id: 'path-react-arch',
+    title: 'Composable React & State Boundaries',
+    skillId: 'react-arch',
+    objective: 'Design flexible component APIs that stay maintainable as product complexity grows.',
+    level: 'Intermediate → Advanced',
+    progress: 65,
+    modules: [
+      {
+        id: 'mod-1',
+        title: 'Inversion of Control & Compound APIs',
+        lessons: [
+          {
+            id: 'les-1',
+            title: 'Why Configuration Props Break Down',
+            duration: '12 min',
+            completed: true,
+            objectives: [
+              'Identify prop-explosion anti-patterns early',
+              'Separate layout ownership from state ownership',
+            ],
+            explanation: [
+              'As a component grows across teams, boolean flags like `showHeader`, `compactFooter`, and `hasLeftIcon` create exponential combinations that are hard to test and harder to read.',
+              'By inverting control with explicit subcomponents and slot composition, callers compose the exact structure they need while the parent manages shared context.',
+            ],
+            codeSnippet: {
+              language: 'tsx',
+              caption: 'Compound pattern with scoped context',
+              code: `<GrowthCard>
+  <GrowthCard.Header title="Skill Gap" badge="Priority" />
+  <GrowthCard.Body>
+    <SkillComparison current={72} target={90} />
+  </GrowthCard.Body>
+  <GrowthCard.Footer actionLabel="Open Practice" />
+</GrowthCard>`,
+            },
+            takeaways: [
+              'Prefer explicit composition over 10+ boolean configuration props.',
+              'Keep shared state inside a small, well-typed Context provider.',
+            ],
+            knowledgeCheck: {
+              question: 'What is the primary benefit of compound components over monolithic prop APIs?',
+              options: [
+                'They eliminate the need for TypeScript',
+                'Callers control markup structure while sharing implicit state cleanly',
+                'They automatically cache network requests',
+              ],
+              correctIndex: 1,
+              explanation:
+                'Compound components decouple visual arrangement from state logic, preventing prop explosion.',
+            },
+          },
+          {
+            id: 'les-2',
+            title: 'Designing Predictable State Boundaries',
+            duration: '15 min',
+            completed: false,
+            objectives: [
+              'Co-locate ephemeral UI state near leaf nodes',
+              'Lift only shared domain invariants to workspace context',
+            ],
+            explanation: [
+              'Unnecessary global state causes widespread re-renders and makes components harder to reuse in isolation.',
+              'Map every piece of state to its smallest common owner: form drafts stay local, while cross-screen progress (like completed roadmap tasks) lives in the workspace store.',
+            ],
+            takeaways: [
+              'Co-locate state first; lift only when two sibling branches must synchronize.',
+              'Derive computed values during render instead of duplicating them in state.',
+            ],
+            knowledgeCheck: {
+              question: 'When should derived progress percentages be stored in React state?',
+              options: [
+                'Always, in a separate useEffect hook',
+                'Never—compute them directly from the underlying tasks array',
+                'Only inside localStorage',
+              ],
+              correctIndex: 1,
+              explanation:
+                'Computing derived values directly during render eliminates state synchronization bugs.',
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'path-perf',
+    title: 'Web Performance & Main-Thread Profiling',
+    skillId: 'web-perf',
+    objective: 'Measure and eliminate interaction latency, layout shifts, and unnecessary bundle weight.',
+    level: 'Intermediate',
+    progress: 30,
+    modules: [
+      {
+        id: 'mod-perf-1',
+        title: 'Understanding INP & Frame Budgets',
+        lessons: [
+          {
+            id: 'les-perf-1',
+            title: 'Keeping Interactions Under 100ms',
+            duration: '14 min',
+            completed: false,
+            objectives: [
+              'Distinguish input delay, processing time, and presentation delay',
+              'Use transitions for non-urgent filter updates',
+            ],
+            explanation: [
+              'Interaction to Next Paint (INP) measures how quickly the interface visually responds to clicks, taps, and keystrokes.',
+              'Splitting heavy filtering or graph recalculations away from immediate input feedback keeps typing and clicking crisp.',
+            ],
+            takeaways: [
+              'Never block the main thread with synchronous heavy transforms on keystroke.',
+              'Measure before optimizing.',
+            ],
+            knowledgeCheck: {
+              question: 'Which Core Web Vital specifically measures responsiveness to user interactions?',
+              options: ['LCP (Largest Contentful Paint)', 'INP (Interaction to Next Paint)', 'TTFB (Time to First Byte)'],
+              correctIndex: 1,
+              explanation: 'INP evaluates the latency of all click, tap, and keyboard interactions.',
+            },
+          },
+        ],
+      },
+    ],
+  },
+];
+
+export const DOCUMENT_MOCKS: DocumentMock[] = [
+  {
+    id: 'doc-1',
+    title: 'Frontend_Architecture_RFC_Template.pdf',
+    fileType: 'PDF Guide',
+    pages: 14,
+    overview:
+      'A structured blueprint for proposing UI architecture changes, quantifying migration effort, and aligning engineering & design.',
+    keyConcepts: ['Problem Framing', 'Non-Goals', 'Migration Sequencing', 'Rollback Criteria'],
+    relatedSkills: ['Technical RFC & Architecture Writing', 'React Component Architecture'],
+    suggestedQuestions: [
+      'How do I frame non-goals so scope stays realistic?',
+      'What metrics belong in a frontend RFC?',
+    ],
+    sampleAnswer:
+      'Explicitly listing Non-Goals prevents silent scope creep during review. Pair each proposed change with one measurable engineering outcome such as bundle delta or interaction latency.',
+  },
+  {
+    id: 'doc-2',
+    title: 'WCAG_2.2_Interactive_Checklist.md',
+    fileType: 'Markdown Spec',
+    pages: 8,
+    overview:
+      'Practical verification criteria for keyboard focus order, contrast ratios, reduced-motion fallbacks, and ARIA landmarks.',
+    keyConcepts: ['Focus Visible', 'Keyboard Traps', 'Contrast 4.5:1', 'Reduced Motion'],
+    relatedSkills: ['Design Token & Accessibility Engineering'],
+    suggestedQuestions: [
+      'How should custom graph nodes expose keyboard navigation?',
+      'What contrast ratio is required for muted secondary labels?',
+    ],
+    sampleAnswer:
+      'Interactive graph nodes should support Tab/Arrow navigation or provide a synchronized accessible list view, and normal text must maintain at least 4.5:1 contrast.',
+  },
+];
+
+export const PRACTICE_EXERCISES: PracticeExercise[] = [
+  {
+    id: 'prac-1',
+    title: 'Slot Inversion Refactor',
+    skillId: 'react-arch',
+    skillName: 'React Component Architecture',
+    type: 'multiple-choice',
+    difficulty: 'Intermediate',
+    estimatedMinutes: 6,
+    prompt:
+      'Your team has a `MilestoneCard` component with 14 boolean props controlling nested headers, badges, and footer actions. What is the cleanest architectural refactor?',
+    options: [
+      'Add a single `variantConfig` JSON string prop',
+      'Expose composable subcomponents (`MilestoneCard.Header`, `MilestoneCard.Body`, `MilestoneCard.Actions`) via context',
+      'Duplicate `MilestoneCard` into 6 separate files',
+    ],
+    correctIndex: 1,
+    rubricHints: ['Look for inversion of control', 'Avoid prop explosion'],
+    explanation:
+      'Composable subcomponents preserve visual consistency while giving callers full structural flexibility without prop bloat.',
+  },
+  {
+    id: 'prac-2',
+    title: 'Discriminated Union State Guard',
+    skillId: 'ts-systems',
+    skillName: 'TypeScript Type Systems',
+    type: 'coding',
+    difficulty: 'Intermediate',
+    estimatedMinutes: 10,
+    prompt:
+      'Refactor an assessment runner state that currently uses `{ loading: boolean; error?: string; result?: Score }` into a discriminated union that prevents impossible states.',
+    starterCode: `type AssessmentState =
+  | { status: 'idle' }
+  | { status: 'running'; currentQuestion: number }
+  | { status: 'error'; message: string }
+  | { status: 'completed'; score: number };`,
+    rubricHints: ['Each state branch should carry only valid fields', 'Use a literal `status` discriminant'],
+    explanation:
+      'Discriminated unions eliminate impossible combinations like `loading: true` alongside `error: "Failed"`.',
+  },
+  {
+    id: 'prac-3',
+    title: 'Triage Sudden INP Regression',
+    skillId: 'web-perf',
+    skillName: 'Web Performance & Core Vitals',
+    type: 'scenario',
+    difficulty: 'Advanced',
+    estimatedMinutes: 8,
+    prompt:
+      'After shipping a new filterable Skill Matrix, users report a 320ms freeze on every keystroke in the search box. Outline your diagnostic and fix sequence.',
+    rubricHints: ['Separate urgent input state from deferred list filtering', 'Profile main thread flamechart'],
+    explanation:
+      'Keep the input value immediate, wrap the expensive list filtering in `useDeferredValue` or `startTransition`, and virtualize rows if > 200 items.',
+  },
+  {
+    id: 'prac-4',
+    title: 'RFC Trade-off Reflection',
+    skillId: 'system-design-comm',
+    skillName: 'Technical RFC & Architecture Writing',
+    type: 'reflection',
+    difficulty: 'Foundational',
+    estimatedMinutes: 5,
+    prompt:
+      'Describe a recent technical decision where you chose simplicity over abstraction. What did you intentionally leave out, and how would you explain that to a stakeholder?',
+    rubricHints: ['State the constraint clearly', 'Connect simplicity to delivery speed or maintainability'],
+    explanation:
+      'Strong architectural communication explains not just what was built, but what complexity was deliberately deferred.',
+  },
+];
+
+export const ASSESSMENTS: AssessmentItem[] = [
+  {
+    id: 'assess-react-diag',
+    title: 'Frontend Architecture Diagnostic',
+    skillCoverage: ['React Component Architecture', 'TypeScript Type Systems', 'Design Token & Accessibility Engineering'],
+    questionCount: 4,
+    illustrativeDuration: '8 min (Illustrative)',
+    status: 'recommended',
+    lastScore: 72,
+    lastDate: 'Nov 18, 2026',
+    objective: 'Evaluate your current understanding of component composition, state boundaries, and accessible UI contracts.',
+    rules: [
+      'Illustrative frontend diagnostic for personal reflection—not a certified industry exam.',
+      'You can mark questions for review before submitting.',
+      'Each answer includes a detailed architectural explanation after submission.',
+    ],
+    questions: [
+      {
+        id: 'q1',
+        skill: 'React Component Architecture',
+        topic: 'State Co-location',
+        question: 'A search input inside a filter bar only affects a sibling table. Where should the search query state live?',
+        options: [
+          'In the root ApplicationProvider',
+          'In the nearest common parent of the filter bar and table',
+          'Inside `window.localStorage` only',
+        ],
+        correctIndex: 1,
+        explanation: 'Co-locating state in the nearest common parent minimizes unnecessary re-renders.',
+      },
+      {
+        id: 'q2',
+        skill: 'TypeScript Type Systems',
+        topic: 'Type Narrowing',
+        question: 'Which pattern guarantees exhaustive handling of a union type in a `switch` statement?',
+        options: [
+          'Casting to `any` in the default branch',
+          'Assigning the default branch value to `never`',
+          'Using optional chaining on every property',
+        ],
+        correctIndex: 1,
+        explanation: 'Assigning to `never` triggers a compile-time error if a new union member is added later.',
+      },
+      {
+        id: 'q3',
+        skill: 'Design Token & Accessibility Engineering',
+        topic: 'Keyboard Focus',
+        question: 'When a modal dialog opens, what should happen to keyboard focus?',
+        options: [
+          'Focus stays on the background page',
+          'Focus moves inside the dialog and Escape closes it cleanly',
+          'Outline styles are removed with `outline: none`',
+        ],
+        correctIndex: 1,
+        explanation: 'Managing focus and Escape handling ensures keyboard and screen-reader users are never trapped.',
+      },
+      {
+        id: 'q4',
+        skill: 'React Component Architecture',
+        topic: 'Derived Data',
+        question: 'You have an array of roadmap tasks. How should `completionPercent` be maintained?',
+        options: [
+          'Compute it directly from `tasks` during render',
+          'Store it in a second `useState` and sync via `useEffect`',
+          'Fetch it from a separate timer',
+        ],
+        correctIndex: 0,
+        explanation: 'Deriving values during render avoids stale state and extra render passes.',
+      },
+    ],
+  },
+  {
+    id: 'assess-perf-diag',
+    title: 'Web Performance Baseline',
+    skillCoverage: ['Web Performance & Core Vitals', 'Systems Root-Cause Analysis'],
+    questionCount: 3,
+    illustrativeDuration: '6 min (Illustrative)',
+    status: 'available',
+    objective: 'Identify gaps in Core Web Vitals diagnostics, bundle splitting, and main-thread scheduling.',
+    rules: [
+      'Illustrative diagnostic using local evaluation.',
+      'Results update your Skill Intelligence view locally.',
+    ],
+    questions: [
+      {
+        id: 'pq1',
+        skill: 'Web Performance & Core Vitals',
+        topic: 'CLS Prevention',
+        question: 'What is the most reliable way to prevent Cumulative Layout Shift (CLS) on hero images?',
+        options: [
+          'Load images with `loading="lazy"` above the fold',
+          'Specify explicit `width` and `height` or `aspect-ratio` reservations',
+          'Animate `margin-top` on scroll',
+        ],
+        correctIndex: 1,
+        explanation: 'Reserving layout space before the image decodes prevents content jumps.',
+      },
+      {
+        id: 'pq2',
+        skill: 'Web Performance & Core Vitals',
+        topic: 'Bundle Splitting',
+        question: 'When is route-level `React.lazy` most effective?',
+        options: [
+          'For heavy secondary screens not needed on initial load',
+          'For every 10-line button component',
+          'Inside a `useEffect` callback',
+        ],
+        correctIndex: 0,
+        explanation: 'Splitting heavy secondary views reduces initial JavaScript parse and execution time.',
+      },
+      {
+        id: 'pq3',
+        skill: 'Systems Root-Cause Analysis',
+        topic: 'Render Profiling',
+        question: 'What is the first step before memoizing components with `React.memo`?',
+        options: [
+          'Wrap every component in the app',
+          'Profile actual commit durations and identify unstable prop references',
+          'Disable TypeScript strict mode',
+        ],
+        correctIndex: 1,
+        explanation: 'Profiling reveals whether re-renders are actually costly and why they occur.',
+      },
+    ],
+  },
+];
+
+export const INITIAL_PROJECTS: ProjectItem[] = [
+  {
+    id: 'proj-design-tokens',
+    title: 'Token-Driven Design System Core',
+    description:
+      'Build a themeable, WCAG-compliant UI primitive set with semantic tokens, light/dark parity, and documented API contracts.',
+    difficulty: 'Intermediate',
+    estimatedEffort: '6–8 hours',
+    requiredSkills: ['React Component Architecture', 'Design Token & Accessibility Engineering', 'Technical RFC & Architecture Writing'],
+    problemStatement:
+      'Teams often hardcode hex colors and inconsistent radii across screens, making theme updates and accessibility audits fragile.',
+    learningObjectives: [
+      'Author a two-tier token architecture (brand primitives + semantic surface tokens)',
+      'Build accessible Button, Dialog, and Tabs primitives with keyboard parity',
+    ],
+    deliverables: [
+      'Semantic CSS token sheet',
+      'Accessible primitive components',
+      'Short Architecture Decision Record (ADR)',
+    ],
+    evaluationCriteria: [
+      'Zero hardcoded surface colors inside components',
+      'Full keyboard navigation & visible focus rings',
+      'Clear ADR explaining token naming trade-offs',
+    ],
+    status: 'in-progress',
+    milestones: [
+      {
+        id: 'pm-1',
+        title: 'Token Architecture & Contrast Audit',
+        tasks: [
+          { id: 'pt-1', label: 'Define light & dark semantic surface variables', done: true },
+          { id: 'pt-2', label: 'Verify 4.5:1 contrast for muted & secondary text', done: true },
+        ],
+      },
+      {
+        id: 'pm-2',
+        title: 'Accessible Primitives & ADR',
+        tasks: [
+          { id: 'pt-3', label: 'Implement Escape & focus-trap behavior on Dialog', done: false },
+          { id: 'pt-4', label: 'Write 1-page ADR summarizing slot composition choice', done: false },
+        ],
+      },
+    ],
+    notes: 'Completed contrast checks on #FAF8FF and #090511 surfaces. Next: finalize Dialog focus return.',
+  },
+  {
+    id: 'proj-telemetry',
+    title: 'Real-Time Performance & Error Workbench',
+    description:
+      'Create an interactive diagnostic view that visualizes INP spikes, bundle budgets, and root-cause traces.',
+    difficulty: 'Advanced',
+    estimatedEffort: '10–12 hours',
+    requiredSkills: ['Web Performance & Core Vitals', 'TypeScript Type Systems', 'Systems Root-Cause Analysis'],
+    problemStatement:
+      'Developers struggle to connect slow user interactions to specific component commits and bundle chunks.',
+    learningObjectives: [
+      'Model trace spans with strict discriminated unions',
+      'Render responsive SVG performance timelines without layout thrashing',
+    ],
+    deliverables: [
+      'Typed trace parser',
+      'Interactive SVG timeline',
+      'Optimization summary report',
+    ],
+    evaluationCriteria: [
+      'Strict TypeScript coverage with zero `any`',
+      'Smooth interaction under 100ms when filtering traces',
+    ],
+    status: 'not-started',
+    milestones: [
+      {
+        id: 'pm-3',
+        title: 'Trace Schema & Mock Generator',
+        tasks: [
+          { id: 'pt-5', label: 'Define discriminated union for span events', done: false },
+          { id: 'pt-6', label: 'Build SVG timeline with zoom & hover inspection', done: false },
+        ],
+      },
+    ],
+    notes: '',
+  },
+];
+
+export const INITIAL_EVIDENCE: EvidenceItem[] = [
+  {
+    id: 'ev-1',
+    title: 'Multi-Theme Semantic Token Architecture',
+    type: 'Project',
+    date: 'Nov 20, 2026',
+    relatedSkill: 'Design Token & Accessibility Engineering',
+    description: 'Implemented 32 semantic CSS tokens with automated light/dark switching and WCAG AA contrast checks.',
+    source: 'Project Studio',
+    verificationStatus: 'Verified',
+    isPublic: true,
+  },
+  {
+    id: 'ev-2',
+    title: 'Strict Domain Modeling with Discriminated Unions',
+    type: 'Work sample',
+    date: 'Nov 12, 2026',
+    relatedSkill: 'TypeScript Type Systems',
+    description: 'Refactored async workflow state machine to eliminate impossible loading/error combinations.',
+    source: 'Code Review Sample',
+    verificationStatus: 'Evidence-supported',
+    isPublic: true,
+  },
+  {
+    id: 'ev-3',
+    title: 'Frontend Architecture Diagnostic (72%)',
+    type: 'Assessment',
+    date: 'Nov 18, 2026',
+    relatedSkill: 'React Component Architecture',
+    description: 'Completed 4-part diagnostic covering state co-location, derived values, and compound APIs.',
+    source: 'Prabodha Assessment',
+    verificationStatus: 'Assessment-supported',
+    isPublic: false,
+  },
+  {
+    id: 'ev-4',
+    title: 'Component API Migration RFC Draft',
+    type: 'Work sample',
+    date: 'Nov 14, 2026',
+    relatedSkill: 'Technical RFC & Architecture Writing',
+    description: 'Authored trade-off analysis for incremental slot-based migration across 4 product modules.',
+    source: 'Self-submitted',
+    verificationStatus: 'Self-submitted',
+    isPublic: false,
+  },
+];
+
+export const INITIAL_ROADMAP: RoadmapMilestone[] = [
+  {
+    id: 'ms-1',
+    title: 'Foundation: Type-Safe UI Primitives',
+    phase: 'Phase 01',
+    objective: 'Solidify TypeScript contracts and accessible token-driven UI foundations.',
+    status: 'completed',
+    estimatedEffort: '12 hours',
+    dependencies: [],
+    requiredSkills: ['TypeScript Type Systems', 'Design Token & Accessibility Engineering'],
+    evidenceRequirement: 'Verified token architecture work sample',
+    completionCriteria: 'All foundation tasks checked & baseline diagnostic completed.',
+    tasks: [
+      { id: 'rt-1', title: 'Complete TypeScript State Guard practice', kind: 'Practice', done: true },
+      { id: 'rt-2', title: 'Publish Semantic Token Architecture evidence', kind: 'Project', done: true },
+    ],
+  },
+  {
+    id: 'ms-2',
+    title: 'Core Architecture: Composable Systems',
+    phase: 'Phase 02',
+    objective: 'Master compound component APIs, state co-location, and RFC communication.',
+    status: 'current',
+    estimatedEffort: '16 hours',
+    dependencies: ['Foundation: Type-Safe UI Primitives'],
+    requiredSkills: ['React Component Architecture', 'Technical RFC & Architecture Writing'],
+    evidenceRequirement: 'Completed Design System Core project + ADR',
+    completionCriteria: 'Finish Lesson 2, complete Slot Inversion practice, and submit Project ADR.',
+    tasks: [
+      { id: 'rt-3', title: 'Lesson: Designing Predictable State Boundaries', kind: 'Learn', done: false },
+      { id: 'rt-4', title: 'Practice: Slot Inversion Refactor', kind: 'Practice', done: true },
+      { id: 'rt-5', title: 'Project: Complete Dialog focus-trap & ADR', kind: 'Project', done: false },
+    ],
+  },
+  {
+    id: 'ms-3',
+    title: 'Systems Scale: Performance & Profiling',
+    phase: 'Phase 03',
+    objective: 'Close the Core Web Vitals gap and demonstrate production debugging capability.',
+    status: 'upcoming',
+    estimatedEffort: '18 hours',
+    dependencies: ['Core Architecture: Composable Systems'],
+    requiredSkills: ['Web Performance & Core Vitals', 'Systems Root-Cause Analysis'],
+    evidenceRequirement: 'Performance Workbench project + Baseline Assessment',
+    completionCriteria: 'Score ≥ 80% on Web Performance diagnostic and ship Telemetry Workbench.',
+    tasks: [
+      { id: 'rt-6', title: 'Assessment: Web Performance Baseline', kind: 'Assessment', done: false },
+      { id: 'rt-7', title: 'Learn: Keeping Interactions Under 100ms', kind: 'Learn', done: false },
+      { id: 'rt-8', title: 'Project: Real-Time Performance Workbench', kind: 'Project', done: false },
+    ],
+  },
+];
+
+export const GRAPH_NODES: GraphNode[] = [
+  {
+    id: 'n-identity',
+    label: 'Alex Rivera',
+    category: 'IDENTITY',
+    x: 450,
+    y: 260,
+    subtitle: 'Personal Growth Core',
+    status: 'Active Workspace',
+    details: '3 yrs Frontend Experience · CS Degree · Focused on Design Systems & AI Interfaces.',
+  },
+  {
+    id: 'n-career',
+    label: 'Sr. Frontend Systems',
+    category: 'CAREER',
+    x: 730,
+    y: 170,
+    subtitle: 'Target Role',
+    status: '72% Aligned',
+    details: 'Target role requiring React Architecture (90%), TypeScript (88%), and Web Performance (85%).',
+    linkedId: 'senior-frontend-systems',
+  },
+  {
+    id: 'n-skill-react',
+    label: 'React Architecture',
+    category: 'SKILLS',
+    x: 240,
+    y: 140,
+    subtitle: '72 / 90 Target',
+    status: 'Assessment supported',
+    details: 'Strong on basic composition; next gap is compound APIs & transition scheduling.',
+    linkedId: 'react-arch',
+  },
+  {
+    id: 'n-skill-ts',
+    label: 'TypeScript Systems',
+    category: 'SKILLS',
+    x: 200,
+    y: 290,
+    subtitle: '81 / 88 Target',
+    status: 'Evidence supported',
+    details: 'Discriminated unions & strict contracts verified in recent code samples.',
+    linkedId: 'ts-systems',
+  },
+  {
+    id: 'n-skill-perf',
+    label: 'Web Performance',
+    category: 'SKILLS',
+    x: 260,
+    y: 420,
+    subtitle: '54 / 85 Target (Gap)',
+    status: 'AI inferred',
+    details: 'Primary development gap for Senior Systems readiness. Needs baseline assessment.',
+    linkedId: 'web-perf',
+  },
+  {
+    id: 'n-knowledge-comp',
+    label: 'State Boundaries Path',
+    category: 'KNOWLEDGE',
+    x: 450,
+    y: 80,
+    subtitle: '65% Complete',
+    status: 'In Progress',
+    details: 'Module 1: Inversion of Control & Compound Component APIs.',
+    linkedId: 'path-react-arch',
+  },
+  {
+    id: 'n-exp-tokens',
+    label: 'Design System Core',
+    category: 'EXPERIENCE',
+    x: 660,
+    y: 350,
+    subtitle: 'Active Project',
+    status: '2/4 Tasks Done',
+    details: 'Building semantic light/dark tokens and accessible UI primitives.',
+    linkedId: 'proj-design-tokens',
+  },
+  {
+    id: 'n-assess-arch',
+    label: 'Architecture Diagnostic',
+    category: 'ASSESSMENT',
+    x: 450,
+    y: 440,
+    subtitle: 'Score: 72%',
+    status: 'Completed Nov 18',
+    details: 'Measured state co-location, type narrowing, and keyboard accessibility.',
+    linkedId: 'assess-react-diag',
+  },
+  {
+    id: 'n-evidence-tok',
+    label: 'Token Architecture',
+    category: 'EVIDENCE',
+    x: 740,
+    y: 460,
+    subtitle: 'Verified Evidence',
+    status: 'Public Portfolio',
+    details: '32 semantic CSS tokens with WCAG AA contrast verification.',
+    linkedId: 'ev-1',
+  },
+  {
+    id: 'n-outcome-m2',
+    label: 'Phase 02 Milestone',
+    category: 'OUTCOMES',
+    x: 720,
+    y: 70,
+    subtitle: 'Current Milestone',
+    status: 'In Progress',
+    details: 'Composable Systems milestone on the Growth Roadmap.',
+    linkedId: 'ms-2',
+  },
+];
+
+export const GRAPH_EDGES: GraphEdge[] = [
+  { from: 'n-identity', to: 'n-career', strength: 'strong', label: 'Target' },
+  { from: 'n-identity', to: 'n-skill-react', strength: 'strong' },
+  { from: 'n-identity', to: 'n-skill-ts', strength: 'strong' },
+  { from: 'n-identity', to: 'n-skill-perf', strength: 'gap', label: 'Priority Gap' },
+  { from: 'n-knowledge-comp', to: 'n-skill-react', strength: 'strong' },
+  { from: 'n-skill-react', to: 'n-career', strength: 'strong' },
+  { from: 'n-skill-ts', to: 'n-career', strength: 'strong' },
+  { from: 'n-skill-perf', to: 'n-career', strength: 'gap', label: 'Needs +31%' },
+  { from: 'n-exp-tokens', to: 'n-skill-react', strength: 'moderate' },
+  { from: 'n-exp-tokens', to: 'n-evidence-tok', strength: 'strong' },
+  { from: 'n-assess-arch', to: 'n-skill-react', strength: 'strong' },
+  { from: 'n-assess-arch', to: 'n-skill-ts', strength: 'moderate' },
+  { from: 'n-career', to: 'n-outcome-m2', strength: 'strong' },
+  { from: 'n-exp-tokens', to: 'n-outcome-m2', strength: 'moderate' },
+];
+
+export const INITIAL_CONVERSATIONS: MentorConversation[] = [
+  {
+    id: 'conv-1',
+    title: 'React State Boundaries & Milestone 2',
+    updatedAt: 'Today, 09:40 AM',
+    relatedSkill: 'React Component Architecture',
+    messages: [
+      {
+        id: 'm1',
+        sender: 'mentor',
+        mode: 'Plan',
+        text: 'Good morning, Alex. You are 72% aligned with Senior Frontend Systems Engineer. Your highest-leverage move today is finishing Lesson 2 ("Designing Predictable State Boundaries") so you can close out Phase 02.',
+        timestamp: '09:38 AM',
+      },
+      {
+        id: 'm2',
+        sender: 'user',
+        text: 'How do I decide whether filter state belongs in URL params, Context, or local component state?',
+        timestamp: '09:39 AM',
+      },
+      {
+        id: 'm3',
+        sender: 'mentor',
+        mode: 'Learn',
+        text: 'Use a three-question rule: (1) Should refreshing or sharing the link preserve the view? Use URL/hash state. (2) Do two distant sibling panels read it simultaneously? Lift to workspace context. (3) Is it ephemeral typing or hover state? Keep it local to the component.',
+        timestamp: '09:40 AM',
+      },
+    ],
+  },
+  {
+    id: 'conv-2',
+    title: 'Closing the Web Performance Gap',
+    updatedAt: 'Yesterday',
+    relatedSkill: 'Web Performance & Core Vitals',
+    messages: [
+      {
+        id: 'm4',
+        sender: 'mentor',
+        mode: 'Evaluate',
+        text: 'Your Web Performance skill is currently AI-inferred at 54%. Taking the 6-minute Web Performance Baseline assessment will replace that inference with measured evidence.',
+        timestamp: 'Yesterday, 4:15 PM',
+      },
+    ],
+  },
+];
+
+export const ACTIVITY_FEED = [
+  {
+    id: 'act-1',
+    title: 'Verified Evidence: Multi-Theme Semantic Token Architecture',
+    meta: 'Evidence Portfolio · Design Token & Accessibility Engineering',
+    time: '2d ago',
+    route: 'portfolio' as const,
+  },
+  {
+    id: 'act-2',
+    title: 'Completed Frontend Architecture Diagnostic (72%)',
+    meta: 'Assessment · +8% confidence on React Component Architecture',
+    time: '4d ago',
+    route: 'assessment' as const,
+  },
+  {
+    id: 'act-3',
+    title: 'Finished Lesson: Why Configuration Props Break Down',
+    meta: 'Personalized Learning · Composable React Path',
+    time: '5d ago',
+    route: 'learn' as const,
+  },
+  {
+    id: 'act-4',
+    title: 'Added RFC Draft to Project Studio',
+    meta: 'Project Studio · Token-Driven Design System Core',
+    time: '1w ago',
+    route: 'projects' as const,
+  },
+];
