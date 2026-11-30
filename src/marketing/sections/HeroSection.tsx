@@ -8,10 +8,9 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
-import { Lock, ShieldCheck, Check } from 'lucide-react';
+import { Lock, ShieldCheck, Check, Sparkles } from 'lucide-react';
 import { AppScreen } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
-import { SectionGuides } from './SectionGuides';
 
 const HEADLINE_WORDS = ['Quiet', 'Intelligence', 'for', 'Every', 'Goal.'];
 
@@ -26,19 +25,17 @@ export const HeroSection: React.FC<{
   const framerReduced = useReducedMotion();
   const shouldReduce = themeReducedMotion || Boolean(framerReduced);
 
-  // Subtle mouse-driven parallax for the hero mascot
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
   const smoothX = useSpring(mouseX, { stiffness: 90, damping: 24, mass: 0.6 });
   const smoothY = useSpring(mouseY, { stiffness: 90, damping: 24, mass: 0.6 });
 
-  // Subtle scroll-linked parallax for background sheen & visual stage
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
   });
   const bgParallaxY = useTransform(scrollYProgress, [0, 1], ['0%', '14%']);
-  const visualParallaxY = useTransform(scrollYProgress, [0, 1], [0, 36]);
+  const visualParallaxY = useTransform(scrollYProgress, [0, 1], [0, 32]);
 
   useEffect(() => {
     if (shouldReduce) return;
@@ -71,8 +68,8 @@ export const HeroSection: React.FC<{
     const rect = heroRef.current.getBoundingClientRect();
     const normX = (e.clientX - rect.left) / rect.width - 0.5;
     const normY = (e.clientY - rect.top) / rect.height - 0.5;
-    mouseX.set(normX * 26);
-    mouseY.set(normY * 20);
+    mouseX.set(normX * 24);
+    mouseY.set(normY * 18);
   };
 
   const handleMouseLeave = () => {
@@ -84,8 +81,8 @@ export const HeroSection: React.FC<{
     hidden: {},
     visible: {
       transition: {
-        staggerChildren: shouldReduce ? 0 : 0.075,
-        delayChildren: shouldReduce ? 0 : 0.06,
+        staggerChildren: shouldReduce ? 0 : 0.07,
+        delayChildren: shouldReduce ? 0 : 0.05,
       },
     },
   };
@@ -112,10 +109,10 @@ export const HeroSection: React.FC<{
       id="top"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="section-guided section-guided--hero relative overflow-hidden text-white min-h-[640px] sm:min-h-[720px] lg:min-h-[100vh] flex items-center pt-24 pb-12 sm:pt-28 sm:pb-20 lg:pt-32 lg:pb-24"
+      className="relative overflow-hidden text-white lg:min-h-[92vh] flex items-center pt-24 pb-12 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20"
       style={{
         background:
-          'radial-gradient(circle at 75% 30%, rgba(168,85,247,0.45) 0%, transparent 48%), linear-gradient(155deg, #1E074D 0%, #4C15B3 45%, #7C22E8 100%)',
+          'radial-gradient(circle at 75% 28%, rgba(168,85,247,0.45) 0%, transparent 48%), linear-gradient(155deg, #16053A 0%, #3F1099 48%, #7C22E8 100%)',
       }}
     >
       {/* Scroll-parallax ambient radial glow */}
@@ -124,28 +121,35 @@ export const HeroSection: React.FC<{
         style={shouldReduce ? undefined : { y: bgParallaxY }}
         className="pointer-events-none absolute -top-24 right-[8%] w-[520px] h-[520px] rounded-full bg-[#A855F7]/25 blur-[96px]"
       />
-
-      {/* Subtle bottom radial sheen matching iAurora hero */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-[#240A54]/70 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#16053A]/75 to-transparent"
       />
-      <SectionGuides hideTopDots />
 
-      <div className="max-w-[1290px] mx-auto px-6 sm:px-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center relative z-10">
+      <div className="max-w-[1220px] mx-auto px-5 sm:px-8 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center relative z-10">
         {/* Left Copy Column */}
-        <div className="lg:col-span-5 min-w-0 space-y-6 lg:-translate-y-4 text-center lg:text-left">
+        <div className="lg:col-span-6 min-w-0 space-y-5 sm:space-y-6 text-center lg:text-left">
+          <motion.div
+            initial={shouldReduce ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-[#E8D5FF]"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#D7FF00]" />
+            <span>Prabodha AI · Growth Intelligence</span>
+          </motion.div>
+
           <motion.h1
             variants={wordContainerVariants}
             initial="hidden"
             animate="visible"
-            className="font-display font-semibold tracking-[-0.035em] text-[1.9rem] sm:text-[3.25rem] lg:text-[4rem] leading-[1.12] text-white"
+            className="font-display font-semibold tracking-[-0.04em] text-[2.25rem] sm:text-[3.4rem] lg:text-[4.15rem] leading-[1.08] text-white"
           >
             {HEADLINE_WORDS.map((word, idx) => (
               <motion.span
                 key={word}
                 variants={wordVariants}
-                className="inline-block mr-[0.24em] last:mr-0"
+                className="inline-block mr-[0.23em] last:mr-0"
               >
                 {word}
                 {idx === 1 && <br className="hidden lg:inline" />}
@@ -154,38 +158,38 @@ export const HeroSection: React.FC<{
           </motion.h1>
 
           <motion.p
-            initial={shouldReduce ? false : { opacity: 0, y: 20 }}
+            initial={shouldReduce ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
               type: 'spring',
               damping: 28,
               stiffness: 180,
-              delay: shouldReduce ? 0 : 0.36,
+              delay: shouldReduce ? 0 : 0.34,
             }}
-            className="text-[15px] sm:text-[17px] text-white/85 leading-[1.38] max-w-[430px] mx-auto lg:mx-0"
+            className="text-[15px] sm:text-[18px] text-white/85 leading-[1.45] max-w-[460px] mx-auto lg:mx-0"
           >
             From where you stand today until you reach your target role, Prabodha AI keeps your skills, learning, and evidence connected at every step.
           </motion.p>
 
+          {/* Apple-style Pill CTAs */}
           <motion.div
-            initial={shouldReduce ? false : { opacity: 0, y: 16 }}
+            initial={shouldReduce ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
               type: 'spring',
               damping: 26,
               stiffness: 190,
-              delay: shouldReduce ? 0 : 0.48,
+              delay: shouldReduce ? 0 : 0.44,
             }}
-            className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-1"
+            className="flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-1"
           >
-            {/* Primary Shiny Button */}
             <motion.button
               type="button"
               onClick={onOpenWaitlist}
               whileHover={shouldReduce ? undefined : { y: -2, scale: 1.02 }}
               whileTap={shouldReduce ? undefined : { scale: 0.98 }}
               transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-              className="shiny-button relative overflow-hidden inline-flex items-center justify-center gap-2.5 min-w-[164px] h-[52px] px-5 rounded-[10px] bg-[#8B2CF5] hover:bg-[#9D4BFF] text-white text-sm font-medium shadow-[0_6px_24px_rgba(9,5,17,0.3)] transition-colors"
+              className="shiny-button relative overflow-hidden inline-flex items-center justify-center gap-2.5 h-12 px-7 rounded-full bg-[#8B2CF5] hover:bg-[#9D4BFF] text-white text-sm font-semibold shadow-[0_8px_28px_rgba(9,5,17,0.35)] transition-colors"
             >
               <span
                 aria-hidden="true"
@@ -194,27 +198,48 @@ export const HeroSection: React.FC<{
               <span className="relative z-10">Join the Waitlist</span>
             </motion.button>
 
-            {/* Secondary White Frosted Button */}
             <motion.button
               type="button"
               onClick={() => onLaunchWorkspace('overview')}
               whileHover={shouldReduce ? undefined : { y: -2, scale: 1.02 }}
               whileTap={shouldReduce ? undefined : { scale: 0.98 }}
               transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-              className="inline-flex items-center justify-center gap-2.5 min-w-[152px] h-[52px] px-5 rounded-[10px] bg-white/95 hover:bg-white text-[#140D20] text-sm font-medium border border-[#E8D5FF] shadow-sm transition-colors"
+              className="inline-flex items-center justify-center gap-2.5 h-12 px-6 rounded-full bg-white/95 hover:bg-white text-[#140D20] text-sm font-semibold border border-white/60 shadow-sm transition-colors"
             >
-              <span className="w-0 h-0 border-y-[6px] border-y-transparent border-l-[10px] border-l-[#140D20]" />
+              <span className="w-0 h-0 border-y-[5px] border-y-transparent border-l-[9px] border-l-[#140D20]" />
               <span>Explore App</span>
             </motion.button>
+          </motion.div>
+
+          {/* Compact Trust Pills (visible on mobile & desktop) */}
+          <motion.div
+            initial={shouldReduce ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              type: 'spring',
+              damping: 26,
+              stiffness: 170,
+              delay: shouldReduce ? 0 : 0.56,
+            }}
+            className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-2"
+          >
+            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90">
+              <Lock className="w-3.5 h-3.5 text-[#D7FF00]" />
+              <span>Provenance First</span>
+            </span>
+            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#D7FF00]" />
+              <span>Private By Default</span>
+            </span>
           </motion.div>
         </div>
 
         {/* Right Hero Visual + Floating Connected Card */}
         <motion.div
           style={shouldReduce ? undefined : { y: visualParallaxY }}
-          className="lg:col-span-7 min-w-0 relative flex items-end justify-center lg:justify-end"
+          className="lg:col-span-6 min-w-0 relative flex items-center justify-center lg:justify-end"
         >
-          <div className="relative w-full max-w-[660px] flex items-end justify-center">
+          <div className="relative w-full max-w-[540px] flex items-center justify-center">
             <motion.div
               initial={shouldReduce ? false : { opacity: 0, scale: 0.92, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -222,7 +247,7 @@ export const HeroSection: React.FC<{
                 type: 'spring',
                 damping: 25,
                 stiffness: 120,
-                delay: shouldReduce ? 0 : 0.22,
+                delay: shouldReduce ? 0 : 0.2,
               }}
               style={shouldReduce ? undefined : { x: smoothX, y: smoothY }}
               className="w-full flex justify-center"
@@ -231,26 +256,26 @@ export const HeroSection: React.FC<{
                 <img
                   src="/assets/mascots/duo-hero-showcase.png"
                   alt="Prabodha AI learner and mentor companion"
-                  className="w-[74%] sm:w-[76%] lg:w-[86%] max-w-[330px] sm:max-w-[460px] lg:max-w-[540px] h-auto object-contain drop-shadow-[0_28px_56px_rgba(9,5,17,0.55)]"
+                  className="w-[78%] sm:w-[74%] lg:w-[88%] max-w-[300px] sm:max-w-[420px] lg:max-w-[490px] h-auto object-contain drop-shadow-[0_28px_56px_rgba(9,5,17,0.55)]"
                 />
               </div>
             </motion.div>
 
             {/* Floating Connected Status Card */}
             <motion.div
-              initial={shouldReduce ? false : { opacity: 0, x: 40 }}
+              initial={shouldReduce ? false : { opacity: 0, x: 36 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{
                 type: 'spring',
                 damping: 26,
                 stiffness: 160,
-                delay: shouldReduce ? 0 : 0.56,
+                delay: shouldReduce ? 0 : 0.54,
               }}
-              className="hidden sm:block absolute top-6 right-0 lg:right-4 w-[215px]"
+              className="hidden sm:block absolute top-4 right-0 w-[212px]"
             >
               <div
                 ref={cardFloatRef}
-                className="rounded-[14px] bg-white/95 backdrop-blur-xl text-[#090511] p-3.5 shadow-[0_20px_48px_rgba(9,5,17,0.32)] border border-white"
+                className="rounded-[18px] bg-white/95 backdrop-blur-xl text-[#090511] p-3.5 shadow-[0_20px_48px_rgba(9,5,17,0.32)] border border-white"
               >
                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#5B19C9] mb-2.5">
                   <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse" />
@@ -258,9 +283,9 @@ export const HeroSection: React.FC<{
                 </div>
                 <div className="space-y-2">
                   {[
-                    { name: 'React Architecture', meta: '72%', active: true },
-                    { name: 'System Design', meta: 'Next', active: true },
-                    { name: 'Evidence Portfolio', meta: '4 Items', active: true },
+                    { name: 'React Architecture', meta: '72%' },
+                    { name: 'System Design', meta: 'Next' },
+                    { name: 'Evidence Portfolio', meta: '4 Items' },
                   ].map((row) => (
                     <div key={row.name} className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
@@ -280,32 +305,6 @@ export const HeroSection: React.FC<{
           </div>
         </motion.div>
       </div>
-
-      {/* Bottom-Left Frosted Trust Strip */}
-      <motion.div
-        initial={shouldReduce ? false : { opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{
-          type: 'spring',
-          damping: 26,
-          stiffness: 170,
-          delay: shouldReduce ? 0 : 0.68,
-        }}
-        className="hidden md:flex items-center gap-7 px-5 h-14 rounded-[9px] bg-white/85 backdrop-blur-md border border-white/60 shadow-[inset_0_4px_14px_rgba(255,255,255,0.9)] absolute bottom-7 left-[max(32px,calc(50vw-615px))] z-20"
-      >
-        <span className="inline-flex items-center gap-2.5 text-sm font-medium">
-          <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#D7FF00] to-[#98FF98] flex items-center justify-center shadow-[0_0_12px_rgba(215,255,0,0.65)]">
-            <Lock className="w-3.5 h-3.5 text-[#090511]" />
-          </span>
-          <span className="trust-label-shine">Provenance First</span>
-        </span>
-        <span className="inline-flex items-center gap-2.5 text-sm font-medium">
-          <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#D7FF00] to-[#98FF98] flex items-center justify-center shadow-[0_0_12px_rgba(215,255,0,0.65)]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#090511]" />
-          </span>
-          <span className="trust-label-shine">Private By Default</span>
-        </span>
-      </motion.div>
     </section>
   );
 };
