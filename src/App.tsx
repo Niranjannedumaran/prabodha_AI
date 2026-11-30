@@ -8,6 +8,7 @@ import {
   WorkspaceScreenSkeleton,
 } from './components/feedback/PageSkeleton';
 import { NotFoundPage } from './components/feedback/NotFoundPage';
+import { CookieConsentCard } from './components/uiverse/CookieConsentCard';
 
 const MarketingWebsite = lazy(() =>
   import('./marketing/MarketingWebsite').then((m) => ({ default: m.MarketingWebsite }))
@@ -141,6 +142,7 @@ export function App() {
       <ThemeProvider>
         <WorkspaceProvider>
           <AppRouter />
+          <CookieConsentCard />
         </WorkspaceProvider>
       </ThemeProvider>
     </ErrorBoundary>

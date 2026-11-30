@@ -1,4 +1,7 @@
 import React from 'react';
+import { AnimatedBrowserLoader } from '../uiverse/AnimatedBrowserLoader';
+import { BouncingDotsLoader } from '../uiverse/BouncingDotsLoader';
+import { SkeletonCardLoader } from '../uiverse/SkeletonCardLoader';
 
 const ShimmerBlock: React.FC<{ className?: string }> = ({ className = '' }) => (
   <div
@@ -60,17 +63,17 @@ export const MarketingSkeleton: React.FC = () => {
 
         {/* Bento / Showcase Preview Skeleton */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-10 text-left">
-          <div className="md:col-span-2 rounded-3xl border border-[#8B2CF5]/10 dark:border-white/[0.08] p-6 space-y-4 bg-white/50 dark:bg-white/[0.02]">
+          <div className="md:col-span-2 rounded-3xl border border-[#8B2CF5]/10 dark:border-white/[0.08] p-4 sm:p-6 space-y-4 bg-[#090511] overflow-hidden">
             <div className="flex items-center justify-between">
               <ShimmerBlock className="w-32 h-4 rounded-md" />
-              <ShimmerBlock className="w-16 h-6 rounded-full" />
+              <BouncingDotsLoader />
             </div>
-            <ShimmerBlock className="w-full h-44 rounded-2xl" />
+            <div className="h-52 rounded-2xl overflow-hidden">
+              <AnimatedBrowserLoader />
+            </div>
           </div>
-          <div className="rounded-3xl border border-[#8B2CF5]/10 dark:border-white/[0.08] p-6 space-y-4 bg-white/50 dark:bg-white/[0.02]">
-            <ShimmerBlock className="w-28 h-4 rounded-md" />
-            <ShimmerBlock className="w-full h-16 rounded-xl" />
-            <ShimmerBlock className="w-full h-16 rounded-xl" />
+          <div className="rounded-3xl border border-[#8B2CF5]/10 dark:border-white/[0.08] p-6 space-y-4 bg-white/50 dark:bg-white/[0.02] flex flex-col items-center justify-center">
+            <SkeletonCardLoader />
             <ShimmerBlock className="w-2/3 h-4 rounded-md" />
           </div>
         </div>
