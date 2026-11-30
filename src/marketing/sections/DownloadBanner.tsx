@@ -48,12 +48,12 @@ export const DownloadBanner: React.FC<{
 
   const wordVariants = {
     hidden: shouldReduce
-      ? { opacity: 1, y: 0, clipPath: 'inset(0 0% 0 0)' }
-      : { opacity: 0, y: 18, clipPath: 'inset(0 100% 0 0)' },
+      ? { opacity: 1, y: 0, clipPath: 'inset(-14% 0% -24% 0%)' }
+      : { opacity: 0, y: 18, clipPath: 'inset(-14% 100% -24% 0%)' },
     visible: {
       opacity: 1,
       y: 0,
-      clipPath: 'inset(0 0% 0 0)',
+      clipPath: 'inset(-14% 0% -24% 0%)',
       transition: { type: 'spring', damping: 28, stiffness: 190 },
     },
   };
@@ -89,7 +89,7 @@ export const DownloadBanner: React.FC<{
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true, amount: 0.3 }}
-              className="font-display font-medium tracking-[-0.04em] text-[2.25rem] sm:text-[3.5rem] lg:text-[4.25rem] leading-[1.03] text-white"
+              className="font-display font-medium tracking-[-0.04em] text-[2.25rem] sm:text-[3.5rem] lg:text-[4.25rem] leading-[1.1] text-white"
             >
               {BANNER_WORDS.map((word) => (
                 <motion.span

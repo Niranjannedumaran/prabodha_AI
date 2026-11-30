@@ -92,12 +92,12 @@ export const HeroSection: React.FC<{
 
   const wordVariants = {
     hidden: shouldReduce
-      ? { opacity: 1, y: 0, clipPath: 'inset(0 0% 0 0)' }
-      : { opacity: 0, y: 18, clipPath: 'inset(0 100% 0 0)' },
+      ? { opacity: 1, y: 0, clipPath: 'inset(-14% 0% -24% 0%)' }
+      : { opacity: 0, y: 18, clipPath: 'inset(-14% 100% -24% 0%)' },
     visible: {
       opacity: 1,
       y: 0,
-      clipPath: 'inset(0 0% 0 0)',
+      clipPath: 'inset(-14% 0% -24% 0%)',
       transition: {
         type: 'spring',
         damping: 30,
@@ -139,7 +139,7 @@ export const HeroSection: React.FC<{
             variants={wordContainerVariants}
             initial="hidden"
             animate="visible"
-            className="font-display font-semibold tracking-[-0.035em] text-[1.9rem] sm:text-[3.25rem] lg:text-[4rem] leading-[1.06] text-white"
+            className="font-display font-semibold tracking-[-0.035em] text-[1.9rem] sm:text-[3.25rem] lg:text-[4rem] leading-[1.12] text-white"
           >
             {HEADLINE_WORDS.map((word, idx) => (
               <motion.span
