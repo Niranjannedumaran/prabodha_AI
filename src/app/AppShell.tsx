@@ -127,7 +127,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     levelTitle,
     xpIntoLevel,
     xpPerLevel,
-    subscription,
     openCheckout,
   } = useWorkspace();
   const isPro = isProAccess;
@@ -402,34 +401,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </div>
           )}
 
-          {!collapsed &&
-            (isPro ? (
-              <div className="w-full p-2 rounded-[10px] bg-gradient-to-r from-[#8B2CF5]/15 to-[#00CCFF]/10 border border-[#8B2CF5]/25 text-[11px] flex items-center justify-between gap-2">
-                <span className="font-semibold text-[var(--text-primary)] truncate">
-                  {planTier === 'student' ? 'Student (-30%)' : 'Pro Edition'}
-                </span>
-                <span className="font-mono text-[10px] text-[#8B2CF5] dark:text-[#D7FF00] truncate">
-                  {subscription ? subscription.detail : `${avgReadiness}% ready`}
+          {!collapsed && !isPro && (
+            <div className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-[var(--text-primary)]">Freemium</span>
+                <span className="font-mono text-[10px] text-[#8B2CF5] font-semibold">
+                  {freePromptsRemaining}/5 AI left
                 </span>
               </div>
-            ) : (
-              <div className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-[var(--text-primary)]">Freemium</span>
-                  <span className="font-mono text-[10px] text-[#8B2CF5] font-semibold">
-                    {freePromptsRemaining}/5 AI left
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => openCheckout('student')}
-                  className="w-full h-7 rounded-[8px] bg-[#8B2CF5] hover:bg-[#9D4BFF] text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Crown className="w-3 h-3 text-[#D7FF00]" />
-                  <span>Upgrade (-30% Student)</span>
-                </button>
-              </div>
-            ))}
+              <button
+                type="button"
+                onClick={() => openCheckout('student')}
+                className="w-full h-7 rounded-[8px] bg-[#8B2CF5] hover:bg-[#9D4BFF] text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Crown className="w-3 h-3 text-[#D7FF00]" />
+                <span>Upgrade (-30% Student)</span>
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
