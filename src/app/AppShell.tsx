@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard,
   Network,
@@ -25,6 +26,8 @@ import {
   ArrowLeft,
   ChevronRight,
   CheckCircle2,
+  Flame,
+  RotateCcw,
 } from 'lucide-react';
 import { AppScreen, useWorkspace } from '../context/WorkspaceContext';
 import { useTheme } from '../context/ThemeContext';
@@ -55,6 +58,12 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" />, group: 'track' },
 ];
 
+const NAV_GROUPS: { id: NavItem['group']; label: string }[] = [
+  { id: 'core', label: 'Intelligence' },
+  { id: 'build', label: 'Daily Studio' },
+  { id: 'track', label: 'Proof & Progress' },
+];
+
 const SCREEN_TITLES: Record<AppScreen, { title: string; subtitle: string }> = {
   overview: { title: 'Overview', subtitle: 'Your personal growth workspace at a glance' },
   growth: { title: 'Personal Growth Graph', subtitle: 'Interactive capability, experience, and evidence network' },
@@ -81,8 +90,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     markAllNotificationsRead,
     toastMessage,
     skills,
+    streakDays,
+    focusMinutesToday,
+    resetDemoState,
   } = useWorkspace();
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark, toggleTheme, reducedMotion: themeReducedMotion } = useTheme();
+  const framerReduced = useReducedMotion();
+  const shouldReduce = themeReducedMotion || Boolean(framerReduced);
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -90,17 +104,40 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [notifOpen, setNotifOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
+  const notifRef = useRef<HTMLDivElement>(null);
+  const helpRef = useRef<HTMLDivElement>(null);
+
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const avgReadiness = Math.round(
+    skills.reduce((sum, s) => sum + s.currentLevel, 0) / Math.max(1, skills.length)
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandOpen((o) => !o);
+      } else if (e.key === 'Escape') {
+        setNotifOpen(false);
+        setHelpOpen(false);
+        setMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+      if (helpRef.current && !helpRef.current.contains(e.target as Node)) {
+        setHelpOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
   }, []);
 
   const commandItems: CommandItem[] = [
@@ -135,7 +172,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <aside
         aria-label="Workspace navigation"
         className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-elevated)] transition-all duration-200 sticky top-0 h-screen ${
-          collapsed ? 'w-[76px]' : 'w-[256px]'
+          collapsed ? 'w-[76px]' : 'w-[260px]'
         }`}
       >
         {/* Brand Header */}
@@ -166,36 +203,92 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </IconButton>
         </div>
 
-        {/* Navigation Links */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const active = screen === item.id;
+        {/* Grouped Navigation Links */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+          {NAV_GROUPS.map((group) => {
+            const items = NAV_ITEMS.filter((i) => i.group === group.id);
             return (
-              <button
-                key={item.id}
-                type="button"
-                title={collapsed ? item.label : undefined}
-                onClick={() => navigateTo(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-[8px] text-sm font-medium transition-all relative ${
-                  active
-                    ? 'bg-[#E8D5FF]/70 text-[#5B19C9] dark:bg-[#8B2CF5]/25 dark:text-[#FAF8FF]'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                } ${collapsed ? 'justify-center px-0' : ''}`}
-              >
-                {active && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-[#8B2CF5]" />
+              <div key={group.id} className="space-y-1">
+                {!collapsed && (
+                  <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                    {group.label}
+                  </div>
                 )}
-                <span className={active ? 'text-[#8B2CF5] dark:text-[#C98AFF]' : 'text-[var(--text-muted)]'}>
-                  {item.icon}
-                </span>
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </button>
+                {items.map((item) => {
+                  const active = screen === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={collapsed ? item.label : undefined}
+                      onClick={() => navigateTo(item.id)}
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-[10px] text-sm font-medium transition-colors relative ${
+                        active
+                          ? 'text-[#5B19C9] dark:text-[#FAF8FF]'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                      } ${collapsed ? 'justify-center px-0' : ''}`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="sidebar-active-pill"
+                          transition={
+                            shouldReduce
+                              ? { duration: 0 }
+                              : { type: 'spring', stiffness: 380, damping: 30 }
+                          }
+                          className="absolute inset-0 rounded-[10px] bg-[#E8D5FF]/75 dark:bg-[#8B2CF5]/25 border border-[#8B2CF5]/20 -z-10"
+                        />
+                      )}
+                      {active && (
+                        <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#8B2CF5]" />
+                      )}
+                      <span
+                        className={
+                          active
+                            ? 'text-[#8B2CF5] dark:text-[#D7FF00]'
+                            : 'text-[var(--text-muted)]'
+                        }
+                      >
+                        {item.icon}
+                      </span>
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>
 
-        {/* Bottom Account & Website Link */}
-        <div className="p-3 border-t border-[var(--border-subtle)] space-y-1.5">
+        {/* Live Momentum Mini Card + Account */}
+        <div className="p-3 border-t border-[var(--border-subtle)] space-y-2">
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => navigateTo('analytics')}
+              className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] hover:bg-[#E8D5FF]/40 dark:hover:bg-[#8B2CF5]/15 border border-[var(--border-subtle)] text-left transition-colors"
+            >
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <Flame className="w-3.5 h-3.5 text-[#8B2CF5] dark:text-[#D7FF00]" />
+                  {streakDays}-Day Streak
+                </span>
+                <span className="type-data text-[#8B2CF5] dark:text-[#C98AFF] font-semibold">
+                  {avgReadiness}% ready
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#8B2CF5] to-[#D7FF00] transition-all duration-500"
+                  style={{ width: `${Math.min(100, Math.round((focusMinutesToday / 15) * 100))}%` }}
+                />
+              </div>
+              <div className="mt-1 text-[10px] text-[var(--text-muted)]">
+                Today: {focusMinutesToday}/15 min focus goal
+              </div>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setMode('marketing')}
@@ -232,7 +325,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-md flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <IconButton
               label="Open navigation menu"
@@ -248,7 +341,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 onClick={() => navigateTo('overview')}
                 className="hidden sm:inline hover:text-[var(--text-primary)] transition-colors"
               >
-                Workspace
+                Dashboard
               </button>
               <ChevronRight className="w-3.5 h-3.5 hidden sm:inline shrink-0" />
               <span className="font-display font-semibold text-sm text-[var(--text-primary)] truncate">
@@ -262,10 +355,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
-              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)] hover:border-[var(--border-strong)] transition-colors"
+              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)] hover:border-[#8B2CF5]/50 hover:text-[var(--text-primary)] transition-colors"
             >
               <Search className="w-3.5 h-3.5" />
-              <span>Search workspace...</span>
+              <span>Jump to skill or screen...</span>
               <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)]">Ctrl K</kbd>
             </button>
             <IconButton label="Search" className="sm:hidden" onClick={() => setCommandOpen(true)}>
@@ -273,7 +366,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </IconButton>
 
             {/* Notifications */}
-            <div className="relative">
+            <div className="relative" ref={notifRef}>
               <IconButton
                 label="Notifications"
                 onClick={() => {
@@ -283,43 +376,57 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#8B2CF5]" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#8B2CF5] ring-2 ring-[var(--bg-elevated)]" />
                 )}
               </IconButton>
-              {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-[14px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-4 z-50">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-[var(--text-primary)]">Notifications</span>
-                    <button
-                      type="button"
-                      onClick={markAllNotificationsRead}
-                      className="text-[11px] text-[#8B2CF5] hover:underline"
-                    >
-                      Mark all read
-                    </button>
-                  </div>
-                  <div className="space-y-2.5">
-                    {notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        className={`p-2.5 rounded-[10px] border text-xs ${
-                          n.read
-                            ? 'border-[var(--border-subtle)] bg-transparent'
-                            : 'border-[#8B2CF5]/25 bg-[#E8D5FF]/30 dark:bg-[#8B2CF5]/10'
-                        }`}
+              <AnimatePresence>
+                {notifOpen && (
+                  <motion.div
+                    initial={shouldReduce ? false : { opacity: 0, y: 8, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.16 }}
+                    className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-[14px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-4 z-50"
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-xs font-semibold text-[var(--text-primary)]">Notifications</span>
+                      <button
+                        type="button"
+                        onClick={markAllNotificationsRead}
+                        className="text-[11px] text-[#8B2CF5] hover:underline"
                       >
-                        <div className="font-semibold text-[var(--text-primary)]">{n.title}</div>
-                        <div className="text-[var(--text-muted)] mt-0.5">{n.detail}</div>
-                        <div className="type-data text-[10px] text-[var(--text-muted)] mt-1">{n.time}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                        Mark all read
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      {notifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            markAllNotificationsRead();
+                            setNotifOpen(false);
+                            if (n.route) navigateTo(n.route);
+                          }}
+                          className={`w-full text-left p-2.5 rounded-[10px] border text-xs transition-colors hover:border-[#8B2CF5]/50 ${
+                            n.read
+                              ? 'border-[var(--border-subtle)] bg-transparent'
+                              : 'border-[#8B2CF5]/25 bg-[#E8D5FF]/30 dark:bg-[#8B2CF5]/10'
+                          }`}
+                        >
+                          <div className="font-semibold text-[var(--text-primary)]">{n.title}</div>
+                          <div className="text-[var(--text-muted)] mt-0.5">{n.detail}</div>
+                          <div className="type-data text-[10px] text-[var(--text-muted)] mt-1">{n.time}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Help */}
-            <div className="relative">
+            <div className="relative" ref={helpRef}>
               <IconButton
                 label="Help & Demo Info"
                 onClick={() => {
@@ -329,17 +436,46 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               >
                 <HelpCircle className="w-4 h-4" />
               </IconButton>
-              {helpOpen && (
-                <div className="absolute right-0 mt-2 w-72 rounded-[14px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-4 z-50 text-xs space-y-2">
-                  <div className="font-semibold text-[var(--text-primary)]">Prabodha AI V2 Prototype</div>
-                  <p className="text-[var(--text-muted)] leading-relaxed">
-                    All screens run on interconnected local mock data. Checking roadmap tasks, updating skills, or changing target roles updates the entire workspace.
-                  </p>
-                  <Button size="sm" variant="secondary" className="w-full" onClick={() => { setHelpOpen(false); setMode('marketing'); }}>
-                    View Marketing Site
-                  </Button>
-                </div>
-              )}
+              <AnimatePresence>
+                {helpOpen && (
+                  <motion.div
+                    initial={shouldReduce ? false : { opacity: 0, y: 8, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.16 }}
+                    className="absolute right-0 mt-2 w-72 rounded-[14px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-4 z-50 text-xs space-y-2.5"
+                  >
+                    <div className="font-semibold text-[var(--text-primary)]">Prabodha AI Workspace</div>
+                    <p className="text-[var(--text-muted)] leading-relaxed">
+                      Interactive personal growth dashboard. Completing focus sessions, ticking roadmap tasks, or updating skills saves locally across screens.
+                    </p>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="flex-1"
+                        onClick={() => {
+                          setHelpOpen(false);
+                          setMode('marketing');
+                        }}
+                      >
+                        Website
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        leftIcon={<RotateCcw className="w-3 h-3" />}
+                        onClick={() => {
+                          resetDemoState();
+                          setHelpOpen(false);
+                        }}
+                      >
+                        Reset
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Theme Toggle */}
@@ -366,116 +502,159 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <h1 className="type-page-title text-[var(--text-primary)]">{meta.title}</h1>
               <p className="text-sm text-[var(--text-muted)] mt-1">{meta.subtitle}</p>
             </div>
-            <Badge tone="violet" dot>
-              Frontend Prototype · Local State
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge tone="lime" dot>
+                {avgReadiness}% Readiness
+              </Badge>
+              <Badge tone="violet">
+                {streakDays}d Streak
+              </Badge>
+            </div>
           </div>
-          {children}
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={screen}
+              initial={shouldReduce ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduce ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
         {/* Mobile Bottom Quick Nav */}
         <nav
           aria-label="Mobile quick navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--bg-glass)] backdrop-blur-md border-t border-[var(--border-subtle)] flex items-center justify-around px-2"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--bg-glass)] backdrop-blur-xl border-t border-[var(--border-subtle)] flex items-center justify-around px-1"
         >
           {[
             { id: 'overview' as AppScreen, label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
             { id: 'growth' as AppScreen, label: 'Graph', icon: <Network className="w-4 h-4" /> },
             { id: 'learn' as AppScreen, label: 'Learn', icon: <BookOpen className="w-4 h-4" /> },
             { id: 'mentor' as AppScreen, label: 'Mentor', icon: <Sparkles className="w-4 h-4" /> },
-            { id: 'roadmap' as AppScreen, label: 'Roadmap', icon: <Map className="w-4 h-4" /> },
+            { id: 'analytics' as AppScreen, label: 'Stats', icon: <BarChart3 className="w-4 h-4" /> },
           ].map((item) => {
             const active = screen === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 type="button"
+                whileTap={shouldReduce ? undefined : { scale: 0.92 }}
                 onClick={() => navigateTo(item.id)}
-                className={`flex flex-col items-center justify-center gap-1 px-3 py-1 rounded-[8px] text-[11px] font-medium ${
-                  active ? 'text-[#8B2CF5] dark:text-[#C98AFF]' : 'text-[var(--text-muted)]'
+                className={`relative flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-[10px] text-[11px] font-medium transition-colors ${
+                  active ? 'text-[#8B2CF5] dark:text-[#D7FF00]' : 'text-[var(--text-muted)]'
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-nav-pill"
+                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                    className="absolute inset-0 rounded-[10px] bg-[#8B2CF5]/10 dark:bg-[#8B2CF5]/25 -z-10"
+                  />
+                )}
                 {item.icon}
                 <span>{item.label}</span>
-              </button>
+              </motion.button>
             );
           })}
         </nav>
       </div>
 
       {/* Mobile Full Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-[#090511]/60 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-          <div className="relative z-10 w-72 max-w-[85vw] bg-[var(--bg-elevated)] h-full flex flex-col border-r border-[var(--border-strong)] p-4">
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-              <div className="flex items-center gap-2.5">
-                <AnimatedPrabodhaEmblem size={28} />
-                <span className="font-display font-bold text-sm">Prabodha AI</span>
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-[#090511]/60 backdrop-blur-sm"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <motion.div
+              initial={shouldReduce ? false : { x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={shouldReduce ? undefined : { x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 340, damping: 32 }}
+              className="relative z-10 w-72 max-w-[85vw] bg-[var(--bg-elevated)] h-full flex flex-col border-r border-[var(--border-strong)] p-4"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
+                <div className="flex items-center gap-2.5">
+                  <AnimatedPrabodhaEmblem size={28} />
+                  <span className="font-display font-bold text-sm">Prabodha AI</span>
+                </div>
+                <IconButton label="Close menu" size="sm" onClick={() => setMobileMenuOpen(false)}>
+                  <X className="w-4 h-4" />
+                </IconButton>
               </div>
-              <IconButton label="Close menu" size="sm" onClick={() => setMobileMenuOpen(false)}>
-                <X className="w-4 h-4" />
-              </IconButton>
-            </div>
-            <div className="flex-1 overflow-y-auto py-3 space-y-1">
-              {NAV_ITEMS.map((item) => (
+              <div className="flex-1 overflow-y-auto py-3 space-y-1">
+                {NAV_ITEMS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      navigateTo(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium ${
+                      screen === item.id
+                        ? 'bg-[#E8D5FF]/70 text-[#5B19C9] dark:bg-[#8B2CF5]/25 dark:text-white'
+                        : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                ))}
                 <button
-                  key={item.id}
                   type="button"
                   onClick={() => {
-                    navigateTo(item.id);
+                    navigateTo('settings');
                     setMobileMenuOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium ${
-                    screen === item.id
-                      ? 'bg-[#E8D5FF]/70 text-[#5B19C9] dark:bg-[#8B2CF5]/25 dark:text-white'
-                      : 'text-[var(--text-secondary)]'
-                  }`}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium text-[var(--text-secondary)]"
                 >
-                  {item.icon}
-                  <span>{item.label}</span>
+                  <Settings className="w-4 h-4" />
+                  <span>Profile & Settings</span>
                 </button>
-              ))}
-              <button
-                type="button"
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
                 onClick={() => {
-                  navigateTo('settings');
                   setMobileMenuOpen(false);
+                  setMode('marketing');
                 }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium text-[var(--text-secondary)]"
               >
-                <Settings className="w-4 h-4" />
-                <span>Profile & Settings</span>
-              </button>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setMode('marketing');
-              }}
-            >
-              Back to Website
-            </Button>
+                Back to Website
+              </Button>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Command Palette */}
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} />
 
       {/* Toast Feedback */}
-      {toastMessage && (
-        <div
-          role="status"
-          className="fixed bottom-20 lg:bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-[12px] bg-[#090511] text-[#FAF8FF] border border-[#8B2CF5]/40 shadow-floating text-xs font-medium"
-        >
-          <CheckCircle2 className="w-4 h-4 text-[#D7FF00] shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={shouldReduce ? false : { opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            role="status"
+            className="fixed bottom-20 lg:bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-[12px] bg-[#090511] text-[#FAF8FF] border border-[#8B2CF5]/40 shadow-floating text-xs font-medium"
+          >
+            <CheckCircle2 className="w-4 h-4 text-[#D7FF00] shrink-0" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

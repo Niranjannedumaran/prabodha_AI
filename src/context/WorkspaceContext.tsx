@@ -41,6 +41,12 @@ interface NotificationItem {
   detail: string;
   time: string;
   read: boolean;
+  route?: AppScreen;
+}
+
+export interface DailyFocusEntry {
+  day: string;
+  minutes: number;
 }
 
 interface WorkspaceContextValue {
@@ -82,12 +88,48 @@ interface WorkspaceContextValue {
 
   toastMessage: string | null;
   showToast: (msg: string) => void;
+
+  weeklyFocus: DailyFocusEntry[];
+  focusMinutesToday: number;
+  streakDays: number;
+  logFocusMinutes: (minutes: number) => void;
+  resetDemoState: () => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(undefined);
 
+const DEFAULT_WEEKLY_FOCUS: DailyFocusEntry[] = [
+  { day: 'Mon', minutes: 15 },
+  { day: 'Tue', minutes: 22 },
+  { day: 'Wed', minutes: 18 },
+  { day: 'Thu', minutes: 15 },
+  { day: 'Fri', minutes: 25 },
+  { day: 'Sat', minutes: 16 },
+  { day: 'Sun', minutes: 10 },
+];
+
+const STATE_STORAGE_KEY = 'prabodha_v2_workspace_state';
+
+function loadSavedState(): {
+  skills?: SkillItem[];
+  roadmap?: RoadmapMilestone[];
+  weeklyFocus?: DailyFocusEntry[];
+} | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(STATE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 function parseHashRoute(): { mode: AppMode; screen: AppScreen } {
   if (typeof window === 'undefined') return { mode: 'marketing', screen: 'overview' };
+  const path = window.location.pathname.replace(/\/+$/, '');
+  if (path === '/dashboard' || path === '/app') {
+    return { mode: 'app', screen: 'overview' };
+  }
   const hash = window.location.hash.replace(/^#\/?/, '');
   if (hash.startsWith('app/')) {
     const seg = hash.slice(4) as AppScreen;
@@ -115,16 +157,20 @@ function parseHashRoute(): { mode: AppMode; screen: AppScreen } {
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initial = parseHashRoute();
+  const saved = loadSavedState();
   const [mode, setModeState] = useState<AppMode>(initial.mode);
   const [screen, setScreenState] = useState<AppScreen>(initial.screen);
   const [selectedContextId, setSelectedContextId] = useState<string | null>(null);
 
   const [profile, setProfile] = useState<UserProfile>(INITIAL_PROFILE);
-  const [skills, setSkills] = useState<SkillItem[]>(INITIAL_SKILLS);
+  const [skills, setSkills] = useState<SkillItem[]>(saved?.skills ?? INITIAL_SKILLS);
   const [learningPaths, setLearningPaths] = useState<LearningPath[]>(LEARNING_PATHS);
   const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
   const [evidence, setEvidence] = useState<EvidenceItem[]>(INITIAL_EVIDENCE);
-  const [roadmap, setRoadmap] = useState<RoadmapMilestone[]>(INITIAL_ROADMAP);
+  const [roadmap, setRoadmap] = useState<RoadmapMilestone[]>(saved?.roadmap ?? INITIAL_ROADMAP);
+  const [weeklyFocus, setWeeklyFocus] = useState<DailyFocusEntry[]>(
+    saved?.weeklyFocus ?? DEFAULT_WEEKLY_FOCUS
+  );
   const [conversations, setConversations] = useState<MentorConversation[]>(INITIAL_CONVERSATIONS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -135,6 +181,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       detail: 'Complete Lesson 2 in React Component Architecture to advance Phase 02.',
       time: 'Just now',
       read: false,
+      route: 'learn',
     },
     {
       id: 'not-2',
@@ -142,12 +189,52 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       detail: 'Web Performance & Core Vitals is AI-inferred at 54%. Run the baseline diagnostic.',
       time: '2h ago',
       read: false,
+      route: 'assessment',
     },
   ]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STATE_STORAGE_KEY,
+        JSON.stringify({ skills, roadmap, weeklyFocus })
+      );
+    } catch {
+      // Ignore quota/storage errors
+    }
+  }, [skills, roadmap, weeklyFocus]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
   }, []);
+
+  const focusMinutesToday = weeklyFocus[weeklyFocus.length - 1]?.minutes ?? 0;
+  const streakDays = weeklyFocus.filter((d) => d.minutes >= 15).length;
+
+  const logFocusMinutes = useCallback(
+    (minutes: number) => {
+      setWeeklyFocus((prev) =>
+        prev.map((entry, idx) =>
+          idx === prev.length - 1 ? { ...entry, minutes: entry.minutes + minutes } : entry
+        )
+      );
+      showToast(`Logged +${minutes} min focus session to today’s goal.`);
+    },
+    [showToast]
+  );
+
+  const resetDemoState = useCallback(() => {
+    setSkills(INITIAL_SKILLS);
+    setRoadmap(INITIAL_ROADMAP);
+    setWeeklyFocus(DEFAULT_WEEKLY_FOCUS);
+    setProfile(INITIAL_PROFILE);
+    try {
+      window.localStorage.removeItem(STATE_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    showToast('Workspace reset to baseline demo state.');
+  }, [showToast]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -168,6 +255,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const setMode = useCallback((nextMode: AppMode) => {
     setModeState(nextMode);
     if (nextMode === 'marketing') {
+      if (window.location.pathname === '/dashboard' || window.location.pathname === '/app') {
+        window.history.pushState({}, '', '/');
+      }
       window.location.hash = '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
@@ -401,6 +491,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         markAllNotificationsRead,
         toastMessage,
         showToast,
+        weeklyFocus,
+        focusMinutesToday,
+        streakDays,
+        logFocusMinutes,
+        resetDemoState,
       }}
     >
       {children}

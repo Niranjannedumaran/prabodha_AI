@@ -55,7 +55,12 @@ const SettingsScreen = lazy(() =>
 
 const isKnownPath = (pathname: string): boolean => {
   const normalized = pathname.replace(/\/+$/, '') || '/';
-  return normalized === '/' || normalized === '/index.html';
+  return (
+    normalized === '/' ||
+    normalized === '/index.html' ||
+    normalized === '/dashboard' ||
+    normalized === '/app'
+  );
 };
 
 const AppRouter: React.FC = () => {

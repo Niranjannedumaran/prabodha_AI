@@ -38,7 +38,7 @@ export const CookieConsentCard: React.FC = () => {
     <div
       role="dialog"
       aria-label="Cookie consent"
-      className="fixed bottom-4 left-4 z-50 drop-shadow-2xl"
+      className="fixed bottom-20 lg:bottom-4 left-4 z-50 drop-shadow-2xl"
     >
       <div className={styles.card}>
         <svg
