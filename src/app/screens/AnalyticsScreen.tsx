@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Flame, Plus, TrendingUp } from 'lucide-react';
+import { Download, Flame, Plus, ShieldCheck, TrendingUp } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { SkillCategory } from '../../data/prabodhaData';
+import { CAREER_ROLES, SkillCategory, SkillVerificationState } from '../../data/prabodhaData';
+import { exportReadinessCSV } from '../../utils/exportReport';
 import { Card, Tabs, Badge } from '../../components/ui/DisplayPrimitives';
+import { Button } from '../../components/ui/Button';
 import { ChartContainer, StatDisplay } from '../../components/ui/DataDisplay';
 
 const TREND_DATA: Record<'30D' | '90D' | 'All', { label: string; score: number }[]> = {
@@ -30,8 +32,21 @@ const TREND_DATA: Record<'30D' | '90D' | 'All', { label: string; score: number }
   ],
 };
 
+const VERIFICATION_META: {
+  state: SkillVerificationState;
+  short: string;
+  color: string;
+}[] = [
+  { state: 'Independently verified', short: 'Verified', color: '#10B981' },
+  { state: 'Evidence supported', short: 'Evidence', color: '#8B2CF5' },
+  { state: 'Assessment supported', short: 'Assessed', color: '#3B82F6' },
+  { state: 'AI inferred', short: 'AI Inferred', color: '#F59E0B' },
+  { state: 'User declared', short: 'Declared', color: '#71717A' },
+];
+
 export const AnalyticsScreen: React.FC = () => {
   const {
+    profile,
     skills,
     evidence,
     roadmap,
@@ -41,6 +56,7 @@ export const AnalyticsScreen: React.FC = () => {
     streakDays,
     logFocusMinutes,
     navigateTo,
+    showToast,
   } = useWorkspace();
 
   const [range, setRange] = useState<'30D' | '90D' | 'All'>('90D');
@@ -48,21 +64,29 @@ export const AnalyticsScreen: React.FC = () => {
   const [hoveredDay, setHoveredDay] = useState<string | null>(null);
   const [skillCat, setSkillCat] = useState<'All' | SkillCategory>('All');
 
+  const targetRole = CAREER_ROLES.find((r) => r.id === profile.targetCareerId) ?? CAREER_ROLES[0];
   const avgSkill = Math.round(
     skills.reduce((acc, s) => acc + s.currentLevel, 0) / Math.max(1, skills.length)
+  );
+  const avgConfidence = Math.round(
+    skills.reduce((acc, s) => acc + s.confidence, 0) / Math.max(1, skills.length)
   );
   const completedProjects = projects.filter((p) => p.status === 'completed').length;
   const completedMilestones = roadmap.filter((m) => m.status === 'completed').length;
   const totalWeeklyMins = weeklyFocus.reduce((acc, d) => acc + d.minutes, 0);
 
-  // Sync the last point dynamically with live avgSkill
+  const benchmarkTarget = 85;
+  const benchmarkY = 142 - ((benchmarkTarget - 35) / 65) * 120;
+
   const trendPoints = useMemo(() => {
     const base = TREND_DATA[range];
     return base.map((pt, i) => (i === base.length - 1 ? { ...pt, score: avgSkill } : pt));
   }, [range, avgSkill]);
 
-  const activePointIdx = hoveredIdx !== null && trendPoints[hoveredIdx] ? hoveredIdx : trendPoints.length - 1;
+  const activePointIdx =
+    hoveredIdx !== null && trendPoints[hoveredIdx] ? hoveredIdx : trendPoints.length - 1;
   const activePoint = trendPoints[activePointIdx];
+  const benchmarkDelta = activePoint.score - benchmarkTarget;
 
   const chartCoords = useMemo(() => {
     const left = 42;
@@ -97,7 +121,7 @@ export const AnalyticsScreen: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 tabular-nums">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Tabs
           activeId={range}
@@ -111,9 +135,22 @@ export const AnalyticsScreen: React.FC = () => {
             { id: 'All', label: 'All History' },
           ]}
         />
-        <span className="text-xs text-[var(--text-muted)]">
-          Hover or tap chart points to inspect progression metrics
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="hidden sm:inline text-xs text-[var(--text-muted)]">
+            Benchmark: {targetRole.title}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            leftIcon={<Download className="w-3.5 h-3.5" />}
+            onClick={() => {
+              exportReadinessCSV(profile.name, targetRole.title, skills, roadmap);
+              showToast('Exported readiness analytics (.csv).');
+            }}
+          >
+            Export CSV
+          </Button>
+        </div>
       </div>
 
       {/* Live Summary Strip */}
@@ -122,8 +159,13 @@ export const AnalyticsScreen: React.FC = () => {
           <StatDisplay
             label="Avg. Capability"
             value={`${avgSkill}%`}
-            delta="+6%"
+            delta="+6.2%"
             accent="violet"
+          />
+          <StatDisplay
+            label="Signal Confidence"
+            value={`${avgConfidence}%`}
+            hint={`${skills.length} mapped capabilities`}
           />
           <StatDisplay
             label="Weekly Focus"
@@ -131,33 +173,76 @@ export const AnalyticsScreen: React.FC = () => {
             hint={`${streakDays}d streak · ${focusMinutesToday}m today`}
           />
           <StatDisplay
-            label="Milestones Done"
+            label="Milestones & Proof"
             value={`${completedMilestones}/${roadmap.length}`}
-            hint="Sequential roadmap"
-          />
-          <StatDisplay
-            label="Evidence Curated"
-            value={evidence.length}
-            hint={`${completedProjects} completed projects`}
+            hint={`${evidence.length} evidence · ${completedProjects} projects`}
           />
         </div>
       </Card>
 
+      {/* Verification Confidence Distribution */}
+      <Card padding="md" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#8B2CF5]" />
+            <h3 className="type-card-title text-[var(--text-primary)]">
+              Verification Confidence Governance
+            </h3>
+          </div>
+          <span className="font-mono text-xs text-[var(--text-muted)]">
+            {skills.length} Total Capabilities
+          </span>
+        </div>
+
+        <div className="h-3 rounded-full overflow-hidden flex bg-[var(--bg-subtle)]">
+          {VERIFICATION_META.map((item) => {
+            const count = skills.filter((s) => s.state === item.state).length;
+            if (!count) return null;
+            const pct = (count / Math.max(1, skills.length)) * 100;
+            return (
+              <div
+                key={item.state}
+                style={{ width: `${pct}%`, backgroundColor: item.color }}
+                title={`${item.state}: ${count} (${Math.round(pct)}%)`}
+                className="h-full transition-all duration-500"
+              />
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 pt-1 text-xs">
+          {VERIFICATION_META.map((item) => {
+            const count = skills.filter((s) => s.state === item.state).length;
+            return (
+              <div key={item.state} className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: item.color }} />
+                <span>{item.short}:</span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">{count}</span>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Interactive Area + Line Chart */}
+        {/* Interactive Area + Benchmark Chart */}
         <ChartContainer
           className="lg:col-span-7"
-          title="Skill Progression Over Time"
-          question="Is my average capability steadily moving toward my target role?"
+          title="Readiness Progression vs. Benchmark"
+          question="How is verified capability trending against the 85% senior benchmark?"
         >
-          <div className="flex items-center justify-between mb-3 px-1">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+            <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                 <TrendingUp className="w-3.5 h-3.5 text-[#8B2CF5]" />
-                {activePoint.label}: <span className="text-[#8B2CF5] font-mono">{activePoint.score}%</span>
+                {activePoint.label}:{' '}
+                <span className="text-[#8B2CF5] font-mono">{activePoint.score}%</span>
+              </span>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                ({benchmarkDelta >= 0 ? `+${benchmarkDelta}%` : `${benchmarkDelta}%`} vs benchmark)
               </span>
             </div>
-            <Badge tone="lime">Target Avg: 85%</Badge>
+            <Badge tone="lime">Target Benchmark: {benchmarkTarget}%</Badge>
           </div>
 
           <svg viewBox="0 0 420 175" className="w-full h-auto select-none">
@@ -195,6 +280,18 @@ export const AnalyticsScreen: React.FC = () => {
               );
             })}
 
+            {/* 85% Benchmark Line */}
+            <line
+              x1="38"
+              y1={benchmarkY}
+              x2="402"
+              y2={benchmarkY}
+              stroke="#D7FF00"
+              strokeWidth="1.2"
+              strokeDasharray="5 4"
+              strokeOpacity="0.85"
+            />
+
             {/* Area Fill & Curve */}
             {areaPathStr && <path d={areaPathStr} fill="url(#analytics-area-grad)" />}
             <polyline
@@ -206,7 +303,7 @@ export const AnalyticsScreen: React.FC = () => {
               points={linePointsStr}
             />
 
-            {/* Vertical Guide Line on Hover */}
+            {/* Vertical Crosshair Guide */}
             {chartCoords[activePointIdx] && (
               <line
                 x1={chartCoords[activePointIdx].x}
@@ -219,7 +316,7 @@ export const AnalyticsScreen: React.FC = () => {
               />
             )}
 
-            {/* Data Points + Hit Targets */}
+            {/* Data Points */}
             {chartCoords.map((pt, i) => {
               const isSelected = i === activePointIdx;
               return (
@@ -268,8 +365,8 @@ export const AnalyticsScreen: React.FC = () => {
         {/* Interactive Weekly Focus Bar Chart */}
         <ChartContainer
           className="lg:col-span-5"
-          title="Daily Focus Minutes"
-          question="Am I sustaining my 15-minute daily growth cadence?"
+          title="Daily Execution Cadence"
+          question="Am I sustaining my 15-minute daily growth SLA?"
         >
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
@@ -277,7 +374,7 @@ export const AnalyticsScreen: React.FC = () => {
               <span>
                 {hoveredDay
                   ? `${hoveredDay}: ${weeklyFocus.find((d) => d.day === hoveredDay)?.minutes ?? 0} mins`
-                  : `Today: ${focusMinutesToday} mins (15m goal)`}
+                  : `Today: ${focusMinutesToday} mins (15m SLA)`}
               </span>
             </div>
             <button
@@ -290,13 +387,12 @@ export const AnalyticsScreen: React.FC = () => {
           </div>
 
           <div className="relative h-44 flex items-end justify-between gap-2 pt-6 pb-6 px-2 border-b border-[var(--border-subtle)]">
-            {/* 15-min goal reference line */}
             <div
               className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#D7FF00]/80 flex justify-end"
               style={{ bottom: `${24 + (15 / maxFocusMin) * 120}px` }}
             >
               <span className="text-[9px] font-mono text-[#8B2CF5] dark:text-[#D7FF00] -mt-4 bg-[var(--bg-elevated)] px-1 rounded">
-                15m goal
+                15m SLA
               </span>
             </div>
 
@@ -342,9 +438,9 @@ export const AnalyticsScreen: React.FC = () => {
         </ChartContainer>
       </div>
 
-      {/* Interactive Capability vs. Target Matrix */}
+      {/* Capability vs. Target Matrix */}
       <ChartContainer
-        title="Capability vs. Target by Skill"
+        title="Capability vs. Target by Domain"
         question="Which capabilities are closest to target and where are the gaps?"
       >
         <div className="flex flex-wrap items-center gap-1.5 mb-5">

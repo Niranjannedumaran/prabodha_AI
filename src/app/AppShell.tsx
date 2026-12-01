@@ -25,12 +25,18 @@ import {
   X,
   ArrowLeft,
   ChevronRight,
+  ChevronDown,
   CheckCircle2,
   Flame,
   RotateCcw,
+  Download,
+  Building2,
+  ShieldCheck,
 } from 'lucide-react';
 import { AppScreen, useWorkspace } from '../context/WorkspaceContext';
 import { useTheme } from '../context/ThemeContext';
+import { CAREER_ROLES } from '../data/prabodhaData';
+import { exportReadinessCSV } from '../utils/exportReport';
 import { AnimatedPrabodhaEmblem } from '../components/svg/PrabodhaMotionSVGs';
 import { Avatar, Badge } from '../components/ui/DisplayPrimitives';
 import { Button, IconButton } from '../components/ui/Button';
@@ -41,11 +47,12 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   group: 'core' | 'build' | 'track';
+  shortcut?: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" />, group: 'core' },
-  { id: 'growth', label: 'My Growth', icon: <Network className="w-4 h-4" />, group: 'core' },
+  { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" />, group: 'core', shortcut: 'G O' },
+  { id: 'growth', label: 'My Growth', icon: <Network className="w-4 h-4" />, group: 'core', shortcut: 'G G' },
   { id: 'career', label: 'Career', icon: <Compass className="w-4 h-4" />, group: 'core' },
   { id: 'skills', label: 'Skills', icon: <Layers className="w-4 h-4" />, group: 'core' },
   { id: 'learn', label: 'Learn', icon: <BookOpen className="w-4 h-4" />, group: 'build' },
@@ -61,23 +68,28 @@ const NAV_ITEMS: NavItem[] = [
 const NAV_GROUPS: { id: NavItem['group']; label: string }[] = [
   { id: 'core', label: 'Intelligence' },
   { id: 'build', label: 'Daily Studio' },
-  { id: 'track', label: 'Proof & Progress' },
+  { id: 'track', label: 'Proof & Governance' },
+];
+
+const WORKSPACE_TRACKS = [
+  { id: 'eng-q4', name: 'Engineering Org · Q4', tier: 'Enterprise Workspace' },
+  { id: 'personal', name: 'Personal Growth OS', tier: 'Private Sandbox' },
 ];
 
 const SCREEN_TITLES: Record<AppScreen, { title: string; subtitle: string }> = {
-  overview: { title: 'Overview', subtitle: 'Your personal growth workspace at a glance' },
+  overview: { title: 'Executive Overview', subtitle: 'Real-time capability readiness, SLA gaps, and execution velocity' },
   growth: { title: 'Personal Growth Graph', subtitle: 'Interactive capability, experience, and evidence network' },
-  career: { title: 'Career Intelligence', subtitle: 'Explore, compare, and align with target directions' },
-  skills: { title: 'Skill Intelligence', subtitle: 'Current capability, verification states, and priority gaps' },
+  career: { title: 'Career Intelligence', subtitle: 'Role benchmarks, alignment deltas, and target calibration' },
+  skills: { title: 'Skill Intelligence', subtitle: 'Verification confidence, subskill telemetry, and priority gaps' },
   learn: { title: 'Personalized Learning', subtitle: 'Structured paths, focused lessons, and document study' },
-  practice: { title: 'Practice Engine', subtitle: 'Applied scenarios, code exercises, and reflections' },
-  assessment: { title: 'Assessment', subtitle: 'Illustrative diagnostics to measure capability growth' },
-  mentor: { title: 'AI Mentor', subtitle: 'Contextual guidance anchored to your roadmap and skills' },
-  projects: { title: 'Project Studio', subtitle: 'Build practical, reviewable evidence of capability' },
-  portfolio: { title: 'Evidence Portfolio', subtitle: 'Verified proof and configurable public presentation' },
-  roadmap: { title: 'Growth Roadmap', subtitle: 'Sequenced milestones, tasks, and dependencies' },
-  analytics: { title: 'Growth Analytics', subtitle: 'Meaningful progression trends over time' },
-  settings: { title: 'Profile & Settings', subtitle: 'Identity, learning preferences, and accessibility' },
+  practice: { title: 'Practice Engine', subtitle: 'Applied scenarios, code exercises, and rubric feedback' },
+  assessment: { title: 'Diagnostic Assessment', subtitle: 'Calibrated evaluations to upgrade AI-inferred skills' },
+  mentor: { title: 'AI Mentor Copilot', subtitle: 'Contextual guidance anchored to your live skill graph' },
+  projects: { title: 'Project Studio', subtitle: 'Build practical, reviewable deliverables of capability' },
+  portfolio: { title: 'Evidence Portfolio', subtitle: 'Auditable proof and configurable public presentation' },
+  roadmap: { title: 'Growth Roadmap', subtitle: 'Sequenced milestones, compliance criteria, and dependencies' },
+  analytics: { title: 'Growth Analytics', subtitle: 'Progression benchmarks, verification confidence, and focus cadence' },
+  settings: { title: 'Workspace & Identity', subtitle: 'Profile governance, preferences, and accessibility controls' },
 };
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -89,7 +101,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     notifications,
     markAllNotificationsRead,
     toastMessage,
+    showToast,
     skills,
+    roadmap,
     streakDays,
     focusMinutesToday,
     resetDemoState,
@@ -103,14 +117,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [commandOpen, setCommandOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [orgMenuOpen, setOrgMenuOpen] = useState(false);
+  const [activeTrack, setActiveTrack] = useState(WORKSPACE_TRACKS[0]);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const helpRef = useRef<HTMLDivElement>(null);
+  const orgRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const avgReadiness = Math.round(
     skills.reduce((sum, s) => sum + s.currentLevel, 0) / Math.max(1, skills.length)
   );
+  const targetRole = CAREER_ROLES.find((r) => r.id === profile.targetCareerId) ?? CAREER_ROLES[0];
+
+  const handleExportReport = () => {
+    exportReadinessCSV(profile.name, targetRole.title, skills, roadmap);
+    showToast('Exported readiness report (.csv).');
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -120,6 +143,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       } else if (e.key === 'Escape') {
         setNotifOpen(false);
         setHelpOpen(false);
+        setOrgMenuOpen(false);
         setMobileMenuOpen(false);
       }
     };
@@ -129,36 +153,47 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
-      }
-      if (helpRef.current && !helpRef.current.contains(e.target as Node)) {
-        setHelpOpen(false);
-      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false);
+      if (helpRef.current && !helpRef.current.contains(e.target as Node)) setHelpOpen(false);
+      if (orgRef.current && !orgRef.current.contains(e.target as Node)) setOrgMenuOpen(false);
     };
     document.addEventListener('mousedown', onPointerDown);
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, []);
 
   const commandItems: CommandItem[] = [
+    {
+      id: 'action-export',
+      label: 'Export Readiness Report (CSV)',
+      category: 'Action',
+      icon: <Download className="w-4 h-4" />,
+      onSelect: handleExportReport,
+    },
+    {
+      id: 'action-theme',
+      label: isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
+      category: 'Preferences',
+      icon: isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />,
+      onSelect: toggleTheme,
+    },
     ...NAV_ITEMS.map((item) => ({
       id: `nav-${item.id}`,
       label: item.label,
-      category: 'Screen',
+      category: 'Module',
       icon: item.icon,
       onSelect: () => navigateTo(item.id),
     })),
     {
       id: 'nav-settings',
-      label: 'Profile & Settings',
-      category: 'Account',
+      label: 'Workspace & Identity Settings',
+      category: 'Governance',
       icon: <Settings className="w-4 h-4" />,
       onSelect: () => navigateTo('settings'),
     },
     ...skills.map((s) => ({
       id: `skill-${s.id}`,
       label: s.name,
-      category: `Skill · ${s.currentLevel}%`,
+      category: `Capability · ${s.currentLevel}% (${s.state})`,
       icon: <Layers className="w-4 h-4" />,
       onSelect: () => navigateTo('skills', s.id),
     })),
@@ -172,28 +207,32 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <aside
         aria-label="Workspace navigation"
         className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-elevated)] transition-all duration-200 sticky top-0 h-screen ${
-          collapsed ? 'w-[76px]' : 'w-[260px]'
+          collapsed ? 'w-[76px]' : 'w-[264px]'
         }`}
       >
-        {/* Brand Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
+        {/* Brand & Org Switcher Header */}
+        <div className="h-16 px-3.5 flex items-center justify-between border-b border-[var(--border-subtle)] relative" ref={orgRef}>
           <button
             type="button"
-            onClick={() => navigateTo('overview')}
-            className="flex items-center gap-2.5 text-left min-w-0"
+            onClick={() => (collapsed ? navigateTo('overview') : setOrgMenuOpen((o) => !o))}
+            className="flex items-center gap-2.5 text-left min-w-0 flex-1 rounded-[10px] p-1 hover:bg-[var(--bg-subtle)] transition-colors"
           >
-            <AnimatedPrabodhaEmblem size={32} className="shrink-0" />
+            <AnimatedPrabodhaEmblem size={30} className="shrink-0" />
             {!collapsed && (
-              <div className="min-w-0">
-                <div className="font-display font-bold text-sm tracking-tight text-[var(--text-primary)] truncate">
-                  Prabodha AI
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1">
+                  <span className="font-display font-bold text-[13px] tracking-tight text-[var(--text-primary)] truncate">
+                    Prabodha AI
+                  </span>
+                  <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
                 </div>
                 <div className="text-[10px] font-medium text-[var(--text-muted)] truncate">
-                  Personal Growth OS
+                  {activeTrack.name}
                 </div>
               </div>
             )}
           </button>
+
           <IconButton
             label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             size="sm"
@@ -201,6 +240,43 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           >
             {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </IconButton>
+
+          <AnimatePresence>
+            {orgMenuOpen && !collapsed && (
+              <motion.div
+                initial={shouldReduce ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 4 }}
+                className="absolute left-3 right-3 top-14 z-50 rounded-[12px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-2 space-y-1"
+              >
+                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Switch Workspace
+                </div>
+                {WORKSPACE_TRACKS.map((tr) => (
+                  <button
+                    key={tr.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTrack(tr);
+                      setOrgMenuOpen(false);
+                      showToast(`Active workspace: ${tr.name}`);
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-left text-xs transition-colors ${
+                      activeTrack.id === tr.id
+                        ? 'bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/25 text-[#5B19C9] dark:text-white'
+                        : 'hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    <Building2 className="w-3.5 h-3.5 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold truncate">{tr.name}</div>
+                      <div className="text-[10px] opacity-75 truncate">{tr.tier}</div>
+                    </div>
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Grouped Navigation Links */}
@@ -208,9 +284,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           {NAV_GROUPS.map((group) => {
             const items = NAV_ITEMS.filter((i) => i.group === group.id);
             return (
-              <div key={group.id} className="space-y-1">
+              <div key={group.id} className="space-y-0.5">
                 {!collapsed && (
-                  <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-[var(--text-muted)]">
                     {group.label}
                   </div>
                 )}
@@ -222,7 +298,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       type="button"
                       title={collapsed ? item.label : undefined}
                       onClick={() => navigateTo(item.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-[10px] text-sm font-medium transition-colors relative ${
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-[9px] text-[13px] font-medium transition-colors relative ${
                         active
                           ? 'text-[#5B19C9] dark:text-[#FAF8FF]'
                           : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
@@ -236,7 +312,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                               ? { duration: 0 }
                               : { type: 'spring', stiffness: 380, damping: 30 }
                           }
-                          className="absolute inset-0 rounded-[10px] bg-[#E8D5FF]/75 dark:bg-[#8B2CF5]/25 border border-[#8B2CF5]/20 -z-10"
+                          className="absolute inset-0 rounded-[9px] bg-[#E8D5FF]/75 dark:bg-[#8B2CF5]/25 border border-[#8B2CF5]/20 -z-10"
                         />
                       )}
                       {active && (
@@ -251,7 +327,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       >
                         {item.icon}
                       </span>
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
                     </button>
                   );
                 })}
@@ -260,7 +336,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           })}
         </nav>
 
-        {/* Live Momentum Mini Card + Account */}
+        {/* Live Telemetry & Governance Footer */}
         <div className="p-3 border-t border-[var(--border-subtle)] space-y-2">
           {!collapsed && (
             <button
@@ -268,10 +344,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               onClick={() => navigateTo('analytics')}
               className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] hover:bg-[#E8D5FF]/40 dark:hover:bg-[#8B2CF5]/15 border border-[var(--border-subtle)] text-left transition-colors"
             >
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-[11px] tabular-nums">
                 <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                   <Flame className="w-3.5 h-3.5 text-[#8B2CF5] dark:text-[#D7FF00]" />
-                  {streakDays}-Day Streak
+                  {streakDays}d Cadence
                 </span>
                 <span className="type-data text-[#8B2CF5] dark:text-[#C98AFF] font-semibold">
                   {avgReadiness}% ready
@@ -283,8 +359,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   style={{ width: `${Math.min(100, Math.round((focusMinutesToday / 15) * 100))}%` }}
                 />
               </div>
-              <div className="mt-1 text-[10px] text-[var(--text-muted)]">
-                Today: {focusMinutesToday}/15 min focus goal
+              <div className="mt-1 flex items-center justify-between text-[10px] text-[var(--text-muted)] tabular-nums">
+                <span>Daily sprint</span>
+                <span>{focusMinutesToday}/15 min</span>
               </div>
             </button>
           )}
@@ -315,7 +392,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {!collapsed && (
               <div className="min-w-0 text-left flex-1">
                 <div className="text-xs font-semibold text-[var(--text-primary)] truncate">{profile.name}</div>
-                <div className="text-[11px] text-[var(--text-muted)] truncate">Profile & Settings</div>
+                <div className="text-[10px] text-[var(--text-muted)] truncate flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3 text-[var(--status-success)]" />
+                  <span>{activeTrack.tier}</span>
+                </div>
               </div>
             )}
           </button>
@@ -324,7 +404,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-        {/* Topbar */}
+        {/* Enterprise Topbar */}
         <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <IconButton
@@ -341,7 +421,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 onClick={() => navigateTo('overview')}
                 className="hidden sm:inline hover:text-[var(--text-primary)] transition-colors"
               >
-                Dashboard
+                {activeTrack.name}
               </button>
               <ChevronRight className="w-3.5 h-3.5 hidden sm:inline shrink-0" />
               <span className="font-display font-semibold text-sm text-[var(--text-primary)] truncate">
@@ -350,20 +430,31 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </div>
           </div>
 
-          {/* Right Controls */}
+          {/* Right Enterprise Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2 relative">
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
-              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)] hover:border-[#8B2CF5]/50 hover:text-[var(--text-primary)] transition-colors"
+              className="hidden md:flex items-center gap-2 h-9 px-3 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)] hover:border-[#8B2CF5]/50 hover:text-[var(--text-primary)] transition-colors"
             >
               <Search className="w-3.5 h-3.5" />
-              <span>Jump to skill or screen...</span>
+              <span>Command or search...</span>
               <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)]">Ctrl K</kbd>
             </button>
-            <IconButton label="Search" className="sm:hidden" onClick={() => setCommandOpen(true)}>
+            <IconButton label="Search" className="md:hidden" onClick={() => setCommandOpen(true)}>
               <Search className="w-4 h-4" />
             </IconButton>
+
+            {/* Quick CSV Report Export */}
+            <Button
+              size="sm"
+              variant="secondary"
+              className="hidden sm:inline-flex"
+              leftIcon={<Download className="w-3.5 h-3.5" />}
+              onClick={handleExportReport}
+            >
+              Export CSV
+            </Button>
 
             {/* Notifications */}
             <div className="relative" ref={notifRef}>
@@ -389,7 +480,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-[14px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-4 z-50"
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-semibold text-[var(--text-primary)]">Notifications</span>
+                      <span className="text-xs font-semibold text-[var(--text-primary)]">Telemetry Alerts</span>
                       <button
                         type="button"
                         onClick={markAllNotificationsRead}
@@ -425,7 +516,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </AnimatePresence>
             </div>
 
-            {/* Help */}
+            {/* Governance / Help */}
             <div className="relative" ref={helpRef}>
               <IconButton
                 label="Help & Demo Info"
@@ -445,9 +536,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     transition={{ duration: 0.16 }}
                     className="absolute right-0 mt-2 w-72 rounded-[14px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-4 z-50 text-xs space-y-2.5"
                   >
-                    <div className="font-semibold text-[var(--text-primary)]">Prabodha AI Workspace</div>
+                    <div className="font-semibold text-[var(--text-primary)]">Prabodha Enterprise Engine</div>
                     <p className="text-[var(--text-muted)] leading-relaxed">
-                      Interactive personal growth dashboard. Completing focus sessions, ticking roadmap tasks, or updating skills saves locally across screens.
+                      All capability deltas, SLA priorities, focus telemetry, and roadmap ticks persist locally across all 13 modules.
                     </p>
                     <div className="flex gap-2">
                       <Button
@@ -496,19 +587,31 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto pb-24 lg:pb-10">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto pb-24 lg:pb-10">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
             <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8B2CF5] dark:text-[#C98AFF]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                  Live Telemetry
+                </span>
+                <span className="text-[var(--border-strong)]">·</span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  Target: {targetRole.title}
+                </span>
+              </div>
               <h1 className="type-page-title text-[var(--text-primary)]">{meta.title}</h1>
-              <p className="text-sm text-[var(--text-muted)] mt-1">{meta.subtitle}</p>
+              <p className="text-sm text-[var(--text-muted)] mt-0.5">{meta.subtitle}</p>
             </div>
-            <div className="flex items-center gap-2">
+
+            <div className="flex flex-wrap items-center gap-2 tabular-nums">
               <Badge tone="lime" dot>
                 {avgReadiness}% Readiness
               </Badge>
               <Badge tone="violet">
                 {streakDays}d Streak
               </Badge>
+              <Badge tone="neutral">Private · Local State</Badge>
             </div>
           </div>
 
@@ -535,7 +638,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             { id: 'growth' as AppScreen, label: 'Graph', icon: <Network className="w-4 h-4" /> },
             { id: 'learn' as AppScreen, label: 'Learn', icon: <BookOpen className="w-4 h-4" /> },
             { id: 'mentor' as AppScreen, label: 'Mentor', icon: <Sparkles className="w-4 h-4" /> },
-            { id: 'analytics' as AppScreen, label: 'Stats', icon: <BarChart3 className="w-4 h-4" /> },
+            { id: 'analytics' as AppScreen, label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
           ].map((item) => {
             const active = screen === item.id;
             return (
@@ -584,7 +687,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
                 <div className="flex items-center gap-2.5">
                   <AnimatedPrabodhaEmblem size={28} />
-                  <span className="font-display font-bold text-sm">Prabodha AI</span>
+                  <div>
+                    <div className="font-display font-bold text-sm">Prabodha AI</div>
+                    <div className="text-[10px] text-[var(--text-muted)]">{activeTrack.name}</div>
+                  </div>
                 </div>
                 <IconButton label="Close menu" size="sm" onClick={() => setMobileMenuOpen(false)}>
                   <X className="w-4 h-4" />
@@ -618,20 +724,35 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium text-[var(--text-secondary)]"
                 >
                   <Settings className="w-4 h-4" />
-                  <span>Profile & Settings</span>
+                  <span>Workspace & Identity</span>
                 </button>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setMode('marketing');
-                }}
-              >
-                Back to Website
-              </Button>
+              <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  leftIcon={<Download className="w-3.5 h-3.5" />}
+                  onClick={() => {
+                    handleExportReport();
+                    setMobileMenuOpen(false);
+                  }}
+                >
+                  Export CSV Report
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setMode('marketing');
+                  }}
+                >
+                  Back to Website
+                </Button>
+              </div>
             </motion.div>
           </div>
         )}

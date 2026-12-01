@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
+  ArrowUpDown,
   Sparkles,
   Target,
   Network,
@@ -19,16 +20,21 @@ import {
   Flame,
   Send,
   ShieldCheck,
+  Download,
+  Search,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { AppScreen, useWorkspace } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
-import { CAREER_ROLES, ACTIVITY_FEED } from '../../data/prabodhaData';
+import { CAREER_ROLES, ACTIVITY_FEED, SkillItem } from '../../data/prabodhaData';
+import { exportReadinessCSV } from '../../utils/exportReport';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/FormControls';
 import { ActivityItem } from '../../components/ui/DataDisplay';
 
 type GraphPreviewNodeId = 'center' | 'skills' | 'gap' | 'career' | 'evidence';
+type SortKey = 'gap' | 'current' | 'confidence';
 
 const GRAPH_PREVIEW_NODES: Record<
   GraphPreviewNodeId,
@@ -36,31 +42,31 @@ const GRAPH_PREVIEW_NODES: Record<
 > = {
   center: {
     label: 'Identity Core',
-    detail: 'Your connected skills, goals, and verified proof live in one graph.',
+    detail: 'Unified graph connecting skills, benchmarks, and verifiable deliverables.',
     route: 'growth',
-    cta: 'Inspect full graph',
+    cta: 'Open Graph',
   },
   skills: {
-    label: 'Skills (6)',
+    label: 'Capability Nodes',
     detail: 'Track TypeScript (81%), React Architecture (72%), and Web Performance (54%).',
     route: 'skills',
-    cta: 'Open Skills',
+    cta: 'Open Matrix',
   },
   gap: {
-    label: 'Web Perf Gap',
-    detail: 'AI-inferred at 54% — take the 6-min diagnostic to verify your baseline.',
+    label: 'SLA Priority Gap',
+    detail: 'Web Performance is AI-inferred at 54% (-26% vs target). Verify baseline now.',
     route: 'assessment',
     cta: 'Run Diagnostic',
   },
   career: {
-    label: 'Target Role',
-    detail: 'Benchmark readiness against Senior Frontend Systems Engineer expectations.',
+    label: 'Role Benchmark',
+    detail: 'Live competency calibration against target engineering standards.',
     route: 'career',
     cta: 'Compare Roles',
   },
   evidence: {
-    label: 'Evidence Portfolio',
-    detail: 'Curate real deliverables and ship reviewable proof of capability.',
+    label: 'Audit & Evidence',
+    detail: 'Curated, verifiable deliverables backing your technical claims.',
     route: 'portfolio',
     cta: 'View Portfolio',
   },
@@ -79,9 +85,37 @@ function formatTimer(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+const MiniSparkline: React.FC<{ points: number[]; color?: string }> = ({
+  points,
+  color = '#8B2CF5',
+}) => {
+  const min = Math.min(...points) - 4;
+  const max = Math.max(...points) + 4;
+  const coords = points
+    .map((v, i) => {
+      const x = (i / Math.max(1, points.length - 1)) * 72;
+      const y = 24 - ((v - min) / Math.max(1, max - min)) * 20;
+      return `${x},${y}`;
+    })
+    .join(' ');
+  return (
+    <svg width="74" height="26" viewBox="0 0 74 26" className="shrink-0" aria-hidden="true">
+      <polyline
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={coords}
+      />
+    </svg>
+  );
+};
+
 export const OverviewScreen: React.FC = () => {
   const {
     profile,
+    setTargetCareer,
     skills,
     roadmap,
     evidence,
@@ -109,12 +143,19 @@ export const OverviewScreen: React.FC = () => {
   const avgReadiness = Math.round(
     skills.reduce((acc, s) => acc + s.currentLevel, 0) / Math.max(1, skills.length)
   );
+  const avgConfidence = Math.round(
+    skills.reduce((acc, s) => acc + s.confidence, 0) / Math.max(1, skills.length)
+  );
   const verifiedSkillsCount = skills.filter(
     (s) => s.state === 'Independently verified' || s.state === 'Evidence supported'
   ).length;
+  const criticalGapsCount = skills.filter((s) => s.targetLevel - s.currentLevel >= 18).length;
 
   const firstName = profile.name.split(' ')[0];
   const greeting = getTimeGreeting();
+
+  // Period selector for executive view
+  const [period, setPeriod] = useState<'7D' | '30D' | 'Q4'>('30D');
 
   // Interactive 15-minute Focus Timer state
   const [timerOpen, setTimerOpen] = useState(false);
@@ -139,21 +180,52 @@ export const OverviewScreen: React.FC = () => {
   // Interactive Graph Preview node selection
   const [activeGraphNode, setActiveGraphNode] = useState<GraphPreviewNodeId>('gap');
 
-  // Skill list filter
-  const [skillFilter, setSkillFilter] = useState<'all' | 'gaps' | 'verified'>('all');
-  const displayedSkills = useMemo(() => {
-    if (skillFilter === 'gaps') {
-      return [...skills]
-        .sort((a, b) => b.targetLevel - b.currentLevel - (a.targetLevel - a.currentLevel))
-        .slice(0, 4);
+  // Enterprise Capability Matrix state (search, filter, sort)
+  const [matrixQuery, setMatrixQuery] = useState('');
+  const [matrixFilter, setMatrixFilter] = useState<'all' | 'critical' | 'verified'>('all');
+  const [sortKey, setSortKey] = useState<SortKey>('gap');
+  const [sortAsc, setSortAsc] = useState(false);
+
+  const matrixSkills = useMemo(() => {
+    const q = matrixQuery.trim().toLowerCase();
+    const list = skills.filter((s) => {
+      const matchesQuery =
+        !q ||
+        s.name.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q) ||
+        s.state.toLowerCase().includes(q);
+      if (!matchesQuery) return false;
+      if (matrixFilter === 'critical') return s.targetLevel - s.currentLevel >= 15;
+      if (matrixFilter === 'verified') {
+        return s.state === 'Independently verified' || s.state === 'Evidence supported';
+      }
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      const valA =
+        sortKey === 'gap'
+          ? a.targetLevel - a.currentLevel
+          : sortKey === 'current'
+          ? a.currentLevel
+          : a.confidence;
+      const valB =
+        sortKey === 'gap'
+          ? b.targetLevel - b.currentLevel
+          : sortKey === 'current'
+          ? b.currentLevel
+          : b.confidence;
+      return sortAsc ? valA - valB : valB - valA;
+    });
+  }, [skills, matrixQuery, matrixFilter, sortKey, sortAsc]);
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) setSortAsc((prev) => !prev);
+    else {
+      setSortKey(key);
+      setSortAsc(false);
     }
-    if (skillFilter === 'verified') {
-      return skills
-        .filter((s) => s.state === 'Independently verified' || s.state === 'Evidence supported')
-        .slice(0, 4);
-    }
-    return skills.slice(0, 4);
-  }, [skills, skillFilter]);
+  };
 
   // Inline Mentor Quick-Ask
   const [mentorPrompt, setMentorPrompt] = useState('');
@@ -166,6 +238,13 @@ export const OverviewScreen: React.FC = () => {
     navigateTo('mentor');
   };
 
+  const stateTone = (state: SkillItem['state']) => {
+    if (state === 'Independently verified' || state === 'Evidence supported') return 'success';
+    if (state === 'Assessment supported') return 'violet';
+    if (state === 'AI inferred') return 'warning';
+    return 'neutral';
+  };
+
   const activityIcons = [
     <Award className="w-4 h-4" />,
     <ClipboardCheck className="w-4 h-4" />,
@@ -173,75 +252,121 @@ export const OverviewScreen: React.FC = () => {
     <FolderKanban className="w-4 h-4" />,
   ];
 
-  const radialRadius = 22;
+  const radialRadius = 21;
   const radialCirc = 2 * Math.PI * radialRadius;
   const radialOffset = radialCirc - (avgReadiness / 100) * radialCirc;
 
   return (
     <div className="space-y-6">
-      {/* 1. Personalized Editorial Greeting */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-3 border-b border-[var(--border-subtle)]">
-        <div>
-          <p className="type-label text-[#8B2CF5] mb-1">Daily Briefing · {targetRole.title}</p>
-          <h2 className="type-display-md text-[var(--text-primary)]">
-            {greeting}, {firstName}.
+      {/* 1. Executive Control Bar */}
+      <section className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 sm:p-5 rounded-[16px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-card">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#8B2CF5] font-semibold">
+              Executive Briefing
+            </span>
+            <Badge tone="neutral">{period} Window</Badge>
+            {criticalGapsCount > 0 && (
+              <Badge tone="warning">{criticalGapsCount} Priority Gaps</Badge>
+            )}
+          </div>
+          <h2 className="font-display font-bold text-xl sm:text-2xl tracking-tight text-[var(--text-primary)]">
+            {greeting}, {firstName}. Readiness is at{' '}
+            <span className="text-[#8B2CF5] tabular-nums">{avgReadiness}%</span> ({avgConfidence}% confidence).
           </h2>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">
-            You’re <strong className="text-[var(--text-primary)]">{avgReadiness}%</strong> aligned with your target role — check off tasks or log focus time below.
-          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => navigateTo('mentor')}>
-            Ask AI Mentor
-          </Button>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Target Role Calibrator */}
+          <div className="flex items-center gap-2 px-3 h-9 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#8B2CF5] shrink-0" />
+            <select
+              aria-label="Target benchmark role"
+              value={profile.targetCareerId}
+              onChange={(e) => setTargetCareer(e.target.value)}
+              className="bg-transparent text-xs font-medium text-[var(--text-primary)] outline-none cursor-pointer pr-1"
+            >
+              {CAREER_ROLES.map((role) => (
+                <option key={role.id} value={role.id} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  Benchmark: {role.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Period Switcher */}
+          <div className="inline-flex rounded-[10px] bg-[var(--bg-subtle)] p-0.5 border border-[var(--border-subtle)]">
+            {(['7D', '30D', 'Q4'] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPeriod(p)}
+                className={`px-2.5 py-1 rounded-[8px] font-mono text-[11px] font-medium transition-colors ${
+                  period === p
+                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-subtle'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+
           <Button
-            variant="primary"
             size="sm"
+            variant="secondary"
+            leftIcon={<Download className="w-3.5 h-3.5" />}
+            onClick={() => {
+              exportReadinessCSV(profile.name, targetRole.title, skills, roadmap);
+              showToast('Exported readiness report (.csv).');
+            }}
+          >
+            Export
+          </Button>
+
+          <Button
+            size="sm"
+            variant="primary"
             rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
             onClick={() => navigateTo('roadmap')}
           >
-            View Roadmap
+            Roadmap
           </Button>
         </div>
       </section>
 
-      {/* 2. Live Interactive KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* KPI 1: Readiness Ring */}
+      {/* 2. Enterprise Telemetry KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 tabular-nums">
+        {/* KPI 1: Readiness Index */}
         <Card
           interactive
           padding="md"
           onClick={() => navigateTo('analytics')}
-          className="flex items-center justify-between gap-4"
+          className="flex items-center justify-between gap-3"
         >
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Role Readiness
+          <div className="min-w-0">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Readiness Index
             </div>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="font-display font-bold text-2xl text-[var(--text-primary)]">
                 {avgReadiness}%
               </span>
-              <span className="text-xs font-medium text-[var(--status-success)]">+6% mo</span>
+              <span className="text-[11px] font-semibold text-[var(--status-success)]">+6.2%</span>
             </div>
-            <div className="text-xs text-[var(--text-muted)] mt-1">View progression</div>
+            <div className="mt-1.5">
+              <MiniSparkline points={[58, 61, 64, 67, 69, avgReadiness]} />
+            </div>
           </div>
-          <svg width="56" height="56" viewBox="0 0 56 56" className="shrink-0 -rotate-90">
+          <svg width="52" height="52" viewBox="0 0 52 52" className="shrink-0 -rotate-90">
+            <circle cx="26" cy="26" r={radialRadius} fill="none" stroke="var(--border-strong)" strokeWidth="4.5" />
             <circle
-              cx="28"
-              cy="28"
-              r={radialRadius}
-              fill="none"
-              stroke="var(--border-strong)"
-              strokeWidth="5"
-            />
-            <circle
-              cx="28"
-              cy="28"
+              cx="26"
+              cy="26"
               r={radialRadius}
               fill="none"
               stroke="#8B2CF5"
-              strokeWidth="5"
+              strokeWidth="4.5"
               strokeLinecap="round"
               strokeDasharray={radialCirc}
               strokeDashoffset={radialOffset}
@@ -250,7 +375,7 @@ export const OverviewScreen: React.FC = () => {
           </svg>
         </Card>
 
-        {/* KPI 2: Roadmap Tasks */}
+        {/* KPI 2: Roadmap SLA */}
         <Card
           interactive
           padding="md"
@@ -258,8 +383,8 @@ export const OverviewScreen: React.FC = () => {
           className="flex flex-col justify-between gap-2"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Roadmap Tasks
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Milestone Velocity
             </span>
             <Badge tone="violet">{currentMilestone.phase}</Badge>
           </div>
@@ -267,12 +392,12 @@ export const OverviewScreen: React.FC = () => {
             <span className="font-display font-bold text-2xl text-[var(--text-primary)]">
               {completedTasks}/{allTasks.length}
             </span>
-            <span className="type-data text-xs font-semibold text-[#8B2CF5]">{roadmapProgress}%</span>
+            <span className="font-mono text-xs font-semibold text-[#8B2CF5]">{roadmapProgress}%</span>
           </div>
           <ProgressBar value={roadmapProgress} tone="violet" size="sm" />
         </Card>
 
-        {/* KPI 3: Verified Proof */}
+        {/* KPI 3: Verification Confidence */}
         <Card
           interactive
           padding="md"
@@ -280,27 +405,27 @@ export const OverviewScreen: React.FC = () => {
           className="flex flex-col justify-between gap-2"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Verified Proof
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Verification Ratio
             </span>
             <ShieldCheck className="w-4 h-4 text-[var(--status-success)]" />
           </div>
-          <div className="flex items-baseline gap-2">
+          <div className="flex items-baseline justify-between">
             <span className="font-display font-bold text-2xl text-[var(--text-primary)]">
               {verifiedSkillsCount}/{skills.length}
             </span>
-            <span className="text-xs text-[var(--text-muted)]">skills backed</span>
+            <span className="font-mono text-xs text-[var(--text-muted)]">{avgConfidence}% avg conf</span>
           </div>
-          <div className="text-xs text-[var(--text-muted)]">
-            {evidence.length} portfolio artifacts curated
+          <div className="text-[11px] text-[var(--text-muted)] truncate">
+            {evidence.length} auditable evidence records
           </div>
         </Card>
 
         {/* KPI 4: Daily Focus & Streak */}
         <Card padding="md" className="flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
-              <Flame className="w-3.5 h-3.5 text-[#8B2CF5]" /> Daily Focus
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
+              <Flame className="w-3.5 h-3.5 text-[#8B2CF5]" /> Daily Cadence
             </span>
             <button
               type="button"
@@ -315,7 +440,7 @@ export const OverviewScreen: React.FC = () => {
               {focusMinutesToday}m
               <span className="text-xs font-normal text-[var(--text-muted)]"> / 15m</span>
             </span>
-            <span className="text-xs font-medium text-[var(--text-muted)]">{streakDays}d streak</span>
+            <span className="font-mono text-xs font-medium text-[var(--text-muted)]">{streakDays}d streak</span>
           </div>
           <div className="flex items-center justify-between gap-1 pt-0.5" aria-label="Weekly focus streak">
             {weeklyFocus.map((d) => {
@@ -338,9 +463,224 @@ export const OverviewScreen: React.FC = () => {
         </Card>
       </div>
 
-      {/* 3. Top Composition: Today's Priority + Live Timer | Current Growth Goal + Quick Tasks */}
+      {/* 3. Enterprise Capability & Gap Matrix Table */}
+      <Card padding="none" className="overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="type-card-title text-[var(--text-primary)]">
+                Capability & Gap Governance Matrix
+              </h3>
+              <Badge tone="neutral">{matrixSkills.length} Capabilities</Badge>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Compare verified proficiency vs. {targetRole.title} benchmarks. Sort, filter, or log practice directly.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 sm:flex-none">
+              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={matrixQuery}
+                onChange={(e) => setMatrixQuery(e.target.value)}
+                placeholder="Filter capability or state..."
+                className="h-8 w-full sm:w-52 pl-8 pr-3 rounded-[9px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+              />
+            </div>
+
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'critical', label: 'Priority Gaps' },
+                { id: 'verified', label: 'Verified' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setMatrixFilter(tab.id)}
+                className={`h-8 px-3 rounded-[9px] text-xs font-medium border transition-colors ${
+                  matrixFilter === tab.id
+                    ? 'bg-[#8B2CF5] text-white border-[#8B2CF5]'
+                    : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-transparent hover:border-[var(--border-strong)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Desktop Enterprise Data Table */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse tabular-nums">
+            <thead>
+              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                <th className="py-2.5 px-5 font-semibold">Capability</th>
+                <th className="py-2.5 px-4 font-semibold">Verification</th>
+                <th className="py-2.5 px-4 font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('current')}
+                    className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
+                  >
+                    <span>Level / Target</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
+                <th className="py-2.5 px-4 font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('gap')}
+                    className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
+                  >
+                    <span>Gap SLA</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
+                <th className="py-2.5 px-4 font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('confidence')}
+                    className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
+                  >
+                    <span>Confidence</span>
+                    <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
+                <th className="py-2.5 px-5 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+              {matrixSkills.map((skill) => {
+                const gap = Math.max(0, skill.targetLevel - skill.currentLevel);
+                return (
+                  <tr
+                    key={skill.id}
+                    className="hover:bg-[var(--bg-subtle)]/45 transition-colors group"
+                  >
+                    <td className="py-3 px-5">
+                      <button
+                        type="button"
+                        onClick={() => navigateTo('skills', skill.id)}
+                        className="text-left"
+                      >
+                        <div className="font-semibold text-[var(--text-primary)] group-hover:text-[#8B2CF5] transition-colors">
+                          {skill.name}
+                        </div>
+                        <div className="text-[11px] text-[var(--text-muted)]">
+                          {skill.category} · Assessed {skill.lastAssessed}
+                        </div>
+                      </button>
+                    </td>
+                    <td className="py-3 px-4">
+                      <Badge tone={stateTone(skill.state)}>{skill.state}</Badge>
+                    </td>
+                    <td className="py-3 px-4 min-w-[180px]">
+                      <div className="flex items-center justify-between font-mono text-[11px] mb-1">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          {skill.currentLevel}%
+                        </span>
+                        <span className="text-[var(--text-muted)]">Target {skill.targetLevel}%</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-[var(--bg-subtle)] relative overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#8B2CF5] transition-all duration-300"
+                          style={{ width: `${skill.currentLevel}%` }}
+                        />
+                        <div
+                          className="absolute top-0 bottom-0 w-0.5 bg-[#D7FF00]"
+                          style={{ left: `${skill.targetLevel}%` }}
+                        />
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 font-mono">
+                      {gap >= 20 ? (
+                        <Badge tone="warning">Critical (-{gap}%)</Badge>
+                      ) : gap > 0 ? (
+                        <span className="text-[#8B2CF5] font-semibold">-{gap}% gap</span>
+                      ) : (
+                        <Badge tone="success">Target Met</Badge>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 font-mono text-[var(--text-secondary)]">
+                      {skill.confidence}%
+                    </td>
+                    <td className="py-3 px-5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateSkillLevel(skill.id, skill.currentLevel + 2);
+                            showToast(`${skill.name} practiced (+2%).`);
+                          }}
+                          className="h-7 px-2.5 rounded-full bg-[var(--bg-subtle)] hover:bg-[#8B2CF5] hover:text-white text-[11px] font-semibold transition-colors"
+                        >
+                          +2%
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigateTo('skills', skill.id)}
+                          aria-label={`Inspect ${skill.name}`}
+                          className="h-7 w-7 rounded-full border border-[var(--border-subtle)] hover:border-[#8B2CF5] inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[#8B2CF5] transition-colors"
+                        >
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile Responsive Cards for Matrix */}
+        <div className="md:hidden divide-y divide-[var(--border-subtle)]">
+          {matrixSkills.map((skill) => {
+            const gap = Math.max(0, skill.targetLevel - skill.currentLevel);
+            return (
+              <div key={skill.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('skills', skill.id)}
+                    className="text-left"
+                  >
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">{skill.name}</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      {skill.category} · {skill.confidence}% conf.
+                    </div>
+                  </button>
+                  <Badge tone={stateTone(skill.state)}>{skill.state}</Badge>
+                </div>
+                <ProgressBar value={skill.currentLevel} showLabel size="sm" />
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono text-[var(--text-muted)]">
+                    Target {skill.targetLevel}% {gap > 0 ? `(-${gap}%)` : '· Met'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateSkillLevel(skill.id, skill.currentLevel + 2);
+                      showToast(`${skill.name} practiced (+2%).`);
+                    }}
+                    className="px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[11px] font-semibold text-[#8B2CF5]"
+                  >
+                    +2% Practice
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* 4. Execution Sprint & Milestone Compliance */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Today's Priority */}
+        {/* Today's Priority + Focus Sprint Timer */}
         <Card variant="dark" padding="lg" className="lg:col-span-7 flex flex-col justify-between relative overflow-hidden">
           <div
             aria-hidden="true"
@@ -348,7 +688,7 @@ export const OverviewScreen: React.FC = () => {
           />
           <div className="relative z-10 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Badge tone="lime">Today’s Priority</Badge>
+              <Badge tone="lime">Active Execution Sprint</Badge>
               <div className="flex items-center gap-2">
                 <span className="type-data text-xs text-[#C98AFF] flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5" /> ~15 min effort
@@ -358,7 +698,7 @@ export const OverviewScreen: React.FC = () => {
                   onClick={() => setTimerOpen((o) => !o)}
                   className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-medium text-[#D7FF00] transition-colors"
                 >
-                  {timerOpen ? 'Hide Timer' : 'Focus Timer'}
+                  {timerOpen ? 'Hide Timer' : 'Launch Timer'}
                 </button>
               </div>
             </div>
@@ -368,11 +708,10 @@ export const OverviewScreen: React.FC = () => {
             </h3>
 
             <p className="text-sm text-[#C8BEDE] leading-relaxed max-w-xl">
-              <strong className="text-[#FAF8FF] font-semibold">Why it matters:</strong>{' '}
-              Completing Lesson 2 on predictable state boundaries unlocks your Phase 02 milestone and raises your readiness for {targetRole.title}.
+              <strong className="text-[#FAF8FF] font-semibold">Impact:</strong>{' '}
+              Completing Lesson 2 on predictable state boundaries unlocks Phase 02 compliance and raises alignment with {targetRole.title}.
             </p>
 
-            {/* Built-in Interactive 15m Focus Timer */}
             {timerOpen && (
               <motion.div
                 initial={shouldReduce ? false : { opacity: 0, y: 6 }}
@@ -380,11 +719,11 @@ export const OverviewScreen: React.FC = () => {
                 className="rounded-[14px] bg-white/[0.07] border border-[#D7FF00]/30 p-3.5 flex flex-wrap items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-2xl font-bold text-[#D7FF00] tracking-tight">
+                  <span className="font-mono text-2xl font-bold text-[#D7FF00] tracking-tight tabular-nums">
                     {formatTimer(secondsLeft)}
                   </span>
                   <span className="text-xs text-[#C8BEDE]">
-                    {timerRunning ? 'Deep focus active' : 'Ready to start 15m sprint'}
+                    {timerRunning ? 'Deep work telemetry active' : '15-minute sprint timer'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -424,12 +763,12 @@ export const OverviewScreen: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div className="rounded-[10px] bg-white/5 border border-white/10 px-3.5 py-2.5">
-                <div className="text-[11px] text-[#C98AFF] uppercase tracking-wider font-semibold">Related Skill</div>
+                <div className="text-[11px] text-[#C98AFF] uppercase tracking-wider font-semibold">Linked Skill</div>
                 <div className="text-sm font-medium text-[#FAF8FF] mt-0.5">React Component Architecture (72%)</div>
               </div>
               <div className="rounded-[10px] bg-white/5 border border-white/10 px-3.5 py-2.5">
-                <div className="text-[11px] text-[#C98AFF] uppercase tracking-wider font-semibold">Expected Result</div>
-                <div className="text-sm font-medium text-[#FAF8FF] mt-0.5">Complete Phase 02 Learning Task</div>
+                <div className="text-[11px] text-[#C98AFF] uppercase tracking-wider font-semibold">Milestone Gate</div>
+                <div className="text-sm font-medium text-[#FAF8FF] mt-0.5">Phase 02 Evidence Unlock</div>
               </div>
             </div>
           </div>
@@ -448,12 +787,12 @@ export const OverviewScreen: React.FC = () => {
           </div>
         </Card>
 
-        {/* Current Growth Goal + Live Interactive Quick Checklist */}
+        {/* Milestone Compliance Checklist */}
         <Card padding="lg" className="lg:col-span-5 flex flex-col justify-between">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="type-label text-[var(--text-muted)] flex items-center gap-1.5">
-                <Target className="w-3.5 h-3.5 text-[#8B2CF5]" /> Current Growth Goal
+                <Target className="w-3.5 h-3.5 text-[#8B2CF5]" /> Milestone Compliance
               </span>
               <span className="type-data text-xs text-[var(--text-muted)]">{profile.targetDate}</span>
             </div>
@@ -467,7 +806,7 @@ export const OverviewScreen: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-semibold text-[#5B19C9] dark:text-[#C98AFF] uppercase tracking-wider">
-                    {currentMilestone.phase} · Active Milestone
+                    {currentMilestone.phase} · Active Gate
                   </div>
                   <div className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">
                     {currentMilestone.title}
@@ -479,7 +818,6 @@ export const OverviewScreen: React.FC = () => {
               </div>
               <ProgressBar value={roadmapProgress} tone="violet" />
 
-              {/* Interactive Checklist right inside Overview */}
               <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
                 {currentMilestone.tasks.map((task) => (
                   <div key={task.id} className="flex items-center justify-between gap-2">
@@ -488,13 +826,14 @@ export const OverviewScreen: React.FC = () => {
                       onChange={() => {
                         toggleRoadmapTask(currentMilestone.id, task.id);
                         showToast(
-                          task.done
-                            ? `Unchecked "${task.title}"`
-                            : `Completed "${task.title}"!`
+                          task.done ? `Unchecked "${task.title}"` : `Completed "${task.title}"!`
                         );
                       }}
                       label={task.title}
                     />
+                    <span className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                      {task.kind}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -507,7 +846,7 @@ export const OverviewScreen: React.FC = () => {
               onClick={() => navigateTo('career')}
               className="text-xs font-medium text-[var(--text-muted)] hover:text-[#8B2CF5] transition-colors"
             >
-              Compare Roles
+              Compare Benchmarks
             </button>
             <Button
               variant="secondary"
@@ -521,168 +860,54 @@ export const OverviewScreen: React.FC = () => {
         </Card>
       </div>
 
-      {/* 4. Middle Composition: Interactive Growth Graph Preview + Interactive Skill Development */}
+      {/* 5. Bottom Operational Trio: Growth Topology + Audit Feed + AI Mentor Copilot */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Growth Graph Preview */}
-        <Card className="lg:col-span-5 flex flex-col justify-between">
+        <Card className="lg:col-span-4 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div>
               <h3 className="type-card-title text-[var(--text-primary)] flex items-center gap-2">
-                <Network className="w-4 h-4 text-[#8B2CF5]" /> Growth Graph Preview
+                <Network className="w-4 h-4 text-[#8B2CF5]" /> Graph Topology
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Tap any node below to inspect or jump directly
+                Inspect node dependencies
               </p>
             </div>
             <Badge tone="violet">Interactive</Badge>
           </div>
 
-          <div className="rounded-[12px] bg-[#090511] p-4 border border-[#8B2CF5]/25 my-1">
+          <div className="rounded-[12px] bg-[#090511] p-3.5 border border-[#8B2CF5]/25">
             <svg viewBox="0 0 340 165" className="w-full h-auto select-none" aria-label="Interactive growth graph preview">
-              <line
-                x1="170"
-                y1="82"
-                x2="72"
-                y2="42"
-                stroke="#8B2CF5"
-                strokeWidth={activeGraphNode === 'skills' ? 2.6 : 1.5}
-                strokeOpacity={activeGraphNode === 'skills' ? 1 : 0.5}
-              />
-              <line
-                x1="170"
-                y1="82"
-                x2="65"
-                y2="125"
-                stroke="#D7FF00"
-                strokeDasharray="4 3"
-                strokeWidth={activeGraphNode === 'gap' ? 2.4 : 1.4}
-                strokeOpacity={activeGraphNode === 'gap' ? 1 : 0.6}
-              />
-              <line
-                x1="170"
-                y1="82"
-                x2="270"
-                y2="42"
-                stroke="#8B2CF5"
-                strokeWidth={activeGraphNode === 'career' ? 2.6 : 1.5}
-                strokeOpacity={activeGraphNode === 'career' ? 1 : 0.5}
-              />
-              <line
-                x1="170"
-                y1="82"
-                x2="270"
-                y2="125"
-                stroke="#C98AFF"
-                strokeWidth={activeGraphNode === 'evidence' ? 2.6 : 1.5}
-                strokeOpacity={activeGraphNode === 'evidence' ? 1 : 0.5}
-              />
+              <line x1="170" y1="82" x2="72" y2="42" stroke="#8B2CF5" strokeWidth={activeGraphNode === 'skills' ? 2.6 : 1.5} strokeOpacity={activeGraphNode === 'skills' ? 1 : 0.5} />
+              <line x1="170" y1="82" x2="65" y2="125" stroke="#D7FF00" strokeDasharray="4 3" strokeWidth={activeGraphNode === 'gap' ? 2.4 : 1.4} strokeOpacity={activeGraphNode === 'gap' ? 1 : 0.6} />
+              <line x1="170" y1="82" x2="270" y2="42" stroke="#8B2CF5" strokeWidth={activeGraphNode === 'career' ? 2.6 : 1.5} strokeOpacity={activeGraphNode === 'career' ? 1 : 0.5} />
+              <line x1="170" y1="82" x2="270" y2="125" stroke="#C98AFF" strokeWidth={activeGraphNode === 'evidence' ? 2.6 : 1.5} strokeOpacity={activeGraphNode === 'evidence' ? 1 : 0.5} />
 
-              {/* Center Node */}
-              <g
-                className="cursor-pointer"
-                onMouseEnter={() => setActiveGraphNode('center')}
-                onClick={() => setActiveGraphNode('center')}
-              >
-                <circle
-                  cx="170"
-                  cy="82"
-                  r="23"
-                  fill="#5B19C9"
-                  stroke={activeGraphNode === 'center' ? '#D7FF00' : '#C98AFF'}
-                  strokeWidth="2"
-                />
+              <g className="cursor-pointer" onMouseEnter={() => setActiveGraphNode('center')} onClick={() => setActiveGraphNode('center')}>
+                <circle cx="170" cy="82" r="23" fill="#5B19C9" stroke={activeGraphNode === 'center' ? '#D7FF00' : '#C98AFF'} strokeWidth="2" />
                 <text x="170" y="86" textAnchor="middle" fill="#FAF8FF" fontSize="9" fontWeight="700">
                   {firstName.toUpperCase().slice(0, 7)}
                 </text>
               </g>
-
-              {/* Skills Node */}
-              <g
-                className="cursor-pointer"
-                onMouseEnter={() => setActiveGraphNode('skills')}
-                onClick={() => setActiveGraphNode('skills')}
-              >
-                <rect
-                  x="24"
-                  y="25"
-                  width="88"
-                  height="30"
-                  rx="8"
-                  fill="#140D20"
-                  stroke={activeGraphNode === 'skills' ? '#D7FF00' : '#8B2CF5'}
-                  strokeWidth={activeGraphNode === 'skills' ? 2 : 1.5}
-                />
-                <text x="68" y="44" textAnchor="middle" fill="#FAF8FF" fontSize="9.5" fontWeight="600">
-                  Skills ({skills.length})
-                </text>
+              <g className="cursor-pointer" onMouseEnter={() => setActiveGraphNode('skills')} onClick={() => setActiveGraphNode('skills')}>
+                <rect x="24" y="25" width="88" height="30" rx="8" fill="#140D20" stroke={activeGraphNode === 'skills' ? '#D7FF00' : '#8B2CF5'} strokeWidth={activeGraphNode === 'skills' ? 2 : 1.5} />
+                <text x="68" y="44" textAnchor="middle" fill="#FAF8FF" fontSize="9.5" fontWeight="600">Skills ({skills.length})</text>
               </g>
-
-              {/* Gap Node */}
-              <g
-                className="cursor-pointer"
-                onMouseEnter={() => setActiveGraphNode('gap')}
-                onClick={() => setActiveGraphNode('gap')}
-              >
-                <rect
-                  x="20"
-                  y="110"
-                  width="92"
-                  height="30"
-                  rx="8"
-                  fill="#140D20"
-                  stroke="#D7FF00"
-                  strokeWidth={activeGraphNode === 'gap' ? 2.2 : 1.4}
-                />
-                <text x="66" y="129" textAnchor="middle" fill="#D7FF00" fontSize="9.5" fontWeight="600">
-                  Perf Gap
-                </text>
+              <g className="cursor-pointer" onMouseEnter={() => setActiveGraphNode('gap')} onClick={() => setActiveGraphNode('gap')}>
+                <rect x="20" y="110" width="92" height="30" rx="8" fill="#140D20" stroke="#D7FF00" strokeWidth={activeGraphNode === 'gap' ? 2.2 : 1.4} />
+                <text x="66" y="129" textAnchor="middle" fill="#D7FF00" fontSize="9.5" fontWeight="600">SLA Gap</text>
               </g>
-
-              {/* Target Role Node */}
-              <g
-                className="cursor-pointer"
-                onMouseEnter={() => setActiveGraphNode('career')}
-                onClick={() => setActiveGraphNode('career')}
-              >
-                <rect
-                  x="224"
-                  y="25"
-                  width="92"
-                  height="30"
-                  rx="8"
-                  fill="#140D20"
-                  stroke={activeGraphNode === 'career' ? '#D7FF00' : '#8B2CF5'}
-                  strokeWidth={activeGraphNode === 'career' ? 2 : 1.5}
-                />
-                <text x="270" y="44" textAnchor="middle" fill="#FAF8FF" fontSize="9.5" fontWeight="600">
-                  Target Role
-                </text>
+              <g className="cursor-pointer" onMouseEnter={() => setActiveGraphNode('career')} onClick={() => setActiveGraphNode('career')}>
+                <rect x="224" y="25" width="92" height="30" rx="8" fill="#140D20" stroke={activeGraphNode === 'career' ? '#D7FF00' : '#8B2CF5'} strokeWidth={activeGraphNode === 'career' ? 2 : 1.5} />
+                <text x="270" y="44" textAnchor="middle" fill="#FAF8FF" fontSize="9.5" fontWeight="600">Target Role</text>
               </g>
-
-              {/* Evidence Node */}
-              <g
-                className="cursor-pointer"
-                onMouseEnter={() => setActiveGraphNode('evidence')}
-                onClick={() => setActiveGraphNode('evidence')}
-              >
-                <rect
-                  x="224"
-                  y="110"
-                  width="92"
-                  height="30"
-                  rx="8"
-                  fill="#140D20"
-                  stroke={activeGraphNode === 'evidence' ? '#D7FF00' : '#C98AFF'}
-                  strokeWidth={activeGraphNode === 'evidence' ? 2 : 1.5}
-                />
-                <text x="270" y="129" textAnchor="middle" fill="#E8D5FF" fontSize="9.5" fontWeight="600">
-                  Evidence ({evidence.length})
-                </text>
+              <g className="cursor-pointer" onMouseEnter={() => setActiveGraphNode('evidence')} onClick={() => setActiveGraphNode('evidence')}>
+                <rect x="224" y="110" width="92" height="30" rx="8" fill="#140D20" stroke={activeGraphNode === 'evidence' ? '#D7FF00' : '#C98AFF'} strokeWidth={activeGraphNode === 'evidence' ? 2 : 1.5} />
+                <text x="270" y="129" textAnchor="middle" fill="#E8D5FF" fontSize="9.5" fontWeight="600">Evidence ({evidence.length})</text>
               </g>
             </svg>
           </div>
 
-          {/* Selected Node Detail Bar */}
           <div className="mt-3 p-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[var(--text-primary)]">
@@ -702,150 +927,11 @@ export const OverviewScreen: React.FC = () => {
           </div>
         </Card>
 
-        {/* Skill Development */}
-        <Card className="lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h3 className="type-card-title text-[var(--text-primary)]">Skill Development</h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Filter capabilities or log quick practice progress
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'gaps', label: 'Top Gaps' },
-                  { id: 'verified', label: 'Verified' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSkillFilter(tab.id)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
-                    skillFilter === tab.id
-                      ? 'bg-[#8B2CF5] text-white'
-                      : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-              <Button variant="ghost" size="sm" onClick={() => navigateTo('skills')}>
-                View All
-              </Button>
-            </div>
-          </div>
-
-          <div className="divide-y divide-[var(--border-subtle)]">
-            {displayedSkills.map((skill) => {
-              const gap = Math.max(0, skill.targetLevel - skill.currentLevel);
-              return (
-                <div
-                  key={skill.id}
-                  className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('skills', skill.id)}
-                    className="min-w-0 flex-1 text-left group"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[#8B2CF5] transition-colors">
-                        {skill.name}
-                      </span>
-                      <Badge
-                        tone={
-                          skill.state === 'Independently verified' || skill.state === 'Evidence supported'
-                            ? 'success'
-                            : skill.state === 'Assessment supported'
-                            ? 'violet'
-                            : 'warning'
-                        }
-                      >
-                        {skill.state}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-[var(--text-muted)]">
-                      <span className="flex items-center gap-1 text-[var(--status-success)]">
-                        <TrendingUp className="w-3 h-3" /> {skill.trend}
-                      </span>
-                      <span>Target: {skill.targetLevel}%</span>
-                      {gap > 0 && <span className="text-[#8B2CF5]">Gap: {gap}%</span>}
-                    </div>
-                  </button>
-
-                  <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                    <div className="flex-1 sm:w-36">
-                      <ProgressBar value={skill.currentLevel} showLabel size="sm" />
-                    </div>
-                    <button
-                      type="button"
-                      title="Log quick +2% practice boost"
-                      onClick={() => {
-                        updateSkillLevel(skill.id, skill.currentLevel + 2);
-                        showToast(`${skill.name} practiced (+2%).`);
-                      }}
-                      className="shrink-0 h-7 px-2 rounded-full bg-[var(--bg-subtle)] hover:bg-[#8B2CF5] hover:text-white text-[11px] font-semibold text-[var(--text-secondary)] transition-colors"
-                    >
-                      +2%
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      </div>
-
-      {/* 5. Bottom Composition: Roadmap Sequence + Recent Activity + Interactive AI Mentor Quick-Ask */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Roadmap Sequence */}
-        <Card className="lg:col-span-4">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="type-card-title text-[var(--text-primary)]">Roadmap Sequence</h3>
-            <button
-              type="button"
-              onClick={() => navigateTo('roadmap')}
-              className="text-xs font-medium text-[#8B2CF5] hover:underline"
-            >
-              Details
-            </button>
-          </div>
-          <div className="space-y-3">
-            {roadmap.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => navigateTo('roadmap')}
-                className={`w-full text-left p-3 rounded-[10px] border transition-colors hover:border-[#8B2CF5]/60 ${
-                  m.status === 'current'
-                    ? 'border-[#8B2CF5]/40 bg-[#E8D5FF]/25 dark:bg-[#8B2CF5]/10'
-                    : 'border-[var(--border-subtle)]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="type-data text-[10px] font-semibold text-[var(--text-muted)]">{m.phase}</span>
-                  <Badge tone={m.status === 'completed' ? 'success' : m.status === 'current' ? 'violet' : 'neutral'}>
-                    {m.status}
-                  </Badge>
-                </div>
-                <div className="text-sm font-semibold text-[var(--text-primary)] mt-1">{m.title}</div>
-                <div className="text-xs text-[var(--text-muted)] mt-1 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#8B2CF5]" />
-                  {m.tasks.filter((t) => t.done).length} of {m.tasks.length} tasks done
-                </div>
-              </button>
-            ))}
-          </div>
-        </Card>
-
-        {/* Recent Activity */}
+        {/* Structured Audit & Activity Feed */}
         <Card className="lg:col-span-4">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="type-card-title text-[var(--text-primary)]">Recent Activity</h3>
-            <span className="text-xs text-[var(--text-muted)]">Last 7 days</span>
+            <h3 className="type-card-title text-[var(--text-primary)]">Audit & Activity Log</h3>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Last 7d</span>
           </div>
           <div>
             {ACTIVITY_FEED.map((act, idx) => (
@@ -861,24 +947,23 @@ export const OverviewScreen: React.FC = () => {
           </div>
         </Card>
 
-        {/* Interactive Mentor Quick-Ask */}
+        {/* AI Mentor Executive Copilot */}
         <Card variant="subtle" className="lg:col-span-4 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[#8B2CF5]">
                 <Sparkles className="w-4 h-4" />
-                <span className="type-label">Mentor Insight</span>
+                <span className="type-label">AI Mentor Copilot</span>
               </div>
-              <Badge tone="violet">Live Thread</Badge>
+              <Badge tone="violet">Graph-Grounded</Badge>
             </div>
-            <h3 className="type-card-title text-[var(--text-primary)]">Turn AI-inferred gaps into measured proof</h3>
+            <h3 className="type-card-title text-[var(--text-primary)]">Convert inferred gaps into verified proof</h3>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Your Web Performance score (54%) is inferred rather than tested. Ask your AI Mentor below or run the 6-minute baseline diagnostic.
+              Web Performance (54%) is currently AI-inferred. Run the 6-minute diagnostic or ask the copilot to sequence your sprint.
             </p>
 
-            {/* Quick Prompt Chips */}
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {['Prioritize my week', 'Close Web Perf gap'].map((chip) => (
+              {['Prioritize Q4 gaps', 'Close Web Perf gap'].map((chip) => (
                 <button
                   key={chip}
                   type="button"
@@ -903,7 +988,7 @@ export const OverviewScreen: React.FC = () => {
                 type="text"
                 value={mentorPrompt}
                 onChange={(e) => setMentorPrompt(e.target.value)}
-                placeholder="Ask AI Mentor anything..."
+                placeholder="Ask copilot about readiness..."
                 className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
               />
               <button
@@ -920,7 +1005,7 @@ export const OverviewScreen: React.FC = () => {
               className="w-full"
               onClick={() => navigateTo('assessment')}
             >
-              Open 6-Min Baseline Diagnostic
+              Launch 6-Min Baseline Diagnostic
             </Button>
           </form>
         </Card>
