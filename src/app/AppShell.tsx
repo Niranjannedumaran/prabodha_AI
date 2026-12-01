@@ -562,12 +562,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               })}
             </div>
 
-            {subscription && isPro && (
-              <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#10B981]/10 border border-[#10B981]/25 text-[11px] font-mono text-[#10B981]">
-                {subscription.detail}
-              </span>
-            )}
-
             {!isPro && (
               <Button
                 size="sm"
