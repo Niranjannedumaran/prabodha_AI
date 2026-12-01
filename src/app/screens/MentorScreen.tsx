@@ -18,6 +18,7 @@ import {
   Target,
   ThumbsUp,
   X,
+  Crown,
 } from 'lucide-react';
 import { MentorMode, CAREER_ROLES } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -105,7 +106,11 @@ export const MentorScreen: React.FC = () => {
     roadmap,
     navigateTo,
     showToast,
+    planTier,
+    setPlanTier,
+    freePromptsRemaining,
   } = useWorkspace();
+  const isPro = planTier === 'pro';
   const { reducedMotion: themeReduced } = useTheme();
   const shouldReduce = themeReduced || Boolean(useReducedMotion());
 
@@ -165,6 +170,10 @@ export const MentorScreen: React.FC = () => {
   const submitPrompt = (text: string, chosenMode: MentorMode = mode) => {
     const trimmed = text.trim();
     if (!trimmed) return;
+    if (!isPro && freePromptsRemaining <= 0) {
+      showToast('Free daily limit reached. Switch to Student / Pro for unlimited Copilot.');
+      return;
+    }
     const prevLastId = activeConv.messages[activeConv.messages.length - 1]?.id;
     sendMentorMessage(activeConv.id, trimmed, chosenMode);
     setDraft('');
@@ -214,7 +223,7 @@ export const MentorScreen: React.FC = () => {
   const isFreshThread = activeConv.messages.length <= 1;
 
   return (
-    <div className="relative flex flex-1 h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] min-h-[540px] bg-[var(--bg-base)] overflow-hidden">
+    <div className="relative flex flex-1 h-full min-h-0 bg-[var(--bg-base)] overflow-hidden">
       {/* Collapsible Threads Rail */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
@@ -317,6 +326,11 @@ export const MentorScreen: React.FC = () => {
               >
                 <span>Prabodha</span>
                 <span className="text-[#8B2CF5] font-medium">{mode}</span>
+                {!isPro && (
+                  <span className="ml-1 px-1.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[10px] font-mono text-[var(--text-muted)]">
+                    Free · {freePromptsRemaining} left
+                  </span>
+                )}
                 <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
               </button>
 
@@ -329,27 +343,40 @@ export const MentorScreen: React.FC = () => {
                     transition={{ duration: 0.14 }}
                     className="absolute left-0 mt-1.5 w-64 rounded-[14px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-1.5 z-40"
                   >
-                    {MODES.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => {
-                          setMode(m.id);
-                          setModeMenuOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-[10px] transition-colors flex items-start justify-between gap-2 ${
-                          mode === m.id
-                            ? 'bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/20 text-[var(--text-primary)]'
-                            : 'hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        <div>
-                          <div className="text-xs font-semibold">{m.id}</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">{m.desc}</div>
-                        </div>
-                        {mode === m.id && <Check className="w-3.5 h-3.5 text-[#8B2CF5] mt-0.5 shrink-0" />}
-                      </button>
-                    ))}
+                    {MODES.map((m) => {
+                      const lockedInFree = !isPro && (m.id === 'Evaluate' || m.id === 'Reflect');
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            if (lockedInFree) {
+                              setPlanTier('pro');
+                            }
+                            setMode(m.id);
+                            setModeMenuOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-[10px] transition-colors flex items-start justify-between gap-2 ${
+                            mode === m.id
+                              ? 'bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/20 text-[var(--text-primary)]'
+                              : 'hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          <div>
+                            <div className="text-xs font-semibold flex items-center gap-1.5">
+                              <span>{m.id}</span>
+                              {lockedInFree && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#8B2CF5]/15 text-[#8B2CF5] font-mono text-[9px]">
+                                  PRO
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-[var(--text-muted)]">{m.desc}</div>
+                          </div>
+                          {mode === m.id && <Check className="w-3.5 h-3.5 text-[#8B2CF5] mt-0.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -642,19 +669,31 @@ export const MentorScreen: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={toggleVoiceInput}
-                  aria-label="Voice prompt"
-                  className={`h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-all ${
-                    listening
-                      ? 'bg-gradient-to-r from-[#8B2CF5] to-[#00CCFF] text-white animate-pulse'
-                      : 'hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <Mic className="w-4 h-4" />
-                  {listening && <span>Listening</span>}
-                </button>
+                {isPro ? (
+                  <button
+                    type="button"
+                    onClick={toggleVoiceInput}
+                    aria-label="Voice prompt"
+                    className={`h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-all ${
+                      listening
+                        ? 'bg-gradient-to-r from-[#8B2CF5] to-[#00CCFF] text-white animate-pulse'
+                        : 'hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Mic className="w-4 h-4" />
+                    {listening && <span>Listening</span>}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPlanTier('pro')}
+                    title="Voice input & unlimited prompts require Student / Pro"
+                    className="h-7 px-2.5 rounded-full bg-[#8B2CF5]/15 hover:bg-[#8B2CF5] text-[#8B2CF5] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                  >
+                    <Crown className="w-3 h-3" />
+                    <span>Pro Voice</span>
+                  </button>
+                )}
 
                 <button
                   type="submit"

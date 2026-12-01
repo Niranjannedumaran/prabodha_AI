@@ -34,6 +34,7 @@ export type AppScreen =
   | 'settings';
 
 export type AppMode = 'marketing' | 'app';
+export type PlanTier = 'free' | 'pro';
 
 interface NotificationItem {
   id: string;
@@ -94,6 +95,10 @@ interface WorkspaceContextValue {
   streakDays: number;
   logFocusMinutes: (minutes: number) => void;
   resetDemoState: () => void;
+
+  planTier: PlanTier;
+  setPlanTier: (tier: PlanTier) => void;
+  freePromptsRemaining: number;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(undefined);
@@ -114,6 +119,7 @@ function loadSavedState(): {
   skills?: SkillItem[];
   roadmap?: RoadmapMilestone[];
   weeklyFocus?: DailyFocusEntry[];
+  planTier?: PlanTier;
 } | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -171,6 +177,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [weeklyFocus, setWeeklyFocus] = useState<DailyFocusEntry[]>(
     saved?.weeklyFocus ?? DEFAULT_WEEKLY_FOCUS
   );
+  const [planTier, setPlanTierState] = useState<PlanTier>(saved?.planTier ?? 'pro');
+  const [freePromptsRemaining, setFreePromptsRemaining] = useState<number>(3);
   const [conversations, setConversations] = useState<MentorConversation[]>(INITIAL_CONVERSATIONS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -197,16 +205,28 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     try {
       window.localStorage.setItem(
         STATE_STORAGE_KEY,
-        JSON.stringify({ skills, roadmap, weeklyFocus })
+        JSON.stringify({ skills, roadmap, weeklyFocus, planTier })
       );
     } catch {
       // Ignore quota/storage errors
     }
-  }, [skills, roadmap, weeklyFocus]);
+  }, [skills, roadmap, weeklyFocus, planTier]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
   }, []);
+
+  const setPlanTier = useCallback(
+    (tier: PlanTier) => {
+      setPlanTierState(tier);
+      showToast(
+        tier === 'pro'
+          ? 'Switched to Student / Pro UI — all intelligence & analytics unlocked.'
+          : 'Switched to Free Tier UI — core starter workspace active.'
+      );
+    },
+    [showToast]
+  );
 
   const focusMinutesToday = weeklyFocus[weeklyFocus.length - 1]?.minutes ?? 0;
   const streakDays = weeklyFocus.filter((d) => d.minutes >= 15).length;
@@ -447,8 +467,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             : c
         )
       );
+      if (planTier === 'free') {
+        setFreePromptsRemaining((r) => Math.max(0, r - 1));
+      }
     },
-    [profile.targetCareerId, skills, roadmap, focusMinutesToday, streakDays]
+    [profile.targetCareerId, skills, roadmap, focusMinutesToday, streakDays, planTier]
   );
 
   const createConversation = useCallback((title = 'New Growth Thread', relatedSkill = 'React Component Architecture') => {
@@ -513,6 +536,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         streakDays,
         logFocusMinutes,
         resetDemoState,
+        planTier,
+        setPlanTier,
+        freePromptsRemaining,
       }}
     >
       {children}

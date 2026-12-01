@@ -48,13 +48,13 @@ export const MarketingNav: React.FC<{
 
   return (
     <motion.header
-      initial={shouldReduce ? false : { y: -12, opacity: 0 }}
+      initial={shouldReduce ? false : { y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ type: 'spring', damping: 28, stiffness: 220, delay: shouldReduce ? 0 : 0.12 }}
-      className={`sticky top-0 inset-x-0 z-40 transition-colors duration-300 backdrop-blur-xl ${
+      transition={{ type: 'spring', damping: 28, stiffness: 220, delay: shouldReduce ? 0 : 0.18 }}
+      className={`fixed top-0 inset-x-0 z-40 transition-colors duration-300 ${
         scrolled
-          ? 'bg-white/95 dark:bg-[#090511]/95 border-b border-[rgba(91,25,201,0.14)] dark:border-white/10 shadow-sm text-[#090511] dark:text-[#FAF8FF]'
-          : 'bg-[#1A0742]/95 dark:bg-[#090511]/95 border-b border-white/10 text-white'
+          ? 'bg-white/92 dark:bg-[#090511]/92 backdrop-blur-xl border-b border-[rgba(91,25,201,0.14)] dark:border-white/10 shadow-sm text-[#090511] dark:text-[#FAF8FF]'
+          : 'bg-transparent border-b border-transparent text-white'
       }`}
     >
       <div className="max-w-[1340px] mx-auto px-5 sm:px-8 h-16 sm:h-[76px] flex items-center justify-between gap-4">

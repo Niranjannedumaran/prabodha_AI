@@ -32,6 +32,7 @@ import {
   Download,
   Building2,
   ShieldCheck,
+  Crown,
 } from 'lucide-react';
 import { AppScreen, useWorkspace } from '../context/WorkspaceContext';
 import { useTheme } from '../context/ThemeContext';
@@ -48,6 +49,7 @@ interface NavItem {
   icon: React.ReactNode;
   group: 'core' | 'build' | 'track';
   shortcut?: string;
+  proFeature?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -57,12 +59,12 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'skills', label: 'Skills', icon: <Layers className="w-4 h-4" />, group: 'core' },
   { id: 'learn', label: 'Learn', icon: <BookOpen className="w-4 h-4" />, group: 'build' },
   { id: 'practice', label: 'Practice', icon: <Dumbbell className="w-4 h-4" />, group: 'build' },
-  { id: 'assessment', label: 'Assessment', icon: <ClipboardCheck className="w-4 h-4" />, group: 'build' },
+  { id: 'assessment', label: 'Assessment', icon: <ClipboardCheck className="w-4 h-4" />, group: 'build', proFeature: true },
   { id: 'mentor', label: 'AI Mentor', icon: <Sparkles className="w-4 h-4" />, group: 'build' },
-  { id: 'projects', label: 'Projects', icon: <FolderKanban className="w-4 h-4" />, group: 'track' },
-  { id: 'portfolio', label: 'Portfolio', icon: <Award className="w-4 h-4" />, group: 'track' },
+  { id: 'projects', label: 'Projects', icon: <FolderKanban className="w-4 h-4" />, group: 'track', proFeature: true },
+  { id: 'portfolio', label: 'Portfolio', icon: <Award className="w-4 h-4" />, group: 'track', proFeature: true },
   { id: 'roadmap', label: 'Roadmap', icon: <Map className="w-4 h-4" />, group: 'track' },
-  { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" />, group: 'track' },
+  { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" />, group: 'track', proFeature: true },
 ];
 
 const NAV_GROUPS: { id: NavItem['group']; label: string }[] = [
@@ -107,7 +109,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     streakDays,
     focusMinutesToday,
     resetDemoState,
+    planTier,
+    setPlanTier,
+    freePromptsRemaining,
   } = useWorkspace();
+  const isPro = planTier === 'pro';
   const { isDark, toggleTheme, reducedMotion: themeReducedMotion } = useTheme();
   const framerReduced = useReducedMotion();
   const shouldReduce = themeReducedMotion || Boolean(framerReduced);
@@ -202,11 +208,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const meta = SCREEN_TITLES[screen];
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg-base)] text-[var(--text-primary)]">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-[var(--bg-base)] text-[var(--text-primary)]">
       {/* Desktop Left Sidebar */}
       <aside
         aria-label="Workspace navigation"
-        className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-elevated)] transition-all duration-200 sticky top-0 h-screen ${
+        className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-elevated)] transition-all duration-200 h-screen ${
           collapsed ? 'w-[76px]' : 'w-[264px]'
         }`}
       >
@@ -214,7 +220,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <div className="h-16 px-3.5 flex items-center justify-between border-b border-[var(--border-subtle)] relative" ref={orgRef}>
           <button
             type="button"
-            onClick={() => (collapsed ? navigateTo('overview') : setOrgMenuOpen((o) => !o))}
+            onClick={() =>
+              collapsed || !isPro ? navigateTo('overview') : setOrgMenuOpen((o) => !o)
+            }
             className="flex items-center gap-2.5 text-left min-w-0 flex-1 rounded-[10px] p-1 hover:bg-[var(--bg-subtle)] transition-colors"
           >
             <AnimatedPrabodhaEmblem size={30} className="shrink-0" />
@@ -224,10 +232,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <span className="font-display font-bold text-[13px] tracking-tight text-[var(--text-primary)] truncate">
                     Prabodha AI
                   </span>
-                  <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
+                  {isPro && <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" />}
                 </div>
                 <div className="text-[10px] font-medium text-[var(--text-muted)] truncate">
-                  {activeTrack.name}
+                  {isPro ? activeTrack.name : 'Starter · Free Tier'}
                 </div>
               </div>
             )}
@@ -280,13 +288,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </div>
 
         {/* Grouped Navigation Links */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+        <nav className="flex-1 overflow-y-auto px-3 py-2.5 space-y-2.5">
           {NAV_GROUPS.map((group) => {
             const items = NAV_ITEMS.filter((i) => i.group === group.id);
             return (
               <div key={group.id} className="space-y-0.5">
                 {!collapsed && (
-                  <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-[var(--text-muted)]">
+                  <div className="px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.13em] text-[var(--text-muted)]">
                     {group.label}
                   </div>
                 )}
@@ -298,7 +306,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       type="button"
                       title={collapsed ? item.label : undefined}
                       onClick={() => navigateTo(item.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-[9px] text-[13px] font-medium transition-colors relative ${
+                      className={`w-full flex items-center gap-3 px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition-colors relative ${
                         active
                           ? 'text-[#5B19C9] dark:text-[#FAF8FF]'
                           : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
@@ -327,7 +335,16 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       >
                         {item.icon}
                       </span>
-                      {!collapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
+                      {!collapsed && (
+                        <>
+                          <span className="truncate flex-1 text-left">{item.label}</span>
+                          {!isPro && item.proFeature && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#8B2CF5]/15 text-[#8B2CF5] dark:text-[#C98AFF] font-mono text-[9px] font-bold">
+                              PRO
+                            </span>
+                          )}
+                        </>
+                      )}
                     </button>
                   );
                 })}
@@ -336,35 +353,53 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           })}
         </nav>
 
-        {/* Live Telemetry & Governance Footer */}
+        {/* Live Telemetry & Tier Footer */}
         <div className="p-3 border-t border-[var(--border-subtle)] space-y-2">
-          {!collapsed && (
-            <button
-              type="button"
-              onClick={() => navigateTo('analytics')}
-              className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] hover:bg-[#E8D5FF]/40 dark:hover:bg-[#8B2CF5]/15 border border-[var(--border-subtle)] text-left transition-colors"
-            >
-              <div className="flex items-center justify-between text-[11px] tabular-nums">
-                <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                  <Flame className="w-3.5 h-3.5 text-[#8B2CF5] dark:text-[#D7FF00]" />
-                  {streakDays}d Cadence
-                </span>
-                <span className="type-data text-[#8B2CF5] dark:text-[#C98AFF] font-semibold">
-                  {avgReadiness}% ready
-                </span>
+          {!collapsed &&
+            (isPro ? (
+              <button
+                type="button"
+                onClick={() => navigateTo('analytics')}
+                className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] hover:bg-[#E8D5FF]/40 dark:hover:bg-[#8B2CF5]/15 border border-[var(--border-subtle)] text-left transition-colors"
+              >
+                <div className="flex items-center justify-between text-[11px] tabular-nums">
+                  <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                    <Flame className="w-3.5 h-3.5 text-[#8B2CF5] dark:text-[#D7FF00]" />
+                    {streakDays}d Cadence
+                  </span>
+                  <span className="type-data text-[#8B2CF5] dark:text-[#C98AFF] font-semibold">
+                    {avgReadiness}% ready
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#8B2CF5] to-[#D7FF00] transition-all duration-500"
+                    style={{ width: `${Math.min(100, Math.round((focusMinutesToday / 15) * 100))}%` }}
+                  />
+                </div>
+                <div className="mt-1 flex items-center justify-between text-[10px] text-[var(--text-muted)] tabular-nums">
+                  <span>Student / Pro · Unlimited</span>
+                  <span>{focusMinutesToday}/15m</span>
+                </div>
+              </button>
+            ) : (
+              <div className="w-full p-2.5 rounded-[12px] bg-gradient-to-br from-[#8B2CF5]/10 to-[#5B19C9]/5 border border-[#8B2CF5]/25 space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-[var(--text-primary)]">Free Tier</span>
+                  <span className="font-mono text-[10px] text-[#8B2CF5] font-semibold">
+                    {freePromptsRemaining}/5 AI prompts
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPlanTier('pro')}
+                  className="w-full h-7 rounded-[8px] bg-[#8B2CF5] hover:bg-[#9D4BFF] text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Crown className="w-3 h-3 text-[#D7FF00]" />
+                  <span>Try Student / Pro UI</span>
+                </button>
               </div>
-              <div className="mt-1.5 h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#8B2CF5] to-[#D7FF00] transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((focusMinutesToday / 15) * 100))}%` }}
-                />
-              </div>
-              <div className="mt-1 flex items-center justify-between text-[10px] text-[var(--text-muted)] tabular-nums">
-                <span>Daily sprint</span>
-                <span>{focusMinutesToday}/15 min</span>
-              </div>
-            </button>
-          )}
+            ))}
 
           <button
             type="button"
@@ -403,9 +438,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
+      <div className="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden overflow-x-clip">
         {/* Enterprise Topbar */}
-        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl flex items-center justify-between gap-3">
+        <header className="sticky top-0 lg:static shrink-0 z-30 h-16 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <IconButton
               label="Open navigation menu"
@@ -445,16 +480,59 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <Search className="w-4 h-4" />
             </IconButton>
 
-            {/* Quick CSV Report Export */}
-            <Button
-              size="sm"
-              variant="secondary"
-              className="hidden sm:inline-flex"
-              leftIcon={<Download className="w-3.5 h-3.5" />}
-              onClick={handleExportReport}
+            {/* Live Tier UI Switcher: Free vs Student/Pro */}
+            <div
+              role="group"
+              aria-label="Switch App UI Version"
+              className="inline-flex items-center rounded-full bg-[var(--bg-subtle)] p-0.5 border border-[var(--border-subtle)]"
             >
-              Export CSV
-            </Button>
+              <button
+                type="button"
+                onClick={() => setPlanTier('free')}
+                className={`relative px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                  !isPro ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {!isPro && (
+                  <motion.span
+                    layoutId="plan-tier-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                    className="absolute inset-0 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-subtle -z-10"
+                  />
+                )}
+                <span>Free</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlanTier('pro')}
+                className={`relative px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                  isPro ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {isPro && (
+                  <motion.span
+                    layoutId="plan-tier-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                    className="absolute inset-0 rounded-full bg-[#8B2CF5] shadow-sm -z-10"
+                  />
+                )}
+                <Crown className={`w-3 h-3 ${isPro ? 'text-[#D7FF00]' : ''}`} />
+                <span>Student / Pro</span>
+              </button>
+            </div>
+
+            {/* Quick CSV Report Export (Pro) */}
+            {isPro && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="hidden sm:inline-flex"
+                leftIcon={<Download className="w-3.5 h-3.5" />}
+                onClick={handleExportReport}
+              >
+                Export CSV
+              </Button>
+            )}
 
             {/* Notifications */}
             <div className="relative" ref={notifRef}>
@@ -615,8 +693,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <main
           className={
             screen === 'mentor'
-              ? 'flex-1 flex flex-col min-h-0 w-full pb-16 lg:pb-0'
-              : 'flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto pb-24 lg:pb-10'
+              ? 'flex-1 flex flex-col min-h-0 w-full pb-16 lg:pb-0 overflow-hidden'
+              : 'flex-1 lg:overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto pb-24 lg:pb-10'
           }
         >
           {screen !== 'mentor' && (
@@ -637,13 +715,30 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </div>
 
               <div className="flex flex-wrap items-center gap-2 tabular-nums">
-                <Badge tone="lime" dot>
-                  {avgReadiness}% Readiness
-                </Badge>
-                <Badge tone="violet">
-                  {streakDays}d Streak
-                </Badge>
-                <Badge tone="neutral">Private · Local State</Badge>
+                {isPro ? (
+                  <>
+                    <Badge tone="lime" dot>
+                      Student / Pro · {avgReadiness}% Readiness
+                    </Badge>
+                    <Badge tone="violet">
+                      {streakDays}d Streak
+                    </Badge>
+                  </>
+                ) : (
+                  <>
+                    <Badge tone="neutral" dot>
+                      Free Tier · Core Workspace
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={() => setPlanTier('pro')}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#8B2CF5] text-white text-[11px] font-semibold hover:bg-[#9D4BFF] transition-colors"
+                    >
+                      <Crown className="w-3 h-3 text-[#D7FF00]" />
+                      <span>Switch to Student / Pro</span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           )}

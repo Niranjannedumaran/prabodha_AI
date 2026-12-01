@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Flame, Plus, ShieldCheck, TrendingUp } from 'lucide-react';
+import { Crown, Download, Flame, Lock, Plus, ShieldCheck, TrendingUp } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { CAREER_ROLES, SkillCategory, SkillVerificationState } from '../../data/prabodhaData';
 import { exportReadinessCSV } from '../../utils/exportReport';
@@ -57,7 +57,10 @@ export const AnalyticsScreen: React.FC = () => {
     logFocusMinutes,
     navigateTo,
     showToast,
+    planTier,
+    setPlanTier,
   } = useWorkspace();
+  const isPro = planTier === 'pro';
 
   const [range, setRange] = useState<'30D' | '90D' | 'All'>('90D');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -119,6 +122,42 @@ export const AnalyticsScreen: React.FC = () => {
     () => ['All', ...Array.from(new Set(skills.map((s) => s.category)))] as ('All' | SkillCategory)[],
     [skills]
   );
+
+  if (!isPro) {
+    return (
+      <div className="space-y-6 tabular-nums">
+        <Card padding="md">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
+            <StatDisplay label="Avg. Capability" value={`${avgSkill}%`} delta="+6.2%" accent="violet" />
+            <StatDisplay label="Milestones Done" value={`${completedMilestones}/${roadmap.length}`} hint="Core roadmap" />
+            <StatDisplay label="Weekly Focus" value={`${totalWeeklyMins}m`} hint={`${streakDays}d streak`} />
+          </div>
+        </Card>
+
+        <Card padding="lg" className="text-center space-y-4 border-[#8B2CF5]/30 bg-gradient-to-b from-[#8B2CF5]/[0.07] to-transparent py-12">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#8B2CF5]/15 border border-[#8B2CF5]/30 flex items-center justify-center text-[#8B2CF5]">
+            <Lock className="w-5 h-5" />
+          </div>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <Badge tone="violet">Student / Pro Analytics</Badge>
+            <h2 className="type-section-title text-[var(--text-primary)] pt-1">
+              Deep Benchmark & Verification Governance
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+              Free Tier shows summary metrics only. Upgrade to Student / Pro to unlock 85% Senior Benchmark Crosshair Charts, Verification Confidence Governance, Daily Cadence Bars, and CSV Report Exports.
+            </p>
+          </div>
+          <Button
+            variant="primary"
+            leftIcon={<Crown className="w-4 h-4 text-[#D7FF00]" />}
+            onClick={() => setPlanTier('pro')}
+          >
+            Unlock Student / Pro Analytics
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 tabular-nums">

@@ -112,7 +112,7 @@ export const HeroSection: React.FC<{
       id="top"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="section-guided section-guided--hero relative overflow-hidden text-white min-h-[700px] lg:min-h-[calc(100vh-76px)] flex items-center pt-14 pb-20 lg:pt-16 lg:pb-24"
+      className="section-guided section-guided--hero relative overflow-hidden text-white min-h-[760px] lg:min-h-[100vh] flex items-center pt-28 pb-24 lg:pt-32 lg:pb-24"
       style={{
         background:
           'radial-gradient(circle at 75% 30%, rgba(168,85,247,0.45) 0%, transparent 48%), linear-gradient(155deg, #1E074D 0%, #4C15B3 45%, #7C22E8 100%)',
