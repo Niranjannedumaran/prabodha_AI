@@ -400,39 +400,56 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
   }, []);
 
-  const sendMentorMessage = useCallback((convId: string, text: string, mentorMode: MentorMode) => {
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const userMsg = {
-      id: `u-${Date.now()}`,
-      sender: 'user' as const,
-      text,
-      timestamp: now,
-    };
+  const sendMentorMessage = useCallback(
+    (convId: string, text: string, mentorMode: MentorMode) => {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const userMsg = {
+        id: `u-${Date.now()}`,
+        sender: 'user' as const,
+        text,
+        timestamp: now,
+      };
 
-    const replyMap: Record<MentorMode, string> = {
-      Learn: `Let’s break "${text.slice(0, 60)}" down from first principles: focus on separating structural layout from shared state ownership, then verify with a small component contract before scaling.`,
-      Practice: `Here is a focused 10-minute exercise: take one component with 5+ boolean props in your workspace and refactor it into a compound slot API. Test keyboard focus and contrast after refactoring.`,
-      Evaluate: `Looking at your current profile (72% aligned with Senior Frontend Systems Engineer), your strongest signal is TypeScript (81%). Strengthening Web Performance (currently 54%) will balance your systems readiness.`,
-      Plan: `To keep momentum on Phase 02 without overloading your week: (1) Finish Lesson 2 today (15 min), (2) Run the Dialog focus-trap task in Project Studio tomorrow, and (3) Take the 6-min Performance Baseline on Friday.`,
-      Reflect: `You have moved React Architecture +8% this month and verified your Design Token Architecture. Notice where you still rely on AI-inferred levels (Web Performance) and turn one inference into measured evidence next.`,
-    };
+      const targetRole =
+        CAREER_ROLES.find((r) => r.id === profile.targetCareerId) ?? CAREER_ROLES[0];
+      const avgReadiness = Math.round(
+        skills.reduce((acc, s) => acc + s.currentLevel, 0) / Math.max(1, skills.length)
+      );
+      const strongest = [...skills].sort((a, b) => b.currentLevel - a.currentLevel)[0];
+      const biggestGap = [...skills].sort(
+        (a, b) => b.targetLevel - b.currentLevel - (a.targetLevel - a.currentLevel)
+      )[0];
+      const activeMs = roadmap.find((m) => m.status === 'current') ?? roadmap[0];
+      const remainingTasks = activeMs.tasks.filter((t) => !t.done);
+      const firstTask = remainingTasks[0]?.title ?? activeMs.evidenceRequirement;
+      const secondTask = remainingTasks[1]?.title ?? activeMs.completionCriteria;
 
-    const mentorMsg = {
-      id: `m-${Date.now() + 1}`,
-      sender: 'mentor' as const,
-      mode: mentorMode,
-      text: `${replyMap[mentorMode]} (Simulated contextual guidance)`,
-      timestamp: now,
-    };
+      const replyMap: Record<MentorMode, string> = {
+        Learn: `Let’s break "${text.slice(0, 60)}" down from first principles:\n\n1. **Separate layout from state ownership** — keep structural wrappers stateless so callers compose freely.\n2. **Verify against ${biggestGap.name}** (${biggestGap.currentLevel}% / ${biggestGap.targetLevel}%) before scaling.\n3. **Test edge cases early** with deterministic unit contracts.`,
+        Practice: `Here is a focused 10-minute drill for **${strongest.name}**:\n\n1. Take a component with 4+ boolean flags and refactor it into a clean compound slot API.\n2. Verify keyboard navigation and focus-trap behavior.\n3. Log your completed drill (+15m sprint) to raise your ${focusMinutesToday}m daily cadence.`,
+        Evaluate: `Live Readiness Calibration for **${targetRole.title}** — **${avgReadiness}% overall**:\n\n1. **Strongest signal:** ${strongest.name} at ${strongest.currentLevel}% (${strongest.state}).\n2. **Primary gap:** ${biggestGap.name} at ${biggestGap.currentLevel}% vs ${biggestGap.targetLevel}% target (${biggestGap.state}).\n3. **Recommendation:** Convert AI-inferred capabilities into verified proof via a 6-minute diagnostic.`,
+        Plan: `Action Plan for **${activeMs.phase}: ${activeMs.title}** (${avgReadiness}% overall readiness):\n\n1. **Next task:** ${firstTask}\n2. **Follow-up deliverable:** ${secondTask}\n3. **Close top gap:** Raise ${biggestGap.name} from ${biggestGap.currentLevel}% toward ${biggestGap.targetLevel}% via diagnostic + evidence.`,
+        Reflect: `Progress Summary (${avgReadiness}% readiness · ${streakDays}d cadence streak):\n\n1. You have built strong verified momentum in **${strongest.name}** (${strongest.currentLevel}%).\n2. Your biggest leverage point is **${biggestGap.name}** (${biggestGap.currentLevel}% · ${biggestGap.state}).\n3. Focus today’s 15-minute block on finishing **${firstTask}**.`,
+      };
 
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.id === convId
-          ? { ...c, updatedAt: 'Just now', messages: [...c.messages, userMsg, mentorMsg] }
-          : c
-      )
-    );
-  }, []);
+      const mentorMsg = {
+        id: `m-${Date.now() + 1}`,
+        sender: 'mentor' as const,
+        mode: mentorMode,
+        text: replyMap[mentorMode],
+        timestamp: now,
+      };
+
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === convId
+            ? { ...c, updatedAt: 'Just now', messages: [...c.messages, userMsg, mentorMsg] }
+            : c
+        )
+      );
+    },
+    [profile.targetCareerId, skills, roadmap, focusMinutesToday, streakDays]
+  );
 
   const createConversation = useCallback((title = 'New Growth Thread', relatedSkill = 'React Component Architecture') => {
     const id = `conv-${Date.now()}`;

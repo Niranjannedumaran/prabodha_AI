@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
+  ArrowRight,
   ArrowUp,
   Check,
   ChevronDown,
@@ -54,9 +55,23 @@ const STARTER_CARDS: { title: string; prompt: string; mode: MentorMode }[] = [
 ];
 
 const VOICE_SAMPLES = [
-  'What should I focus on in the next 15 minutes to move closer to Senior Frontend?',
+  'What should I focus on in the next 15 minutes to close Phase 02?',
   'Give me a focused practice drill to strengthen React state boundaries.',
 ];
+
+/** Renders **bold** markdown inline cleanly without external dependencies */
+function renderInlineBold(line: string): React.ReactNode {
+  const parts = line.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i} className="font-semibold text-[var(--text-primary)]">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    )
+  );
+}
 
 /** Apple Intelligence / Gemini style ambient orb */
 const IntelligenceOrb: React.FC<{ thinking?: boolean; size?: 'sm' | 'lg' }> = ({
@@ -119,6 +134,9 @@ export const MentorScreen: React.FC = () => {
   const targetRole = CAREER_ROLES.find((r) => r.id === profile.targetCareerId) ?? CAREER_ROLES[0];
   const currentMilestone = roadmap.find((m) => m.status === 'current') ?? roadmap[0];
   const relatedSkill = skills.find((s) => s.name === activeConv.relatedSkill) ?? skills[0];
+  const avgReadiness = Math.round(
+    skills.reduce((acc, s) => acc + s.currentLevel, 0) / Math.max(1, skills.length)
+  );
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: shouldReduce ? 'auto' : 'smooth' });
@@ -137,7 +155,6 @@ export const MentorScreen: React.FC = () => {
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, []);
 
-  // Auto-resize composer textarea
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -197,22 +214,22 @@ export const MentorScreen: React.FC = () => {
   const isFreshThread = activeConv.messages.length <= 1;
 
   return (
-    <div className="relative flex h-[calc(100vh-11.5rem)] min-h-[580px] rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden shadow-card">
-      {/* Collapsible Threads Rail (Claude / ChatGPT style) */}
+    <div className="relative flex flex-1 h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] min-h-[540px] bg-[var(--bg-base)] overflow-hidden">
+      {/* Collapsible Threads Rail */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
             initial={shouldReduce ? false : { width: 0, opacity: 0 }}
-            animate={{ width: 264, opacity: 1 }}
+            animate={{ width: 260, opacity: 1 }}
             exit={shouldReduce ? undefined : { width: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 flex flex-col overflow-hidden z-20"
+            className="shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex flex-col overflow-hidden z-20"
           >
             <div className="p-3 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]">
               <button
                 type="button"
                 onClick={handleNewChat}
-                className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-elevated)] hover:border-[#8B2CF5]/50 border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2 transition-colors"
+                className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/50 border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5 text-[#8B2CF5]" />
                 <span>New chat</span>
@@ -221,7 +238,7 @@ export const MentorScreen: React.FC = () => {
                 type="button"
                 aria-label="Close threads"
                 onClick={() => setSidebarOpen(false)}
-                className="h-9 w-9 rounded-[10px] hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center"
+                className="h-9 w-9 rounded-[10px] hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -234,7 +251,7 @@ export const MentorScreen: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search chats..."
-                  className="w-full h-8 pl-8 pr-2.5 rounded-[8px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+                  className="w-full h-8 pl-8 pr-2.5 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
                 />
               </div>
             </div>
@@ -252,8 +269,8 @@ export const MentorScreen: React.FC = () => {
                     onClick={() => setActiveConvId(c.id)}
                     className={`w-full text-left px-2.5 py-2 rounded-[9px] transition-colors ${
                       isActive
-                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-subtle border border-[var(--border-subtle)]'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/60'
+                        ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/60'
                     }`}
                   >
                     <div className="text-xs font-medium truncate">{c.title}</div>
@@ -268,11 +285,11 @@ export const MentorScreen: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Main Conversational Stage */}
-      <div className="flex-1 flex flex-col min-w-0 relative bg-gradient-to-b from-transparent via-transparent to-[#8B2CF5]/[0.02]">
-        {/* Minimal Floating Header Bar */}
-        <div className="h-13 px-3 sm:px-5 py-2.5 border-b border-[var(--border-subtle)]/70 flex items-center justify-between gap-2 bg-[var(--bg-elevated)]/80 backdrop-blur-md z-10">
-          <div className="flex items-center gap-2 min-w-0">
+      {/* Main Conversational Canvas */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
+        {/* Top Bar (Single Clean Mode Selector + Grounded Plan Pill) */}
+        <div className="px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2 z-10">
+          <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen((o) => !o)}
@@ -291,12 +308,12 @@ export const MentorScreen: React.FC = () => {
               <Plus className="w-4 h-4" />
             </button>
 
-            {/* Claude/ChatGPT-style Mode Dropdown */}
+            {/* Single Clean Mode Dropdown */}
             <div className="relative" ref={modeMenuRef}>
               <button
                 type="button"
                 onClick={() => setModeMenuOpen((o) => !o)}
-                className="h-8 px-3 rounded-[10px] hover:bg-[var(--bg-subtle)] flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)] transition-colors"
+                className="h-8 px-2.5 rounded-[10px] hover:bg-[var(--bg-subtle)] flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)] transition-colors"
               >
                 <span>Prabodha</span>
                 <span className="text-[#8B2CF5] font-medium">{mode}</span>
@@ -339,16 +356,17 @@ export const MentorScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Grounded Context Popover Pill (replaces bulky right sidebar) */}
+          {/* Grounded Context Pill */}
           <div className="relative" ref={contextRef}>
             <button
               type="button"
               onClick={() => setContextOpen((o) => !o)}
-              className="h-8 px-3 rounded-full bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/40 border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] flex items-center gap-2 transition-colors"
+              className="h-8 px-3 rounded-full bg-[var(--bg-elevated)] hover:border-[#8B2CF5]/40 border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] flex items-center gap-2 transition-colors tabular-nums"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-              <span className="hidden sm:inline truncate max-w-[180px]">{relatedSkill.name}</span>
-              <span className="font-mono text-[11px] text-[#8B2CF5]">{relatedSkill.currentLevel}%</span>
+              <span className="hidden sm:inline truncate max-w-[190px]">{currentMilestone.phase}: {currentMilestone.title}</span>
+              <span className="sm:hidden">{currentMilestone.phase}</span>
+              <span className="font-mono text-[11px] text-[#8B2CF5]">{avgReadiness}%</span>
             </button>
 
             <AnimatePresence>
@@ -358,10 +376,10 @@ export const MentorScreen: React.FC = () => {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.98 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute right-0 mt-1.5 w-72 rounded-[16px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-3.5 z-40 space-y-2.5"
+                  className="absolute right-0 mt-1.5 w-76 rounded-[16px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-3.5 z-40 space-y-2.5"
                 >
                   <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                    Grounded Growth Context
+                    Active Plan & Context
                   </div>
                   <button
                     type="button"
@@ -393,7 +411,7 @@ export const MentorScreen: React.FC = () => {
                     className="w-full text-left p-2.5 rounded-[10px] bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/40 border border-transparent transition-colors"
                   >
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                      <Map className="w-3.5 h-3.5 text-[#8B2CF5]" /> Active Milestone
+                      <Map className="w-3.5 h-3.5 text-[#8B2CF5]" /> {currentMilestone.phase}
                     </div>
                     <div className="text-xs text-[var(--text-secondary)] mt-0.5">{currentMilestone.title}</div>
                   </button>
@@ -403,8 +421,8 @@ export const MentorScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Centered Conversation Column */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
+        {/* Centered Message Stream */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4">
           <div className="max-w-[740px] mx-auto space-y-6">
             {isFreshThread && (
               <div className="py-6 sm:py-10 text-center space-y-6">
@@ -416,7 +434,7 @@ export const MentorScreen: React.FC = () => {
                     How can we move forward, {profile.name.split(' ')[0]}?
                   </h2>
                   <p className="text-sm text-[var(--text-muted)]">
-                    Anchored to {targetRole.title} · {relatedSkill.name} ({relatedSkill.currentLevel}%)
+                    {avgReadiness}% readiness for {targetRole.title} · {currentMilestone.phase}: {currentMilestone.title}
                   </p>
                 </div>
 
@@ -429,7 +447,7 @@ export const MentorScreen: React.FC = () => {
                         setMode(card.mode);
                         submitPrompt(card.prompt, card.mode);
                       }}
-                      className="p-3.5 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 hover:bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/40 transition-all text-left group"
+                      className="p-3.5 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[#8B2CF5]/40 transition-all text-left group"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[#8B2CF5] transition-colors">
@@ -444,7 +462,6 @@ export const MentorScreen: React.FC = () => {
               </div>
             )}
 
-            {/* Clean ChatGPT / Claude / Gemini Message Stream */}
             {activeConv.messages.map((msg, index) => {
               const isUser = msg.sender === 'user';
               const isLastAssistant = !isUser && index === activeConv.messages.length - 1;
@@ -458,12 +475,14 @@ export const MentorScreen: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     className="flex justify-end"
                   >
-                    <div className="max-w-[82%] sm:max-w-[74%] rounded-[20px] rounded-br-[6px] px-4 py-2.5 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[15px] leading-relaxed text-[var(--text-primary)]">
+                    <div className="max-w-[82%] sm:max-w-[74%] rounded-[20px] rounded-br-[6px] px-4 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[15px] leading-relaxed text-[var(--text-primary)]">
                       {msg.text}
                     </div>
                   </motion.div>
                 );
               }
+
+              const lines = msg.text.split('\n');
 
               return (
                 <motion.div
@@ -474,16 +493,52 @@ export const MentorScreen: React.FC = () => {
                 >
                   <IntelligenceOrb thinking={isStillThinking} size="sm" />
 
-                  <div className="flex-1 min-w-0 space-y-2 pt-0.5">
+                  <div className="flex-1 min-w-0 space-y-2.5 pt-0.5">
                     {isStillThinking ? (
                       <div className="flex items-center gap-2 text-sm text-[var(--text-muted)] py-1">
-                        <span className="animate-pulse">Thinking with your growth graph...</span>
+                        <span className="animate-pulse">Planning from your live growth graph...</span>
                       </div>
                     ) : (
                       <>
-                        <div className="text-[15px] leading-[1.7] text-[var(--text-primary)] whitespace-pre-line">
-                          {msg.text}
+                        <div className="text-[15px] leading-[1.7] text-[var(--text-secondary)] space-y-1.5">
+                          {lines.map((line, li) =>
+                            line.trim() === '' ? (
+                              <div key={li} className="h-1" />
+                            ) : (
+                              <p key={li}>{renderInlineBold(line)}</p>
+                            )
+                          )}
                         </div>
+
+                        {/* Contextual Plan Action Chips when in Plan / Evaluate mode */}
+                        {(msg.mode === 'Plan' || msg.mode === 'Evaluate') && (
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => navigateTo('learn')}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] hover:border-[#8B2CF5]/50 border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] transition-colors"
+                            >
+                              <span>Start Lesson 2</span>
+                              <ArrowRight className="w-3 h-3 text-[#8B2CF5]" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigateTo('projects')}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] hover:border-[#8B2CF5]/50 border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] transition-colors"
+                            >
+                              <span>Project Studio</span>
+                              <ArrowRight className="w-3 h-3 text-[#8B2CF5]" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigateTo('roadmap')}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] hover:border-[#8B2CF5]/50 border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] transition-colors"
+                            >
+                              <span>View {currentMilestone.phase}</span>
+                              <ArrowRight className="w-3 h-3 text-[#8B2CF5]" />
+                            </button>
+                          </div>
+                        )}
 
                         {/* Subtle ChatGPT/Claude Action Strip */}
                         <div className="flex items-center gap-1 pt-0.5 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -518,9 +573,9 @@ export const MentorScreen: React.FC = () => {
                           <button
                             type="button"
                             onClick={() =>
-                              submitPrompt('Give me a sharper follow-up step based on this.', mode)
+                              submitPrompt('Refine this plan into a 15-minute sprint for today.', mode)
                             }
-                            title="Follow up"
+                            title="Refine plan"
                             className="h-7 px-2 rounded-[7px] hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 text-[11px] transition-colors"
                           >
                             <RotateCw className="w-3.5 h-3.5" />
@@ -540,14 +595,14 @@ export const MentorScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Floating ChatGPT / Claude / Siri Style Pill Composer */}
-        <div className="px-3 sm:px-6 pb-4 pt-2 bg-gradient-to-t from-[var(--bg-elevated)] via-[var(--bg-elevated)]/95 to-transparent">
+        {/* Floating ChatGPT / Claude / Siri Style Pill Composer (Zero duplicate modes!) */}
+        <div className="px-3 sm:px-6 pb-4 pt-2 bg-gradient-to-t from-[var(--bg-base)] via-[var(--bg-base)]/95 to-transparent">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               submitPrompt(draft);
             }}
-            className={`max-w-[740px] mx-auto rounded-[24px] border bg-[var(--bg-subtle)]/75 backdrop-blur-xl transition-all p-2.5 sm:p-3 ${
+            className={`max-w-[740px] mx-auto rounded-[24px] border bg-[var(--bg-elevated)]/90 backdrop-blur-xl transition-all p-2.5 sm:p-3 ${
               listening
                 ? 'border-[#8B2CF5] ring-4 ring-[#8B2CF5]/20 shadow-[0_0_32px_rgba(139,44,245,0.28)]'
                 : 'border-[var(--border-strong)] focus-within:border-[#8B2CF5]/70 focus-within:ring-4 focus-within:ring-[#8B2CF5]/10 shadow-elevated'
@@ -562,7 +617,7 @@ export const MentorScreen: React.FC = () => {
               placeholder={
                 listening
                   ? 'Listening (Siri voice simulation)...'
-                  : `Ask Prabodha (${mode} mode)...`
+                  : `Message Prabodha (${mode})...`
               }
               className="w-full resize-none bg-transparent px-2.5 py-1.5 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none max-h-40 leading-relaxed"
             />
@@ -571,33 +626,22 @@ export const MentorScreen: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  title="Attach skill or document context"
-                  onClick={() => showToast(`Attached context: ${relatedSkill.name}`)}
-                  className="h-8 w-8 rounded-full hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center transition-colors"
+                  title="Attach skill or roadmap context"
+                  onClick={() => showToast(`Attached context: ${currentMilestone.phase} · ${relatedSkill.name}`)}
+                  className="h-8 w-8 rounded-full hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center transition-colors"
                 >
                   <Paperclip className="w-4 h-4" />
                 </button>
-
-                <div className="hidden sm:flex items-center gap-1">
-                  {MODES.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMode(m.id)}
-                      className={`h-7 px-2.5 rounded-full text-[11px] font-medium transition-colors ${
-                        mode === m.id
-                          ? 'bg-[#8B2CF5]/15 text-[#8B2CF5] dark:bg-[#8B2CF5]/30 dark:text-[#E8D5FF] border border-[#8B2CF5]/30'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
-                      }`}
-                    >
-                      {m.id}
-                    </button>
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setDraft(`Build a 3-step plan for ${currentMilestone.phase}: ${currentMilestone.title}`)}
+                  className="h-7 px-2.5 rounded-full bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/40 border border-transparent text-[11px] font-medium text-[var(--text-secondary)] transition-colors"
+                >
+                  + Align to {currentMilestone.phase}
+                </button>
               </div>
 
               <div className="flex items-center gap-1.5">
-                {/* Siri-style Voice Input Button */}
                 <button
                   type="button"
                   onClick={toggleVoiceInput}
@@ -605,14 +649,13 @@ export const MentorScreen: React.FC = () => {
                   className={`h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-all ${
                     listening
                       ? 'bg-gradient-to-r from-[#8B2CF5] to-[#00CCFF] text-white animate-pulse'
-                      : 'hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      : 'hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Mic className="w-4 h-4" />
                   {listening && <span>Listening</span>}
                 </button>
 
-                {/* Circular ChatGPT/Claude Send Button */}
                 <button
                   type="submit"
                   disabled={!draft.trim()}
@@ -630,7 +673,7 @@ export const MentorScreen: React.FC = () => {
           </form>
 
           <p className="text-center text-[11px] text-[var(--text-muted)] mt-2">
-            Prabodha Copilot uses your local skill graph and roadmap context. Press Enter to send, Shift+Enter for new line.
+            Prabodha Copilot is grounded in your {avgReadiness}% readiness & {currentMilestone.phase} plan.
           </p>
         </div>
       </div>

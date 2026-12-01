@@ -1196,7 +1196,8 @@ export const INITIAL_CONVERSATIONS: MentorConversation[] = [
         id: 'm1',
         sender: 'mentor',
         mode: 'Plan',
-        text: 'Good morning, Alex. You are 72% aligned with Senior Frontend Systems Engineer. Your highest-leverage move today is finishing Lesson 2 ("Designing Predictable State Boundaries") so you can close out Phase 02.',
+        text:
+          'Good morning, Alex. You are currently at **69% readiness** for Senior Frontend Systems Engineer (1/3 tasks done in Phase 02: Core Architecture).\n\n1. **Finish Lesson 2** ("Designing Predictable State Boundaries") — ~15 min to raise React Architecture from 72%.\n2. **Complete Dialog focus-trap & ADR** in Project Studio to satisfy the Phase 02 evidence gate.\n3. **Run Web Performance Baseline** (6 min) to replace your 54% AI-inferred score with verified proof.',
         timestamp: '09:38 AM',
       },
       {

@@ -587,33 +587,41 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto pb-24 lg:pb-10">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8B2CF5] dark:text-[#C98AFF]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                  Live Telemetry
-                </span>
-                <span className="text-[var(--border-strong)]">·</span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                  Target: {targetRole.title}
-                </span>
+        <main
+          className={
+            screen === 'mentor'
+              ? 'flex-1 flex flex-col min-h-0 w-full pb-16 lg:pb-0'
+              : 'flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto pb-24 lg:pb-10'
+          }
+        >
+          {screen !== 'mentor' && (
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8B2CF5] dark:text-[#C98AFF]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                    Live Telemetry
+                  </span>
+                  <span className="text-[var(--border-strong)]">·</span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                    Target: {targetRole.title}
+                  </span>
+                </div>
+                <h1 className="type-page-title text-[var(--text-primary)]">{meta.title}</h1>
+                <p className="text-sm text-[var(--text-muted)] mt-0.5">{meta.subtitle}</p>
               </div>
-              <h1 className="type-page-title text-[var(--text-primary)]">{meta.title}</h1>
-              <p className="text-sm text-[var(--text-muted)] mt-0.5">{meta.subtitle}</p>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2 tabular-nums">
-              <Badge tone="lime" dot>
-                {avgReadiness}% Readiness
-              </Badge>
-              <Badge tone="violet">
-                {streakDays}d Streak
-              </Badge>
-              <Badge tone="neutral">Private · Local State</Badge>
+              <div className="flex flex-wrap items-center gap-2 tabular-nums">
+                <Badge tone="lime" dot>
+                  {avgReadiness}% Readiness
+                </Badge>
+                <Badge tone="violet">
+                  {streakDays}d Streak
+                </Badge>
+                <Badge tone="neutral">Private · Local State</Badge>
+              </div>
             </div>
-          </div>
+          )}
 
           <AnimatePresence mode="wait">
             <motion.div
@@ -622,6 +630,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               animate={{ opacity: 1, y: 0 }}
               exit={shouldReduce ? undefined : { opacity: 0, y: -6 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
+              className={screen === 'mentor' ? 'flex-1 flex flex-col min-h-0' : undefined}
             >
               {children}
             </motion.div>
