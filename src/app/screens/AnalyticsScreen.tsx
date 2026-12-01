@@ -127,34 +127,67 @@ export const AnalyticsScreen: React.FC = () => {
     return (
       <div className="space-y-6 tabular-nums">
         <Card padding="md">
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <StatDisplay label="Avg. Capability" value={`${avgSkill}%`} delta="+6.2%" accent="violet" />
             <StatDisplay label="Milestones Done" value={`${completedMilestones}/${roadmap.length}`} hint="Core roadmap" />
-            <StatDisplay label="Weekly Focus" value={`${totalWeeklyMins}m`} hint={`${streakDays}d streak`} />
+            <StatDisplay label="Weekly Focus" value={`${totalWeeklyMins}m`} hint={`${streakDays}d streak · ${focusMinutesToday}m today`} />
           </div>
         </Card>
 
-        <Card padding="lg" className="text-center space-y-4 border-[#8B2CF5]/30 bg-gradient-to-b from-[#8B2CF5]/[0.07] to-transparent py-12">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#8B2CF5]/15 border border-[#8B2CF5]/30 flex items-center justify-center text-[#8B2CF5]">
-            <Lock className="w-5 h-5" />
-          </div>
-          <div className="space-y-1.5 max-w-md mx-auto">
-            <Badge tone="violet">Student / Pro Analytics</Badge>
-            <h2 className="type-section-title text-[var(--text-primary)] pt-1">
-              Deep Benchmark & Verification Governance
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-              Free Tier shows summary metrics only. Upgrade to Student / Pro to unlock 85% Senior Benchmark Crosshair Charts, Verification Confidence Governance, Daily Cadence Bars, and CSV Report Exports.
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            leftIcon={<Crown className="w-4 h-4 text-[#D7FF00]" />}
-            onClick={() => setPlanTier('pro')}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Free Tier Clean Weekly Focus Bars */}
+          <ChartContainer
+            className="lg:col-span-6"
+            title="Weekly Focus Habit"
+            question="Minutes practiced toward your 15-minute daily target"
           >
-            Unlock Student / Pro Analytics
-          </Button>
-        </Card>
+            <div className="h-40 flex items-end justify-between gap-2 pt-4 pb-2 px-2">
+              {weeklyFocus.map((entry, idx) => {
+                const isToday = idx === weeklyFocus.length - 1;
+                const barHeight = Math.max(10, Math.round((entry.minutes / maxFocusMin) * 105));
+                return (
+                  <div key={entry.day} className="flex-1 flex flex-col items-center justify-end gap-1.5">
+                    <span className="font-mono text-[10px] text-[var(--text-muted)]">{entry.minutes}m</span>
+                    <div
+                      className={`w-full max-w-[28px] rounded-t-[8px] transition-all duration-300 ${
+                        isToday ? 'bg-[#8B2CF5]' : 'bg-[#8B2CF5]/40'
+                      }`}
+                      style={{ height: `${barHeight}px` }}
+                    />
+                    <span className={`text-[11px] ${isToday ? 'font-bold text-[#8B2CF5]' : 'text-[var(--text-muted)]'}`}>
+                      {entry.day}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </ChartContainer>
+
+          {/* Free Tier Skill Summary + Student/Pro Unlock */}
+          <Card padding="lg" className="lg:col-span-6 flex flex-col justify-between space-y-5 border-[#8B2CF5]/30 bg-gradient-to-br from-[var(--bg-elevated)] to-[#8B2CF5]/[0.07]">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Badge tone="violet">Student / Pro Analytics</Badge>
+                <Lock className="w-4 h-4 text-[#8B2CF5]" />
+              </div>
+              <h2 className="type-section-title text-[var(--text-primary)]">
+                Unlock Benchmark Crosshair & Verification Confidence
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                Free Edition includes your weekly habit tracker and summary metrics. Upgrade to Student / Pro for 85% senior benchmark progression charts, signal confidence governance, domain filters, and CSV exports.
+              </p>
+            </div>
+            <div className="pt-2">
+              <Button
+                variant="primary"
+                leftIcon={<Crown className="w-4 h-4 text-[#D7FF00]" />}
+                onClick={() => setPlanTier('pro')}
+              >
+                Switch to Student / Pro Analytics
+              </Button>
+            </div>
+          </Card>
+        </div>
       </div>
     );
   }

@@ -262,87 +262,241 @@ export const OverviewScreen: React.FC = () => {
   const radialOffset = radialCirc - (avgReadiness / 100) * radialCirc;
 
   if (!isPro) {
+    const focusPct = Math.min(100, Math.round((focusMinutesToday / 15) * 100));
+    const freeRadius = 28;
+    const freeCirc = 2 * Math.PI * freeRadius;
+    const freeOffset = freeCirc - (focusPct / 100) * freeCirc;
+
     return (
-      <div className="space-y-6">
-        {/* Free Tier Welcome Bar */}
-        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-[16px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-card">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Badge tone="neutral">Free Tier · Starter UI</Badge>
-              <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                {freePromptsRemaining}/5 AI prompts left today
-              </span>
+      <div className="space-y-6 tabular-nums">
+        {/* 1. Calm Apple-Inspired Hero Focus Banner */}
+        <section className="relative overflow-hidden rounded-[22px] border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--bg-elevated)] via-[var(--bg-elevated)] to-[#8B2CF5]/[0.08] p-5 sm:p-7 shadow-card">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-[#8B2CF5]/15 blur-3xl"
+          />
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                <span>Focused Starter · Free Edition</span>
+              </div>
+              <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[var(--text-primary)]">
+                {greeting}, {firstName}.
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                Stay consistent for 15 minutes a day toward{' '}
+                <strong className="text-[var(--text-primary)]">{targetRole.title}</strong>.
+              </p>
+
+              {/* Interactive Weekly Streak Strip */}
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                {weeklyFocus.map((d) => {
+                  const hit = d.minutes >= 15;
+                  return (
+                    <div
+                      key={d.day}
+                      title={`${d.day}: ${d.minutes}m`}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                        hit
+                          ? 'bg-[#8B2CF5]/15 border-[#8B2CF5]/30 text-[#8B2CF5] dark:text-[#E8D5FF]'
+                          : 'bg-[var(--bg-subtle)] border-transparent text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {d.day}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <h2 className="font-display font-bold text-xl sm:text-2xl text-[var(--text-primary)]">
-              {greeting}, {firstName}. Keep building daily momentum.
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
-              Target Goal: <strong className="text-[var(--text-primary)]">{targetRole.title}</strong> ({avgReadiness}% readiness)
-            </p>
+
+            {/* Interactive Daily Goal Ring */}
+            <div className="flex items-center gap-4 p-4 rounded-[18px] bg-[var(--bg-base)]/80 backdrop-blur-md border border-[var(--border-subtle)] self-start lg:self-auto">
+              <div className="relative w-16 h-16 flex items-center justify-center shrink-0">
+                <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90">
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r={freeRadius}
+                    fill="none"
+                    stroke="var(--border-strong)"
+                    strokeWidth="5"
+                  />
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r={freeRadius}
+                    fill="none"
+                    stroke="#8B2CF5"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeDasharray={freeCirc}
+                    strokeDashoffset={freeOffset}
+                    className="transition-all duration-500"
+                  />
+                </svg>
+                <span className="absolute font-mono text-xs font-bold text-[var(--text-primary)]">
+                  {focusPct}%
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
+                  <Flame className="w-3.5 h-3.5 text-[#8B2CF5]" />
+                  <span>{streakDays}d Streak</span>
+                </div>
+                <div className="font-display font-bold text-lg text-[var(--text-primary)]">
+                  {focusMinutesToday} / 15 min
+                </div>
+                <button
+                  type="button"
+                  onClick={() => logFocusMinutes(5)}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#8B2CF5] hover:bg-[#9D4BFF] text-white text-[11px] font-semibold transition-colors"
+                >
+                  <Plus className="w-3 h-3" /> Log +5 min
+                </button>
+              </div>
+            </div>
           </div>
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Crown className="w-3.5 h-3.5 text-[#D7FF00]" />}
-            onClick={() => setPlanTier('pro')}
-          >
-            Switch to Student / Pro UI
-          </Button>
         </section>
 
-        {/* Free Tier 3 Core Metrics */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
-          <Card padding="md" className="space-y-2">
-            <span className="text-xs font-medium text-[var(--text-muted)]">Goal Alignment</span>
-            <div className="font-display font-bold text-2xl text-[var(--text-primary)]">{avgReadiness}%</div>
+        {/* 2. 3 Clean Interactive Core Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Card
+            interactive
+            padding="md"
+            onClick={() => navigateTo('career')}
+            className="flex flex-col justify-between gap-3"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-[var(--text-muted)]">Goal Alignment</span>
+              <Target className="w-4 h-4 text-[#8B2CF5]" />
+            </div>
+            <div>
+              <div className="font-display font-bold text-2xl text-[var(--text-primary)]">
+                {avgReadiness}%
+              </div>
+              <div className="text-xs text-[var(--text-muted)] mt-0.5 truncate">{targetRole.title}</div>
+            </div>
             <ProgressBar value={avgReadiness} tone="violet" size="sm" />
           </Card>
 
-          <Card interactive padding="md" onClick={() => navigateTo('roadmap')} className="space-y-2">
-            <span className="text-xs font-medium text-[var(--text-muted)]">Roadmap Progress</span>
-            <div className="font-display font-bold text-2xl text-[var(--text-primary)]">
-              {completedTasks}/{allTasks.length} tasks
+          <Card
+            interactive
+            padding="md"
+            onClick={() => navigateTo('roadmap')}
+            className="flex flex-col justify-between gap-3"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-[var(--text-muted)]">Active Milestone</span>
+              <Badge tone="violet">{currentMilestone.phase}</Badge>
+            </div>
+            <div>
+              <div className="font-display font-bold text-2xl text-[var(--text-primary)]">
+                {completedTasks}/{allTasks.length} tasks
+              </div>
+              <div className="text-xs text-[var(--text-muted)] mt-0.5 truncate">{currentMilestone.title}</div>
             </div>
             <ProgressBar value={roadmapProgress} tone="violet" size="sm" />
           </Card>
 
-          <Card padding="md" className="space-y-2">
+          <Card
+            interactive
+            padding="md"
+            onClick={() => navigateTo('mentor')}
+            className="flex flex-col justify-between gap-3"
+          >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--text-muted)]">Daily Focus</span>
-              <span className="text-xs font-semibold text-[#8B2CF5]">{streakDays}d streak</span>
+              <span className="text-xs font-medium text-[var(--text-muted)]">Daily AI Mentor</span>
+              <Sparkles className="w-4 h-4 text-[#8B2CF5]" />
             </div>
-            <div className="font-display font-bold text-2xl text-[var(--text-primary)]">
-              {focusMinutesToday} / 15 min
+            <div>
+              <div className="font-display font-bold text-2xl text-[var(--text-primary)]">
+                {freePromptsRemaining} <span className="text-sm font-normal text-[var(--text-muted)]">/ 5 left</span>
+              </div>
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">Plan, Learn & Practice modes</div>
             </div>
-            <ProgressBar value={Math.min(100, Math.round((focusMinutesToday / 15) * 100))} tone="lime" size="sm" />
+            <div className="grid grid-cols-5 gap-1.5 pt-1">
+              {[0, 1, 2, 3, 4].map((slot) => (
+                <span
+                  key={slot}
+                  className={`h-1.5 rounded-full transition-colors ${
+                    slot < freePromptsRemaining ? 'bg-[#8B2CF5]' : 'bg-[var(--bg-subtle)]'
+                  }`}
+                />
+              ))}
+            </div>
           </Card>
         </div>
 
-        {/* Free Tier Priority + Checklist */}
+        {/* 3. Two-Column Daily Studio */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Card variant="dark" padding="lg" className="lg:col-span-6 flex flex-col justify-between space-y-5">
-            <div className="space-y-3">
-              <Badge tone="lime">Today’s Lesson</Badge>
-              <h3 className="text-xl sm:text-2xl font-display font-bold text-[#FAF8FF]">
+          {/* Today's Next Step + Quick Ask */}
+          <Card variant="dark" padding="lg" className="lg:col-span-6 flex flex-col justify-between space-y-6 relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-14 -top-14 w-56 h-56 rounded-full bg-[#8B2CF5]/25 blur-3xl"
+            />
+            <div className="relative z-10 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <Badge tone="lime">Next Best Step</Badge>
+                <span className="font-mono text-xs text-[#C98AFF] flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" /> ~15 min
+                </span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-display font-bold text-[#FAF8FF] leading-snug">
                 Strengthen your React component architecture.
               </h3>
-              <p className="text-sm text-[#C8BEDE]">
-                Complete Lesson 2 (~15 min) to advance {currentMilestone.phase}: {currentMilestone.title}.
+              <p className="text-sm text-[#C8BEDE] leading-relaxed">
+                Finish Lesson 2 on predictable state boundaries to advance {currentMilestone.phase} and keep your streak alive.
               </p>
+
+              <div className="flex flex-wrap gap-2.5 pt-2">
+                <Button variant="lime" rightIcon={<ArrowRight className="w-4 h-4" />} onClick={() => navigateTo('learn')}>
+                  Start Lesson 2
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="!text-[#E8D5FF] hover:!bg-white/10"
+                  onClick={() => navigateTo('practice')}
+                >
+                  Practice Drill
+                </Button>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Button variant="lime" rightIcon={<ArrowRight className="w-4 h-4" />} onClick={() => navigateTo('learn')}>
-                Start Lesson 2
-              </Button>
-              <Button variant="ghost" className="!text-[#E8D5FF] hover:!bg-white/10" onClick={() => navigateTo('mentor')}>
-                Ask Free Mentor ({freePromptsRemaining} left)
-              </Button>
-            </div>
+
+            {/* Quick AI Question directly inside Free Card */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleQuickMentorSubmit(mentorPrompt);
+              }}
+              className="relative z-10 pt-4 border-t border-white/10 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={mentorPrompt}
+                onChange={(e) => setMentorPrompt(e.target.value)}
+                placeholder={`Ask Free Mentor (${freePromptsRemaining} left)...`}
+                className="flex-1 h-10 px-3.5 rounded-full bg-white/10 border border-white/15 focus:border-[#D7FF00] outline-none text-xs text-white placeholder:text-white/50"
+              />
+              <button
+                type="submit"
+                aria-label="Send to Free Mentor"
+                className="h-10 w-10 rounded-full bg-[#D7FF00] text-[#090511] inline-flex items-center justify-center shrink-0 hover:scale-105 transition-transform"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
           </Card>
 
-          <Card padding="lg" className="lg:col-span-6 space-y-4">
+          {/* Interactive Phase Checklist + Skill Pulse */}
+          <Card padding="lg" className="lg:col-span-6 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="type-card-title text-[var(--text-primary)]">{currentMilestone.phase} Checklist</h3>
+              <div>
+                <h3 className="type-card-title text-[var(--text-primary)]">Today’s Checklist</h3>
+                <p className="text-xs text-[var(--text-muted)]">{currentMilestone.phase} · {currentMilestone.title}</p>
+              </div>
               <button
                 type="button"
                 onClick={() => navigateTo('roadmap')}
@@ -351,48 +505,72 @@ export const OverviewScreen: React.FC = () => {
                 Full Roadmap
               </button>
             </div>
-            <div className="space-y-2.5">
+
+            <div className="space-y-2.5 p-3.5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
               {currentMilestone.tasks.map((task) => (
                 <Checkbox
                   key={task.id}
                   checked={task.done}
-                  onChange={() => toggleRoadmapTask(currentMilestone.id, task.id)}
+                  onChange={() => {
+                    toggleRoadmapTask(currentMilestone.id, task.id);
+                    showToast(task.done ? `Unchecked "${task.title}"` : `Completed "${task.title}"!`);
+                  }}
                   label={task.title}
                 />
               ))}
             </div>
-            <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
-              <div className="text-xs font-semibold text-[var(--text-muted)]">Top Tracked Skills</div>
-              {skills.slice(0, 3).map((s) => (
-                <div key={s.id} className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-[var(--text-primary)]">{s.name}</span>
-                    <span className="font-mono text-[var(--text-muted)]">{s.currentLevel}%</span>
-                  </div>
-                  <ProgressBar value={s.currentLevel} size="sm" />
-                </div>
-              ))}
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                  Skill Pulse
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('skills')}
+                  className="text-xs font-medium text-[#8B2CF5] hover:underline"
+                >
+                  All {skills.length} Skills
+                </button>
+              </div>
+              <div className="space-y-2.5">
+                {skills.slice(0, 4).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => navigateTo('skills', s.id)}
+                    className="w-full text-left space-y-1 p-2 -mx-2 rounded-[10px] hover:bg-[var(--bg-subtle)] transition-colors"
+                  >
+                    <div className="flex justify-between text-xs">
+                      <span className="font-medium text-[var(--text-primary)]">{s.name}</span>
+                      <span className="font-mono text-[var(--text-muted)]">
+                        {s.currentLevel}% / {s.targetLevel}%
+                      </span>
+                    </div>
+                    <ProgressBar value={s.currentLevel} size="sm" />
+                  </button>
+                ))}
+              </div>
             </div>
           </Card>
         </div>
 
-        {/* Free Tier -> Student / Pro Unlock Card */}
-        <Card padding="lg" className="border-[#8B2CF5]/30 bg-gradient-to-r from-[#8B2CF5]/[0.08] via-transparent to-[#D7FF00]/[0.06] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#8B2CF5]">
-              <Crown className="w-4 h-4" />
-              <span>Student / Pro Version Available</span>
+        {/* 4. Sleek Student / Pro Comparison Strip */}
+        <Card padding="md" className="rounded-[18px] border-[#8B2CF5]/25 bg-gradient-to-r from-[#8B2CF5]/[0.06] via-transparent to-[#D7FF00]/[0.05] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8B2CF5]">
+              <Crown className="w-3.5 h-3.5" />
+              <span>Ready for Student / Pro?</span>
             </div>
-            <h3 className="type-section-title text-[var(--text-primary)]">
-              Unlock the full Capability Matrix, 15m Focus Timer, Analytics & Unlimited AI Mentor
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Includes CSV Readiness Reports, 85% Senior Benchmark Charts, Project Studio ADRs, and Voice Copilot.
-            </p>
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
+              Unlock Governance Matrix Table · 15m Sprint Timer · 85% Benchmark Charts · CSV Exports · Siri Voice Copilot
+            </div>
           </div>
           <Button
             variant="primary"
-            leftIcon={<Crown className="w-4 h-4 text-[#D7FF00]" />}
+            size="sm"
+            className="shrink-0"
+            leftIcon={<Crown className="w-3.5 h-3.5 text-[#D7FF00]" />}
             onClick={() => setPlanTier('pro')}
           >
             Switch to Student / Pro

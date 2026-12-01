@@ -339,7 +339,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                         <>
                           <span className="truncate flex-1 text-left">{item.label}</span>
                           {!isPro && item.proFeature && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#8B2CF5]/15 text-[#8B2CF5] dark:text-[#C98AFF] font-mono text-[9px] font-bold">
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#8B2CF5]/10 text-[#8B2CF5]/85 dark:text-[#C98AFF]/85 font-mono text-[9px] font-semibold tracking-wider">
                               PRO
                             </span>
                           )}
@@ -383,12 +383,22 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 </div>
               </button>
             ) : (
-              <div className="w-full p-2.5 rounded-[12px] bg-gradient-to-br from-[#8B2CF5]/10 to-[#5B19C9]/5 border border-[#8B2CF5]/25 space-y-2">
+              <div className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-[var(--text-primary)]">Free Tier</span>
+                  <span className="font-semibold text-[var(--text-primary)]">Free Edition</span>
                   <span className="font-mono text-[10px] text-[#8B2CF5] font-semibold">
-                    {freePromptsRemaining}/5 AI prompts
+                    {freePromptsRemaining}/5 AI left
                   </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1">
+                  {[0, 1, 2, 3, 4].map((slot) => (
+                    <span
+                      key={slot}
+                      className={`h-1 rounded-full ${
+                        slot < freePromptsRemaining ? 'bg-[#8B2CF5]' : 'bg-black/10 dark:bg-white/10'
+                      }`}
+                    />
+                  ))}
                 </div>
                 <button
                   type="button"
@@ -396,7 +406,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   className="w-full h-7 rounded-[8px] bg-[#8B2CF5] hover:bg-[#9D4BFF] text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Crown className="w-3 h-3 text-[#D7FF00]" />
-                  <span>Try Student / Pro UI</span>
+                  <span>Switch to Student / Pro</span>
                 </button>
               </div>
             ))}
