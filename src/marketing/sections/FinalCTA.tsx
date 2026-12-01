@@ -175,6 +175,8 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onLaunchWorkspace }) => {
                 <img
                   src="/assets/mascots/duo-reach-composition.jpg"
                   alt="Learner and Prabodha AI companion reaching toward growth milestones"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-64 sm:h-80 object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#090511]/80 via-transparent to-transparent pointer-events-none" />

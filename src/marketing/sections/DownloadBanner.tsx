@@ -159,6 +159,8 @@ export const DownloadBanner: React.FC<{
                 <img
                   src="/assets/mascots/robot-cheer.png"
                   alt="Prabodha AI companion"
+                  loading="lazy"
+                  decoding="async"
                   className="w-52 sm:w-64 h-auto object-contain drop-shadow-[0_24px_48px_rgba(139,44,245,0.4)]"
                 />
               </div>

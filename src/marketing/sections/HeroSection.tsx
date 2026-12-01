@@ -231,6 +231,8 @@ export const HeroSection: React.FC<{
                 <img
                   src="/assets/mascots/duo-hero-showcase.png"
                   alt="Prabodha AI learner and mentor companion"
+                  loading="eager"
+                  decoding="async"
                   className="w-[88%] sm:w-[78%] lg:w-[86%] max-w-[540px] h-auto object-contain drop-shadow-[0_28px_56px_rgba(9,5,17,0.55)]"
                 />
               </div>

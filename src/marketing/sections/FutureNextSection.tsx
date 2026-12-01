@@ -149,6 +149,8 @@ export const FutureNextSection: React.FC = () => {
                 <img
                   src="/assets/mascots/robot-compass.png"
                   alt="Prabodha AI future vision companion"
+                  loading="lazy"
+                  decoding="async"
                   className="w-56 sm:w-64 h-auto object-contain drop-shadow-[0_24px_40px_rgba(91,25,201,0.22)]"
                 />
               </div>

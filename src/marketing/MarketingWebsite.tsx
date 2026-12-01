@@ -24,13 +24,20 @@ export const MarketingWebsite: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[var(--bg-base)] text-[var(--text-primary)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#8B2CF5] focus:text-white focus:text-xs focus:font-semibold"
+      >
+        Skip to main content
+      </a>
+
       {/* 01. Fixed Header (transparent over Hero, glass on scroll) */}
       <MarketingNav
         onLaunchWorkspace={launchWorkspace}
         onOpenWaitlist={() => setWaitlistOpen(true)}
       />
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {/* 02. Full-Bleed Brand Hero + Floating Connected Card + Trust Strip */}
         <HeroSection
           onLaunchWorkspace={launchWorkspace}

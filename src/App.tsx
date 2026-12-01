@@ -75,6 +75,17 @@ const AppRouter: React.FC = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  useEffect(() => {
+    if (!isKnownPath(pathname)) {
+      document.title = 'Page Not Found · Prabodha AI';
+      return;
+    }
+    if (mode === 'marketing') {
+      document.title = 'Prabodha AI — Your growth. Intelligently guided.';
+      window.scrollTo({ top: 0 });
+    }
+  }, [mode, pathname]);
+
   if (!isKnownPath(pathname)) {
     return (
       <NotFoundPage

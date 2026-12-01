@@ -273,3 +273,35 @@
 .shiny-glint {
   animation: 3.2s ease-in-out infinite button-glint;
 }
+
+/* Print / ATS PDF Export hygiene */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #090511 !important;
+  }
+
+  aside,
+  header,
+  [aria-label='Workspace module tabs'],
+  [role='status'],
+  .no-print {
+    display: none !important;
+  }
+
+  main#main-content {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+}

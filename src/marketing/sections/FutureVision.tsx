@@ -131,6 +131,8 @@ export const FutureVision: React.FC<FutureVisionProps> = ({ onLaunchWorkspace })
                 <img
                   src="/assets/mascots/robot-compass.png"
                   alt="Prabodha AI compass mascot"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-contain p-1.5"
                 />
               </div>

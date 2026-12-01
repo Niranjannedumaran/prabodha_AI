@@ -168,6 +168,7 @@ export const UpgradeCheckoutModal: React.FC = () => {
   const [step, setStep] = useState<'form' | 'processing' | 'success'>('form');
   const [errorMsg, setErrorMsg] = useState('');
   const [receipt, setReceipt] = useState<SubscriptionRecord | null>(null);
+  const payTimerRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
     if (checkoutOpen) {
@@ -176,6 +177,25 @@ export const UpgradeCheckoutModal: React.FC = () => {
       setErrorMsg('');
     }
   }, [checkoutOpen, checkoutTargetTier]);
+
+  React.useEffect(() => {
+    if (!checkoutOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && step !== 'processing') {
+        closeCheckout();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [checkoutOpen, step, closeCheckout]);
+
+  React.useEffect(() => {
+    return () => {
+      if (payTimerRef.current !== null) {
+        window.clearTimeout(payTimerRef.current);
+      }
+    };
+  }, []);
 
   const rawDigits = cardNumber.replace(/\D/g, '');
   const cardBrand = detectCardBrand(rawDigits);
@@ -243,7 +263,10 @@ export const UpgradeCheckoutModal: React.FC = () => {
     }
 
     setStep('processing');
-    window.setTimeout(() => {
+    if (payTimerRef.current !== null) {
+      window.clearTimeout(payTimerRef.current);
+    }
+    payTimerRef.current = window.setTimeout(() => {
       const txId = `TXN-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
       const record: SubscriptionRecord = {
         tier: selectedTier,

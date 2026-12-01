@@ -15,16 +15,24 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('prabodha-v2-theme');
-    if (saved === 'dark' || saved === 'light') return saved;
+    try {
+      const saved = window.localStorage.getItem('prabodha-v2-theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts
+    }
     return 'light';
   });
 
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
-    const saved = localStorage.getItem('prabodha-v2-reduced-motion');
-    if (saved === 'true') return true;
-    if (saved === 'false') return false;
-    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    try {
+      const saved = window.localStorage.getItem('prabodha-v2-reduced-motion');
+      if (saved === 'true') return true;
+      if (saved === 'false') return false;
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts
+    }
+    return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   });
 
   useEffect(() => {
@@ -34,7 +42,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('prabodha-v2-theme', theme);
+    try {
+      window.localStorage.setItem('prabodha-v2-theme', theme);
+    } catch {
+      // Ignore storage quota or security errors
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -44,7 +56,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } else {
       root.classList.remove('reduced-motion');
     }
-    localStorage.setItem('prabodha-v2-reduced-motion', String(reducedMotion));
+    try {
+      window.localStorage.setItem('prabodha-v2-reduced-motion', String(reducedMotion));
+    } catch {
+      // Ignore storage quota or security errors
+    }
   }, [reducedMotion]);
 
   const toggleTheme = () => {

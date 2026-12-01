@@ -145,6 +145,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const notifRef = useRef<HTMLDivElement>(null);
   const helpRef = useRef<HTMLDivElement>(null);
   const orgRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    document.title = `${SCREEN_TITLES[screen].title} · Prabodha AI`;
+    mainRef.current?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }, [screen]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const avgReadiness = Math.round(
@@ -225,6 +232,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-[var(--bg-base)] text-[var(--text-primary)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#8B2CF5] focus:text-white focus:text-xs focus:font-semibold"
+      >
+        Skip to main content
+      </a>
+
       {/* Desktop Left Sidebar */}
       <aside
         aria-label="Workspace navigation"
@@ -324,6 +338,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     <button
                       key={item.id}
                       type="button"
+                      aria-current={active ? 'page' : undefined}
                       title={collapsed ? item.label : undefined}
                       onClick={() => navigateTo(item.id)}
                       className={`w-full flex items-center gap-3 px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition-colors relative ${
@@ -717,6 +732,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <button
                 key={item.id}
                 type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => navigateTo(item.id)}
                 className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   active
@@ -733,6 +749,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         {/* Main Content Area */}
         <main
+          id="main-content"
+          ref={mainRef}
+          tabIndex={-1}
           className={
             screen === 'mentor'
               ? 'flex-1 flex flex-col min-h-0 w-full pb-16 lg:pb-0 overflow-hidden'
@@ -873,6 +892,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <button
                     key={item.id}
                     type="button"
+                    aria-current={screen === item.id ? 'page' : undefined}
                     onClick={() => {
                       navigateTo(item.id);
                       setMobileMenuOpen(false);
