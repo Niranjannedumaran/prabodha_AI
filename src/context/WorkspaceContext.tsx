@@ -17,6 +17,11 @@ import {
   MentorMode,
   LearningPath,
 } from '../data/prabodhaData';
+import {
+  ApplicationStage,
+  INITIAL_APPLICATIONS,
+  JobApplication,
+} from '../data/careerStudioData';
 
 export type AppScreen =
   | 'overview'
@@ -34,7 +39,25 @@ export type AppScreen =
   | 'settings';
 
 export type AppMode = 'marketing' | 'app';
-export type PlanTier = 'free' | 'pro';
+export type PlanTier = 'free' | 'student' | 'pro';
+
+export interface SubscriptionRecord {
+  tier: PlanTier;
+  method: 'Card' | 'UPI' | 'Free';
+  detail: string;
+  amountPaid: number;
+  txId: string;
+  date: string;
+  cardBrand?: string;
+  cardLast4?: string;
+}
+
+export interface GamificationBadge {
+  id: string;
+  title: string;
+  earned: boolean;
+  xpBonus: number;
+}
 
 interface NotificationItem {
   id: string;
@@ -97,8 +120,35 @@ interface WorkspaceContextValue {
   resetDemoState: () => void;
 
   planTier: PlanTier;
+  isProAccess: boolean;
   setPlanTier: (tier: PlanTier) => void;
   freePromptsRemaining: number;
+
+  xp: number;
+  level: number;
+  levelTitle: string;
+  xpIntoLevel: number;
+  xpPerLevel: number;
+  earnedBadges: GamificationBadge[];
+  awardXp: (amount: number, reason?: string) => void;
+
+  subscription: SubscriptionRecord | null;
+  checkoutOpen: boolean;
+  checkoutTargetTier: 'student' | 'pro';
+  openCheckout: (target?: 'student' | 'pro') => void;
+  closeCheckout: () => void;
+  completeCheckout: (record: SubscriptionRecord) => void;
+
+  applications: JobApplication[];
+  addApplication: (app: Omit<JobApplication, 'id'>) => void;
+  updateApplicationStage: (id: string, stage: ApplicationStage) => void;
+  updateApplicationNote: (id: string, notes: string) => void;
+  savedJobIds: string[];
+  toggleSaveJob: (jobId: string) => void;
+  savedResourceIds: string[];
+  toggleSaveResource: (resourceId: string) => void;
+  readArticleIds: string[];
+  markArticleRead: (articleId: string) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(undefined);
@@ -120,6 +170,12 @@ function loadSavedState(): {
   roadmap?: RoadmapMilestone[];
   weeklyFocus?: DailyFocusEntry[];
   planTier?: PlanTier;
+  xp?: number;
+  subscription?: SubscriptionRecord | null;
+  applications?: JobApplication[];
+  savedJobIds?: string[];
+  savedResourceIds?: string[];
+  readArticleIds?: string[];
 } | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -177,8 +233,24 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [weeklyFocus, setWeeklyFocus] = useState<DailyFocusEntry[]>(
     saved?.weeklyFocus ?? DEFAULT_WEEKLY_FOCUS
   );
-  const [planTier, setPlanTierState] = useState<PlanTier>(saved?.planTier ?? 'pro');
+  const [planTier, setPlanTierState] = useState<PlanTier>(saved?.planTier ?? 'free');
   const [freePromptsRemaining, setFreePromptsRemaining] = useState<number>(3);
+  const [xp, setXp] = useState<number>(saved?.xp ?? 1240);
+  const [subscription, setSubscription] = useState<SubscriptionRecord | null>(
+    saved?.subscription ?? null
+  );
+  const [checkoutOpen, setCheckoutOpen] = useState<boolean>(false);
+  const [checkoutTargetTier, setCheckoutTargetTier] = useState<'student' | 'pro'>('student');
+  const [applications, setApplications] = useState<JobApplication[]>(
+    saved?.applications ?? INITIAL_APPLICATIONS
+  );
+  const [savedJobIds, setSavedJobIds] = useState<string[]>(saved?.savedJobIds ?? ['job-1']);
+  const [savedResourceIds, setSavedResourceIds] = useState<string[]>(
+    saved?.savedResourceIds ?? ['art-1', 'les-1']
+  );
+  const [readArticleIds, setReadArticleIds] = useState<string[]>(
+    saved?.readArticleIds ?? ['art-3']
+  );
   const [conversations, setConversations] = useState<MentorConversation[]>(INITIAL_CONVERSATIONS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -205,24 +277,146 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     try {
       window.localStorage.setItem(
         STATE_STORAGE_KEY,
-        JSON.stringify({ skills, roadmap, weeklyFocus, planTier })
+        JSON.stringify({
+          skills,
+          roadmap,
+          weeklyFocus,
+          planTier,
+          xp,
+          subscription,
+          applications,
+          savedJobIds,
+          savedResourceIds,
+          readArticleIds,
+        })
       );
     } catch {
       // Ignore quota/storage errors
     }
-  }, [skills, roadmap, weeklyFocus, planTier]);
+  }, [
+    skills,
+    roadmap,
+    weeklyFocus,
+    planTier,
+    xp,
+    subscription,
+    applications,
+    savedJobIds,
+    savedResourceIds,
+    readArticleIds,
+  ]);
+
+  const isProAccess = planTier === 'pro' || planTier === 'student';
+  const xpPerLevel = 500;
+  const level = Math.floor(xp / xpPerLevel) + 1;
+  const xpIntoLevel = xp % xpPerLevel;
+  const LEVEL_TITLES = [
+    'Apprentice',
+    'Explorer',
+    'Craftsperson',
+    'Systems Builder',
+    'Architect',
+    'Principal',
+  ];
+  const levelTitle = LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)];
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
   }, []);
+
+  const awardXp = useCallback(
+    (amount: number, reason?: string) => {
+      setXp((prev) => prev + amount);
+      if (reason) showToast(`+${amount} XP · ${reason}`);
+    },
+    [showToast]
+  );
+
+  const openCheckout = useCallback((target: 'student' | 'pro' = 'student') => {
+    setCheckoutTargetTier(target);
+    setCheckoutOpen(true);
+  }, []);
+
+  const closeCheckout = useCallback(() => setCheckoutOpen(false), []);
+
+  const completeCheckout = useCallback(
+    (record: SubscriptionRecord) => {
+      setSubscription(record);
+      setPlanTierState(record.tier);
+      setXp((prev) => prev + 200);
+      showToast(
+        `Payment successful! ${
+          record.tier === 'student' ? 'Student (30% Off)' : 'Pro Edition'
+        } activated (+200 XP).`
+      );
+    },
+    [showToast]
+  );
+
+  const addApplication = useCallback(
+    (app: Omit<JobApplication, 'id'>) => {
+      const id = `app-${Date.now()}`;
+      setApplications((prev) => [{ ...app, id }, ...prev]);
+      setXp((prev) => prev + 30);
+      showToast(`Tracked ${app.roleTitle} at ${app.company} (+30 XP).`);
+    },
+    [showToast]
+  );
+
+  const updateApplicationStage = useCallback(
+    (id: string, stage: ApplicationStage) => {
+      setApplications((prev) => prev.map((a) => (a.id === id ? { ...a, stage } : a)));
+      showToast(`Application moved to ${stage}.`);
+    },
+    [showToast]
+  );
+
+  const updateApplicationNote = useCallback((id: string, recruiterNotes: string) => {
+    setApplications((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, recruiterNotes } : a))
+    );
+  }, []);
+
+  const toggleSaveJob = useCallback(
+    (jobId: string) => {
+      setSavedJobIds((prev) =>
+        prev.includes(jobId) ? prev.filter((id) => id !== jobId) : [...prev, jobId]
+      );
+      showToast('Saved opportunities updated.');
+    },
+    [showToast]
+  );
+
+  const toggleSaveResource = useCallback(
+    (resourceId: string) => {
+      setSavedResourceIds((prev) =>
+        prev.includes(resourceId)
+          ? prev.filter((id) => id !== resourceId)
+          : [...prev, resourceId]
+      );
+      showToast('Saved Knowledge Hub resources updated.');
+    },
+    [showToast]
+  );
+
+  const markArticleRead = useCallback(
+    (articleId: string) => {
+      setReadArticleIds((prev) => (prev.includes(articleId) ? prev : [...prev, articleId]));
+      setXp((prev) => prev + 20);
+      showToast('Article marked read (+20 XP).');
+    },
+    [showToast]
+  );
 
   const setPlanTier = useCallback(
     (tier: PlanTier) => {
       setPlanTierState(tier);
       showToast(
         tier === 'pro'
-          ? 'Switched to Student / Pro UI — all intelligence & analytics unlocked.'
-          : 'Switched to Free Tier UI — core starter workspace active.'
+          ? 'Switched to Pro Edition UI — full enterprise workspace unlocked.'
+          : tier === 'student'
+          ? 'Switched to Student Pro UI (30% off) — all learning & career tools unlocked.'
+          : 'Switched to Freemium UI — starter workspace active.'
       );
     },
     [showToast]
@@ -231,6 +425,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const focusMinutesToday = weeklyFocus[weeklyFocus.length - 1]?.minutes ?? 0;
   const streakDays = weeklyFocus.filter((d) => d.minutes >= 15).length;
 
+  const earnedBadges: GamificationBadge[] = [
+    { id: 'b-streak', title: 'Focus Cadence', earned: streakDays >= 5, xpBonus: 100 },
+    { id: 'b-evidence', title: 'Proof Builder', earned: evidence.length >= 3, xpBonus: 150 },
+    { id: 'b-reader', title: 'Deep Reader', earned: readArticleIds.length >= 1, xpBonus: 75 },
+    { id: 'b-apply', title: 'Career Mover', earned: applications.length >= 3, xpBonus: 100 },
+    { id: 'b-pro', title: 'Pro Pioneer', earned: isProAccess, xpBonus: 200 },
+  ];
+
   const logFocusMinutes = useCallback(
     (minutes: number) => {
       setWeeklyFocus((prev) =>
@@ -238,7 +440,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           idx === prev.length - 1 ? { ...entry, minutes: entry.minutes + minutes } : entry
         )
       );
-      showToast(`Logged +${minutes} min focus session to today’s goal.`);
+      setXp((prev) => prev + minutes * 2);
+      showToast(`Logged +${minutes}m focus (+${minutes * 2} XP).`);
     },
     [showToast]
   );
@@ -409,6 +612,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setRoadmap((prev) =>
       prev.map((ms) => {
         if (ms.id !== milestoneId) return ms;
+        const target = ms.tasks.find((t) => t.id === taskId);
+        if (target && !target.done) {
+          setXp((x) => x + 25);
+        }
         const tasks = ms.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
         const allDone = tasks.every((t) => t.done);
         return {
@@ -537,8 +744,32 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         logFocusMinutes,
         resetDemoState,
         planTier,
+        isProAccess,
         setPlanTier,
         freePromptsRemaining,
+        xp,
+        level,
+        levelTitle,
+        xpIntoLevel,
+        xpPerLevel,
+        earnedBadges,
+        awardXp,
+        subscription,
+        checkoutOpen,
+        checkoutTargetTier,
+        openCheckout,
+        closeCheckout,
+        completeCheckout,
+        applications,
+        addApplication,
+        updateApplicationStage,
+        updateApplicationNote,
+        savedJobIds,
+        toggleSaveJob,
+        savedResourceIds,
+        toggleSaveResource,
+        readArticleIds,
+        markArticleRead,
       }}
     >
       {children}

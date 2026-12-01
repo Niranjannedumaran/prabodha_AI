@@ -4,9 +4,10 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Checkbox, Textarea } from '../../components/ui/FormControls';
+import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
 
 export const ProjectsScreen: React.FC = () => {
-  const { projects, toggleProjectTask, updateProjectNotes, startProject, addEvidence, navigateTo } = useWorkspace();
+  const { projects, toggleProjectTask, updateProjectNotes, startProject, addEvidence, navigateTo, isProAccess } = useWorkspace();
   const [selectedId, setSelectedId] = useState(projects[0].id);
   const [view, setView] = useState<'workspace' | 'brief' | 'review'>('workspace');
 
@@ -15,7 +16,7 @@ export const ProjectsScreen: React.FC = () => {
   const doneCount = allTasks.filter((t) => t.done).length;
   const pct = allTasks.length ? Math.round((doneCount / allTasks.length) * 100) : 0;
 
-  return (
+  const content = (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left: Project Discovery */}
       <div className="lg:col-span-4 space-y-3">
@@ -174,4 +175,23 @@ export const ProjectsScreen: React.FC = () => {
       </Card>
     </div>
   );
+
+  if (!isProAccess) {
+    return (
+      <ProFeatureTeaser
+        title="Project Studio & ADR Deliverables"
+        badge="Student / Pro · Project Studio"
+        description="Build structured real-world deliverables, track architecture milestones, and publish directly into your Evidence Portfolio."
+        highlights={[
+          'Milestone checklists, problem briefs, and rubric grading criteria',
+          'Architecture Decision Record (ADR) notes workspace',
+          '1-click publish to Evidence Portfolio & Resume Builder',
+        ]}
+      >
+        {content}
+      </ProFeatureTeaser>
+    );
+  }
+
+  return content;
 };

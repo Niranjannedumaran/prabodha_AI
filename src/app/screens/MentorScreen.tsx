@@ -106,11 +106,11 @@ export const MentorScreen: React.FC = () => {
     roadmap,
     navigateTo,
     showToast,
-    planTier,
-    setPlanTier,
+    isProAccess,
+    openCheckout,
     freePromptsRemaining,
   } = useWorkspace();
-  const isPro = planTier === 'pro';
+  const isPro = isProAccess;
   const { reducedMotion: themeReduced } = useTheme();
   const shouldReduce = themeReduced || Boolean(useReducedMotion());
 
@@ -351,7 +351,9 @@ export const MentorScreen: React.FC = () => {
                           type="button"
                           onClick={() => {
                             if (lockedInFree) {
-                              setPlanTier('pro');
+                              openCheckout('student');
+                              setModeMenuOpen(false);
+                              return;
                             }
                             setMode(m.id);
                             setModeMenuOpen(false);
@@ -686,7 +688,7 @@ export const MentorScreen: React.FC = () => {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setPlanTier('pro')}
+                    onClick={() => openCheckout('student')}
                     title="Voice input & unlimited prompts require Student / Pro"
                     className="h-7 px-2.5 rounded-full bg-[#8B2CF5]/15 hover:bg-[#8B2CF5] text-[#8B2CF5] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
                   >

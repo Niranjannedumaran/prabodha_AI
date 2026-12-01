@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Crown, Download, Flame, Lock, Plus, ShieldCheck, TrendingUp } from 'lucide-react';
+import { Crown, Download, Flame, GraduationCap, Lock, Plus, ShieldCheck, TrendingUp } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { CAREER_ROLES, SkillCategory, SkillVerificationState } from '../../data/prabodhaData';
 import { exportReadinessCSV } from '../../utils/exportReport';
@@ -57,10 +57,10 @@ export const AnalyticsScreen: React.FC = () => {
     logFocusMinutes,
     navigateTo,
     showToast,
-    planTier,
-    setPlanTier,
+    isProAccess,
+    openCheckout,
   } = useWorkspace();
-  const isPro = planTier === 'pro';
+  const isPro = isProAccess;
 
   const [range, setRange] = useState<'30D' | '90D' | 'All'>('90D');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -177,13 +177,22 @@ export const AnalyticsScreen: React.FC = () => {
                 Free Edition includes your weekly habit tracker and summary metrics. Upgrade to Student / Pro for 85% senior benchmark progression charts, signal confidence governance, domain filters, and CSV exports.
               </p>
             </div>
-            <div className="pt-2">
+            <div className="flex flex-wrap gap-2 pt-2">
               <Button
                 variant="primary"
-                leftIcon={<Crown className="w-4 h-4 text-[#D7FF00]" />}
-                onClick={() => setPlanTier('pro')}
+                size="sm"
+                leftIcon={<GraduationCap className="w-3.5 h-3.5 text-[#D7FF00]" />}
+                onClick={() => openCheckout('student')}
               >
-                Switch to Student / Pro Analytics
+                Student ₹349/mo (30% Off)
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<Crown className="w-3.5 h-3.5 text-[#8B2CF5]" />}
+                onClick={() => openCheckout('pro')}
+              >
+                Pro ₹499/mo
               </Button>
             </div>
           </Card>

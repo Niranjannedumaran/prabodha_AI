@@ -4,11 +4,12 @@ import { ASSESSMENTS, AssessmentItem } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
+import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
 
 type Phase = 'home' | 'instructions' | 'active' | 'results';
 
 export const AssessmentScreen: React.FC = () => {
-  const { updateSkillLevel, navigateTo } = useWorkspace();
+  const { updateSkillLevel, navigateTo, isProAccess } = useWorkspace();
   const [phase, setPhase] = useState<Phase>('home');
   const [selectedAssessment, setSelectedAssessment] = useState<AssessmentItem>(ASSESSMENTS[0]);
   const [qIndex, setQIndex] = useState(0);
@@ -223,7 +224,7 @@ export const AssessmentScreen: React.FC = () => {
     );
   }
 
-  return (
+  const homeGrid = (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {ASSESSMENTS.map((item) => (
@@ -257,4 +258,23 @@ export const AssessmentScreen: React.FC = () => {
       </div>
     </div>
   );
+
+  if (!isProAccess) {
+    return (
+      <ProFeatureTeaser
+        title="Calibrated Skill Diagnostics & Verification"
+        badge="Student / Pro · Assessment Engine"
+        description="See how your AI-inferred skills upgrade into verified capabilities through timed engineering diagnostics."
+        highlights={[
+          '6-minute targeted diagnostics calibrated to Senior benchmarks',
+          'Replaces AI-inferred estimates with measured verification scores',
+          'Awards +50 XP and updates your Growth Graph immediately',
+        ]}
+      >
+        {homeGrid}
+      </ProFeatureTeaser>
+    );
+  }
+
+  return homeGrid;
 };

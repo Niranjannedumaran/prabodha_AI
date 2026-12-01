@@ -5,6 +5,7 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, Avatar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Switch } from '../../components/ui/FormControls';
+import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
 
 const TYPES: ('All' | EvidenceType)[] = [
   'All',
@@ -17,7 +18,7 @@ const TYPES: ('All' | EvidenceType)[] = [
 ];
 
 export const PortfolioScreen: React.FC = () => {
-  const { evidence, toggleEvidencePublic, profile } = useWorkspace();
+  const { evidence, toggleEvidencePublic, profile, isProAccess } = useWorkspace();
   const [filter, setFilter] = useState<'All' | EvidenceType>('All');
   const [selected, setSelected] = useState<EvidenceItem>(evidence[0]);
   const [previewMode, setPreviewMode] = useState(false);
@@ -78,7 +79,7 @@ export const PortfolioScreen: React.FC = () => {
     );
   }
 
-  return (
+  const portfolioBody = (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-1.5">
@@ -159,4 +160,23 @@ export const PortfolioScreen: React.FC = () => {
       </div>
     </div>
   );
+
+  if (!isProAccess) {
+    return (
+      <ProFeatureTeaser
+        title="Evidence Portfolio & Public Proof Governance"
+        badge="Student / Pro · Evidence Portfolio"
+        description="Curate verifiable deliverables, control private vs. public visibility, and share a recruiter-ready proof portfolio."
+        highlights={[
+          'Verified vs. Evidence-supported credential tracking',
+          'Private-by-default toggles with live Public Portfolio Preview',
+          'Syncs automatically into ATS-friendly Resumes',
+        ]}
+      >
+        {portfolioBody}
+      </ProFeatureTeaser>
+    );
+  }
+
+  return portfolioBody;
 };

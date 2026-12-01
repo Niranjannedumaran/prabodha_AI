@@ -24,6 +24,8 @@ import {
   Search,
   SlidersHorizontal,
   Crown,
+  Trophy,
+  GraduationCap,
 } from 'lucide-react';
 import { AppScreen, useWorkspace } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -131,10 +133,15 @@ export const OverviewScreen: React.FC = () => {
     navigateTo,
     showToast,
     planTier,
-    setPlanTier,
+    isProAccess,
     freePromptsRemaining,
+    xp,
+    level,
+    levelTitle,
+    earnedBadges,
+    openCheckout,
   } = useWorkspace();
-  const isPro = planTier === 'pro';
+  const isPro = isProAccess;
   const { reducedMotion: themeReduced } = useTheme();
   const shouldReduce = themeReduced || Boolean(useReducedMotion());
 
@@ -555,26 +562,64 @@ export const OverviewScreen: React.FC = () => {
           </Card>
         </div>
 
-        {/* 4. Sleek Student / Pro Comparison Strip */}
+        {/* 4. Gamified Achievements + Student / Pro Upgrade Strip */}
+        <Card padding="md" className="rounded-[18px] border-[var(--border-subtle)] bg-[var(--bg-elevated)] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-[#8B2CF5]" />
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
+                Level {level} · {levelTitle} ({xp} XP)
+              </span>
+            </div>
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              {earnedBadges.filter((b) => b.earned).length}/{earnedBadges.length} Achievements Earned
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {earnedBadges.map((b) => (
+              <span
+                key={b.id}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${
+                  b.earned
+                    ? 'bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/25 border-[#8B2CF5]/30 text-[#5B19C9] dark:text-[#E8D5FF]'
+                    : 'bg-[var(--bg-subtle)] border-transparent text-[var(--text-muted)] opacity-60'
+                }`}
+              >
+                {b.earned ? '★ ' : '○ '}
+                {b.title} (+{b.xpBonus} XP)
+              </span>
+            ))}
+          </div>
+        </Card>
+
         <Card padding="md" className="rounded-[18px] border-[#8B2CF5]/25 bg-gradient-to-r from-[#8B2CF5]/[0.06] via-transparent to-[#D7FF00]/[0.05] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8B2CF5]">
               <Crown className="w-3.5 h-3.5" />
-              <span>Ready for Student / Pro?</span>
+              <span>Upgrade to Student (30% Off) or Pro</span>
             </div>
             <div className="text-sm font-semibold text-[var(--text-primary)]">
-              Unlock Governance Matrix Table · 15m Sprint Timer · 85% Benchmark Charts · CSV Exports · Siri Voice Copilot
+              Unlock Governance Matrix · 15m Sprint Timer · 85% Benchmark Charts · Resume PDF · Siri Voice Copilot
             </div>
           </div>
-          <Button
-            variant="primary"
-            size="sm"
-            className="shrink-0"
-            leftIcon={<Crown className="w-3.5 h-3.5 text-[#D7FF00]" />}
-            onClick={() => setPlanTier('pro')}
-          >
-            Switch to Student / Pro
-          </Button>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<GraduationCap className="w-3.5 h-3.5 text-[#D7FF00]" />}
+              onClick={() => openCheckout('student')}
+            >
+              Student ₹349/mo (-30%)
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Crown className="w-3.5 h-3.5 text-[#8B2CF5]" />}
+              onClick={() => openCheckout('pro')}
+            >
+              Pro ₹499/mo
+            </Button>
+          </div>
         </Card>
       </div>
     );

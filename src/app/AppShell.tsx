@@ -33,6 +33,8 @@ import {
   Building2,
   ShieldCheck,
   Crown,
+  GraduationCap,
+  Trophy,
 } from 'lucide-react';
 import { AppScreen, useWorkspace } from '../context/WorkspaceContext';
 import { useTheme } from '../context/ThemeContext';
@@ -42,6 +44,7 @@ import { AnimatedPrabodhaEmblem } from '../components/svg/PrabodhaMotionSVGs';
 import { Avatar, Badge } from '../components/ui/DisplayPrimitives';
 import { Button, IconButton } from '../components/ui/Button';
 import { CommandPalette, CommandItem } from '../components/ui/Overlays';
+import { UpgradeCheckoutModal } from './components/UpgradeCheckoutModal';
 
 interface NavItem {
   id: AppScreen;
@@ -81,9 +84,15 @@ const WORKSPACE_TRACKS = [
 const SCREEN_TITLES: Record<AppScreen, { title: string; subtitle: string }> = {
   overview: { title: 'Executive Overview', subtitle: 'Real-time capability readiness, SLA gaps, and execution velocity' },
   growth: { title: 'Personal Growth Graph', subtitle: 'Interactive capability, experience, and evidence network' },
-  career: { title: 'Career Intelligence', subtitle: 'Role benchmarks, alignment deltas, and target calibration' },
+  career: {
+    title: 'Career Studio',
+    subtitle: 'Role discovery, evidence-backed resumes, jobs & internships, applications, and interview prep',
+  },
   skills: { title: 'Skill Intelligence', subtitle: 'Verification confidence, subskill telemetry, and priority gaps' },
-  learn: { title: 'Personalized Learning', subtitle: 'Structured paths, focused lessons, and document study' },
+  learn: {
+    title: 'Knowledge Hub',
+    subtitle: 'Curated articles, courses, videos, playbooks, and saved learning resources',
+  },
   practice: { title: 'Practice Engine', subtitle: 'Applied scenarios, code exercises, and rubric feedback' },
   assessment: { title: 'Diagnostic Assessment', subtitle: 'Calibrated evaluations to upgrade AI-inferred skills' },
   mentor: { title: 'AI Mentor Copilot', subtitle: 'Contextual guidance anchored to your live skill graph' },
@@ -110,10 +119,18 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     focusMinutesToday,
     resetDemoState,
     planTier,
+    isProAccess,
     setPlanTier,
     freePromptsRemaining,
+    xp,
+    level,
+    levelTitle,
+    xpIntoLevel,
+    xpPerLevel,
+    subscription,
+    openCheckout,
   } = useWorkspace();
-  const isPro = planTier === 'pro';
+  const isPro = isProAccess;
   const { isDark, toggleTheme, reducedMotion: themeReducedMotion } = useTheme();
   const framerReduced = useReducedMotion();
   const shouldReduce = themeReducedMotion || Boolean(framerReduced);
@@ -235,7 +252,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   {isPro && <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" />}
                 </div>
                 <div className="text-[10px] font-medium text-[var(--text-muted)] truncate">
-                  {isPro ? activeTrack.name : 'Starter · Free Tier'}
+                  {planTier === 'pro'
+                    ? activeTrack.name
+                    : planTier === 'student'
+                    ? 'Student Pro · 30% Off'
+                    : 'Starter · Freemium'}
                 </div>
               </div>
             )}
@@ -353,60 +374,59 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           })}
         </nav>
 
-        {/* Live Telemetry & Tier Footer */}
+        {/* Live Gamification XP & Tier Footer */}
         <div className="p-3 border-t border-[var(--border-subtle)] space-y-2">
+          {!collapsed && (
+            <div className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] tabular-nums">
+                <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5 text-[#8B2CF5] dark:text-[#D7FF00]" />
+                  Lv {level} · {levelTitle}
+                </span>
+                <span className="font-mono text-[10px] text-[#8B2CF5] dark:text-[#C98AFF] font-semibold">
+                  {xp} XP
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#8B2CF5] to-[#D7FF00] transition-all duration-500"
+                  style={{ width: `${Math.round((xpIntoLevel / xpPerLevel) * 100)}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] tabular-nums">
+                <span>{xpPerLevel - xpIntoLevel} XP to Lv {level + 1}</span>
+                <span className="flex items-center gap-1">
+                  <Flame className="w-3 h-3 text-[#8B2CF5]" /> {streakDays}d
+                </span>
+              </div>
+            </div>
+          )}
+
           {!collapsed &&
             (isPro ? (
-              <button
-                type="button"
-                onClick={() => navigateTo('analytics')}
-                className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] hover:bg-[#E8D5FF]/40 dark:hover:bg-[#8B2CF5]/15 border border-[var(--border-subtle)] text-left transition-colors"
-              >
-                <div className="flex items-center justify-between text-[11px] tabular-nums">
-                  <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <Flame className="w-3.5 h-3.5 text-[#8B2CF5] dark:text-[#D7FF00]" />
-                    {streakDays}d Cadence
-                  </span>
-                  <span className="type-data text-[#8B2CF5] dark:text-[#C98AFF] font-semibold">
-                    {avgReadiness}% ready
-                  </span>
-                </div>
-                <div className="mt-1.5 h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#8B2CF5] to-[#D7FF00] transition-all duration-500"
-                    style={{ width: `${Math.min(100, Math.round((focusMinutesToday / 15) * 100))}%` }}
-                  />
-                </div>
-                <div className="mt-1 flex items-center justify-between text-[10px] text-[var(--text-muted)] tabular-nums">
-                  <span>Student / Pro · Unlimited</span>
-                  <span>{focusMinutesToday}/15m</span>
-                </div>
-              </button>
+              <div className="w-full p-2 rounded-[10px] bg-gradient-to-r from-[#8B2CF5]/15 to-[#00CCFF]/10 border border-[#8B2CF5]/25 text-[11px] flex items-center justify-between gap-2">
+                <span className="font-semibold text-[var(--text-primary)] truncate">
+                  {planTier === 'student' ? 'Student (-30%)' : 'Pro Edition'}
+                </span>
+                <span className="font-mono text-[10px] text-[#8B2CF5] dark:text-[#D7FF00] truncate">
+                  {subscription ? subscription.detail : `${avgReadiness}% ready`}
+                </span>
+              </div>
             ) : (
               <div className="w-full p-2.5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-[var(--text-primary)]">Free Edition</span>
+                  <span className="font-semibold text-[var(--text-primary)]">Freemium</span>
                   <span className="font-mono text-[10px] text-[#8B2CF5] font-semibold">
                     {freePromptsRemaining}/5 AI left
                   </span>
                 </div>
-                <div className="grid grid-cols-5 gap-1">
-                  {[0, 1, 2, 3, 4].map((slot) => (
-                    <span
-                      key={slot}
-                      className={`h-1 rounded-full ${
-                        slot < freePromptsRemaining ? 'bg-[#8B2CF5]' : 'bg-black/10 dark:bg-white/10'
-                      }`}
-                    />
-                  ))}
-                </div>
                 <button
                   type="button"
-                  onClick={() => setPlanTier('pro')}
+                  onClick={() => openCheckout('student')}
                   className="w-full h-7 rounded-[8px] bg-[#8B2CF5] hover:bg-[#9D4BFF] text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Crown className="w-3 h-3 text-[#D7FF00]" />
-                  <span>Switch to Student / Pro</span>
+                  <span>Upgrade (-30% Student)</span>
                 </button>
               </div>
             ))}
@@ -490,46 +510,75 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <Search className="w-4 h-4" />
             </IconButton>
 
-            {/* Live Tier UI Switcher: Free vs Student/Pro */}
+            {/* 3-Tier UI Switcher: Freemium | Student (-30%) | Pro */}
             <div
               role="group"
-              aria-label="Switch App UI Version"
+              aria-label="Switch App UI Edition"
               className="inline-flex items-center rounded-full bg-[var(--bg-subtle)] p-0.5 border border-[var(--border-subtle)]"
             >
-              <button
-                type="button"
-                onClick={() => setPlanTier('free')}
-                className={`relative px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
-                  !isPro ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {!isPro && (
-                  <motion.span
-                    layoutId="plan-tier-pill"
-                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                    className="absolute inset-0 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-subtle -z-10"
-                  />
-                )}
-                <span>Free</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPlanTier('pro')}
-                className={`relative px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
-                  isPro ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {isPro && (
-                  <motion.span
-                    layoutId="plan-tier-pill"
-                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                    className="absolute inset-0 rounded-full bg-[#8B2CF5] shadow-sm -z-10"
-                  />
-                )}
-                <Crown className={`w-3 h-3 ${isPro ? 'text-[#D7FF00]' : ''}`} />
-                <span>Student / Pro</span>
-              </button>
+              {(
+                [
+                  { id: 'free', label: 'Free' },
+                  { id: 'student', label: 'Student -30%' },
+                  { id: 'pro', label: 'Pro' },
+                ] as const
+              ).map((tierOption) => {
+                const active = planTier === tierOption.id;
+                return (
+                  <button
+                    key={tierOption.id}
+                    type="button"
+                    onClick={() => setPlanTier(tierOption.id)}
+                    className={`relative px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                      active
+                        ? tierOption.id === 'free'
+                          ? 'text-[var(--text-primary)]'
+                          : 'text-white'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="plan-tier-pill"
+                        transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                        className={`absolute inset-0 rounded-full -z-10 ${
+                          tierOption.id === 'free'
+                            ? 'bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-subtle'
+                            : tierOption.id === 'student'
+                            ? 'bg-gradient-to-r from-[#5B19C9] to-[#00A8E8] shadow-sm'
+                            : 'bg-[#8B2CF5] shadow-sm'
+                        }`}
+                      />
+                    )}
+                    {tierOption.id === 'student' && (
+                      <GraduationCap className={`w-3 h-3 ${active ? 'text-[#D7FF00]' : ''}`} />
+                    )}
+                    {tierOption.id === 'pro' && (
+                      <Crown className={`w-3 h-3 ${active ? 'text-[#D7FF00]' : ''}`} />
+                    )}
+                    <span>{tierOption.label}</span>
+                  </button>
+                );
+              })}
             </div>
+
+            {subscription && isPro && (
+              <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#10B981]/10 border border-[#10B981]/25 text-[11px] font-mono text-[#10B981]">
+                {subscription.detail}
+              </span>
+            )}
+
+            {!isPro && (
+              <Button
+                size="sm"
+                variant="primary"
+                className="hidden sm:inline-flex"
+                leftIcon={<Crown className="w-3.5 h-3.5 text-[#D7FF00]" />}
+                onClick={() => openCheckout('student')}
+              >
+                Pay / Upgrade
+              </Button>
+            )}
 
             {/* Quick CSV Report Export (Pro) */}
             {isPro && (
@@ -725,27 +774,28 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </div>
 
               <div className="flex flex-wrap items-center gap-2 tabular-nums">
+                <Badge tone="violet">
+                  Lv {level} · {xp} XP
+                </Badge>
                 {isPro ? (
                   <>
                     <Badge tone="lime" dot>
-                      Student / Pro · {avgReadiness}% Readiness
+                      {planTier === 'student' ? 'Student (-30%)' : 'Pro Edition'} · {avgReadiness}% Ready
                     </Badge>
-                    <Badge tone="violet">
-                      {streakDays}d Streak
-                    </Badge>
+                    <Badge tone="neutral">{streakDays}d Streak</Badge>
                   </>
                 ) : (
                   <>
                     <Badge tone="neutral" dot>
-                      Free Tier · Core Workspace
+                      Freemium · Starter UI
                     </Badge>
                     <button
                       type="button"
-                      onClick={() => setPlanTier('pro')}
+                      onClick={() => openCheckout('student')}
                       className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#8B2CF5] text-white text-[11px] font-semibold hover:bg-[#9D4BFF] transition-colors"
                     >
                       <Crown className="w-3 h-3 text-[#D7FF00]" />
-                      <span>Switch to Student / Pro</span>
+                      <span>Unlock Student (-30%) / Pro</span>
                     </button>
                   </>
                 )}
@@ -899,6 +949,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       {/* Command Palette */}
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} />
+
+      {/* Upgrade & Real Payment Checkout Modal */}
+      <UpgradeCheckoutModal />
 
       {/* Toast Feedback */}
       <AnimatePresence>

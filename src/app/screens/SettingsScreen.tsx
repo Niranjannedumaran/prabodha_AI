@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Crown } from 'lucide-react';
+import { Check, Crown, GraduationCap } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Card, Badge, Avatar } from '../../components/ui/DisplayPrimitives';
@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Input, Textarea, Switch, Select } from '../../components/ui/FormControls';
 
 export const SettingsScreen: React.FC = () => {
-  const { profile, updateProfile, showToast, planTier, setPlanTier } = useWorkspace();
+  const { profile, updateProfile, showToast, planTier, setPlanTier, subscription, openCheckout } = useWorkspace();
   const { theme, setTheme, reducedMotion, setReducedMotion } = useTheme();
 
   const [form, setForm] = useState({
@@ -114,57 +114,79 @@ export const SettingsScreen: React.FC = () => {
         <Card padding="lg" className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="type-section-title text-[var(--text-primary)]">Workspace UI Edition</h3>
-              <p className="text-xs text-[var(--text-muted)]">Switch live between Free Tier and Student / Pro UI</p>
+              <h3 className="type-section-title text-[var(--text-primary)]">Workspace Edition & Billing</h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Switch between Freemium, Student (30% off), and Pro UIs
+              </p>
             </div>
-            <Badge tone={planTier === 'pro' ? 'violet' : 'neutral'}>
-              {planTier === 'pro' ? 'Student / Pro' : 'Free Tier'}
+            <Badge tone={planTier === 'free' ? 'neutral' : 'violet'}>
+              {planTier === 'student' ? 'Student (-30%)' : planTier === 'pro' ? 'Pro' : 'Freemium'}
             </Badge>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
               onClick={() => setPlanTier('free')}
-              className={`p-3.5 rounded-[12px] border text-left transition-all ${
+              className={`p-3 rounded-[12px] border text-left transition-all ${
                 planTier === 'free'
                   ? 'border-[#8B2CF5] bg-[#E8D5FF]/35 dark:bg-[#8B2CF5]/20 ring-1 ring-[#8B2CF5]'
                   : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-[var(--text-primary)]">Free Tier</span>
-                {planTier === 'free' && <Check className="w-4 h-4 text-[#8B2CF5]" />}
+                <span className="text-xs font-bold text-[var(--text-primary)]">Freemium</span>
+                {planTier === 'free' && <Check className="w-3.5 h-3.5 text-[#8B2CF5]" />}
               </div>
-              <ul className="mt-2 space-y-1 text-[11px] text-[var(--text-secondary)]">
-                <li>• Starter Overview UI</li>
-                <li>• 5 AI Mentor prompts / day</li>
-                <li>• Core Learn & Roadmap</li>
-              </ul>
+              <div className="font-mono text-[11px] text-[var(--text-muted)] mt-1">₹0 / mo</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPlanTier('student')}
+              className={`p-3 rounded-[12px] border text-left transition-all ${
+                planTier === 'student'
+                  ? 'border-[#8B2CF5] bg-[#8B2CF5]/15 ring-1 ring-[#8B2CF5]'
+                  : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1">
+                  <GraduationCap className="w-3.5 h-3.5 text-[#8B2CF5]" /> Student
+                </span>
+                {planTier === 'student' && <Check className="w-3.5 h-3.5 text-[#8B2CF5]" />}
+              </div>
+              <div className="font-mono text-[11px] text-[#8B2CF5] mt-1">₹349/mo (-30%)</div>
             </button>
 
             <button
               type="button"
               onClick={() => setPlanTier('pro')}
-              className={`p-3.5 rounded-[12px] border text-left transition-all ${
+              className={`p-3 rounded-[12px] border text-left transition-all ${
                 planTier === 'pro'
                   ? 'border-[#8B2CF5] bg-[#8B2CF5]/15 ring-1 ring-[#8B2CF5]'
                   : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5">
-                  <Crown className="w-3.5 h-3.5 text-[#8B2CF5] dark:text-[#D7FF00]" />
-                  Student / Pro
+                <span className="text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1">
+                  <Crown className="w-3.5 h-3.5 text-[#8B2CF5]" /> Pro
                 </span>
-                {planTier === 'pro' && <Check className="w-4 h-4 text-[#8B2CF5]" />}
+                {planTier === 'pro' && <Check className="w-3.5 h-3.5 text-[#8B2CF5]" />}
               </div>
-              <ul className="mt-2 space-y-1 text-[11px] text-[var(--text-secondary)]">
-                <li>• Capability Matrix & CSV Export</li>
-                <li>• Unlimited AI Modes & Voice</li>
-                <li>• Full Analytics & Focus Timer</li>
-              </ul>
+              <div className="font-mono text-[11px] text-[var(--text-muted)] mt-1">₹499 / mo</div>
             </button>
+          </div>
+
+          <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-[var(--text-secondary)]">
+              {subscription
+                ? `Active payment: ${subscription.detail} (${subscription.txId})`
+                : 'No active Card or UPI method linked yet.'}
+            </span>
+            <Button size="sm" variant="primary" onClick={() => openCheckout('student')}>
+              {subscription ? 'Change Card / UPI' : 'Open Payment Checkout'}
+            </Button>
           </div>
         </Card>
 

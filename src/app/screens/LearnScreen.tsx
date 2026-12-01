@@ -1,24 +1,80 @@
-import React, { useState } from 'react';
-import { BookOpen, CheckCircle2, FileText, Sparkles, Upload, ArrowLeft, ArrowRight, Bookmark } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  BookOpen,
+  CheckCircle2,
+  FileText,
+  Sparkles,
+  Upload,
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  Newspaper,
+  PlayCircle,
+  Compass,
+  Clock,
+  Check,
+} from 'lucide-react';
 import { DOCUMENT_MOCKS, DocumentMock, LearningLesson, LearningPath } from '../../data/prabodhaData';
+import {
+  KNOWLEDGE_ARTICLES,
+  KNOWLEDGE_GUIDES,
+  KNOWLEDGE_VIDEOS,
+  KnowledgeArticle,
+} from '../../data/careerStudioData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
-import { Textarea } from '../../components/ui/FormControls';
+import { Checkbox, Textarea } from '../../components/ui/FormControls';
 import { LearningConceptConnectionsSVG } from '../../components/svg/PrabodhaMotionSVGs';
 
+type LearnTab =
+  | 'articles'
+  | 'courses'
+  | 'videos'
+  | 'guides'
+  | 'saved'
+  | 'lesson'
+  | 'documents';
+
 export const LearnScreen: React.FC = () => {
-  const { learningPaths, toggleLessonComplete, showToast } = useWorkspace();
-  const [tab, setTab] = useState<'paths' | 'lesson' | 'documents'>('paths');
+  const {
+    learningPaths,
+    toggleLessonComplete,
+    skills,
+    savedResourceIds,
+    toggleSaveResource,
+    readArticleIds,
+    markArticleRead,
+    logFocusMinutes,
+    showToast,
+  } = useWorkspace();
+
+  const [tab, setTab] = useState<LearnTab>('articles');
+  const [articleCat, setArticleCat] = useState<string>('All');
+  const [activeArticle, setActiveArticle] = useState<KnowledgeArticle | null>(null);
+  const [expandedAiId, setExpandedAiId] = useState<string | null>('art-1');
+
+  const [guideChecks, setGuideChecks] = useState<Record<string, boolean>>({
+    'guide-1-0': true,
+    'guide-1-1': true,
+  });
+
   const [activePath, setActivePath] = useState<LearningPath>(learningPaths[0]);
   const [activeLesson, setActiveLesson] = useState<LearningLesson>(learningPaths[0].modules[0].lessons[1]);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [checkedAnswer, setCheckedAnswer] = useState(false);
   const [notes, setNotes] = useState('Keep ephemeral form drafts local; lift only shared milestone state.');
-  const [savedIds, setSavedIds] = useState<string[]>(['les-1']);
 
   const [selectedDoc, setSelectedDoc] = useState<DocumentMock>(DOCUMENT_MOCKS[0]);
   const [docAnswer, setDocAnswer] = useState<string | null>(null);
+
+  const biggestGap = useMemo(
+    () =>
+      [...skills].sort(
+        (a, b) => b.targetLevel - b.currentLevel - (a.targetLevel - a.currentLevel)
+      )[0],
+    [skills]
+  );
 
   const currentPathState = learningPaths.find((p) => p.id === activePath.id) ?? learningPaths[0];
   const allLessonsInPath = currentPathState.modules.flatMap((m) => m.lessons);
@@ -33,46 +89,258 @@ export const LearnScreen: React.FC = () => {
     setTab('lesson');
   };
 
-  const toggleSave = (id: string) => {
-    setSavedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-    showToast('Saved content updated.');
-  };
+  const filteredArticles = useMemo(() => {
+    if (articleCat === 'All') return KNOWLEDGE_ARTICLES;
+    return KNOWLEDGE_ARTICLES.filter((a) => a.category === articleCat);
+  }, [articleCat]);
+
+  const savedArticles = KNOWLEDGE_ARTICLES.filter((a) => savedResourceIds.includes(a.id));
+  const savedVideos = KNOWLEDGE_VIDEOS.filter((v) => savedResourceIds.includes(v.id));
+  const savedGuides = KNOWLEDGE_GUIDES.filter((g) => savedResourceIds.includes(g.id));
+  const savedLessons = learningPaths.flatMap((p) =>
+    p.modules.flatMap((m) =>
+      m.lessons
+        .filter((l) => savedResourceIds.includes(l.id))
+        .map((l) => ({ path: p, lesson: l }))
+    )
+  );
+  const totalSaved = savedArticles.length + savedVideos.length + savedGuides.length + savedLessons.length;
 
   return (
     <div className="space-y-6">
+      {/* Personalized Recommendation Banner */}
+      <Card variant="dark" padding="md" className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Badge tone="lime">Personalized for Gap</Badge>
+            <span className="font-mono text-[11px] text-[#C98AFF]">
+              {biggestGap.name}: {biggestGap.currentLevel}% / {biggestGap.targetLevel}%
+            </span>
+          </div>
+          <h2 className="text-base sm:text-lg font-display font-bold text-[#FAF8FF]">
+            Knowledge Hub — Curated Articles, Courses, Videos & Playbooks
+          </h2>
+        </div>
+        <Button
+          size="sm"
+          variant="lime"
+          rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+          onClick={() => {
+            const match =
+              KNOWLEDGE_ARTICLES.find((a) => a.relatedSkill === biggestGap.name) ??
+              KNOWLEDGE_ARTICLES[1];
+            setActiveArticle(match);
+            setTab('articles');
+          }}
+        >
+          Read Top Gap Article
+        </Button>
+      </Card>
+
+      {/* Knowledge Hub Navigation Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Tabs
           activeId={tab}
-          onChange={(id) => setTab(id as 'paths' | 'lesson' | 'documents')}
+          onChange={(id) => {
+            setTab(id as LearnTab);
+            if (id !== 'articles') setActiveArticle(null);
+          }}
           items={[
-            { id: 'paths', label: 'Learning Home & Paths', icon: <BookOpen className="w-3.5 h-3.5" /> },
+            { id: 'articles', label: 'Articles', icon: <Newspaper className="w-3.5 h-3.5" /> },
+            { id: 'courses', label: 'Courses', icon: <BookOpen className="w-3.5 h-3.5" /> },
+            { id: 'videos', label: 'Videos', icon: <PlayCircle className="w-3.5 h-3.5" /> },
+            { id: 'guides', label: 'Guides', icon: <Compass className="w-3.5 h-3.5" /> },
+            { id: 'saved', label: `Saved (${totalSaved})`, icon: <Bookmark className="w-3.5 h-3.5" /> },
             { id: 'lesson', label: 'Lesson Reader', icon: <Sparkles className="w-3.5 h-3.5" /> },
-            { id: 'documents', label: 'Document Learning', icon: <FileText className="w-3.5 h-3.5" /> },
+            { id: 'documents', label: 'Document Study', icon: <FileText className="w-3.5 h-3.5" /> },
           ]}
         />
       </div>
 
-      {tab === 'paths' && (
-        <div className="space-y-6">
-          {/* Continue Learning Banner */}
-          <Card variant="dark" padding="lg" className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-xl">
-              <Badge tone="lime">Continue Learning</Badge>
-              <h2 className="text-xl font-display font-bold text-[#FAF8FF]">
-                {currentPathState.modules[0].lessons[1]?.title ?? currentPathState.title}
-              </h2>
-              <p className="text-sm text-[#C8BEDE]">{currentPathState.objective}</p>
+      {/* 1. ARTICLES TAB */}
+      {tab === 'articles' &&
+        (activeArticle ? (
+          <Card padding="lg" className="max-w-3xl mx-auto space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
+              <Button
+                size="sm"
+                variant="ghost"
+                leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
+                onClick={() => setActiveArticle(null)}
+              >
+                All Articles
+              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<Bookmark className="w-3.5 h-3.5" />}
+                  onClick={() => toggleSaveResource(activeArticle.id)}
+                >
+                  {savedResourceIds.includes(activeArticle.id) ? 'Saved' : 'Save'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant={readArticleIds.includes(activeArticle.id) ? 'secondary' : 'primary'}
+                  leftIcon={<Check className="w-3.5 h-3.5" />}
+                  onClick={() => {
+                    markArticleRead(activeArticle.id);
+                    logFocusMinutes(activeArticle.readMinutes);
+                  }}
+                >
+                  {readArticleIds.includes(activeArticle.id) ? 'Read ✓' : `Mark Read (+${activeArticle.readMinutes}m)`}
+                </Button>
+              </div>
             </div>
-            <Button
-              variant="lime"
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              onClick={() => openLesson(currentPathState, currentPathState.modules[0].lessons[1] ?? currentPathState.modules[0].lessons[0])}
-            >
-              Resume Lesson
-            </Button>
-          </Card>
 
-          {/* Learning Paths Grid */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="violet">{activeArticle.category}</Badge>
+                <Badge tone="neutral">{activeArticle.relatedSkill}</Badge>
+                <span className="font-mono text-xs text-[var(--text-muted)]">
+                  {activeArticle.readMinutes} min read · {activeArticle.published}
+                </span>
+              </div>
+              <h1 className="type-page-title text-[var(--text-primary)]">{activeArticle.title}</h1>
+              <p className="text-xs text-[var(--text-muted)]">By {activeArticle.author}</p>
+            </div>
+
+            {/* AI-Generated Key Takeaways */}
+            <div className="p-4 rounded-[14px] bg-[#E8D5FF]/30 dark:bg-[#8B2CF5]/15 border border-[#8B2CF5]/25 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8B2CF5]">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>AI-Generated Summary</span>
+              </div>
+              <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--text-primary)] list-disc pl-4">
+                {activeArticle.aiSummary.map((pt) => (
+                  <li key={pt}>{pt}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-4 text-[15px] leading-[1.75] text-[var(--text-secondary)]">
+              {activeArticle.body.map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
+            </div>
+          </Card>
+        ) : (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              {['All', 'Architecture', 'Performance', 'TypeScript', 'System Design'].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setArticleCat(cat)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                    articleCat === cat
+                      ? 'bg-[#8B2CF5] text-white border-[#8B2CF5]'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {filteredArticles.map((art) => {
+                const isRead = readArticleIds.includes(art.id);
+                const isSaved = savedResourceIds.includes(art.id);
+                const showAi = expandedAiId === art.id;
+                const progressVal = isRead ? 100 : art.progress;
+
+                return (
+                  <Card key={art.id} padding="lg" className="flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Badge tone="violet">{art.category}</Badge>
+                          {isRead && <Badge tone="success">Read</Badge>}
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                          <span className="inline-flex items-center gap-1 font-mono">
+                            <Clock className="w-3 h-3" /> {art.readMinutes}m
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Bookmark article"
+                            onClick={() => toggleSaveResource(art.id)}
+                            className={`p-1 rounded transition-colors ${
+                              isSaved ? 'text-[#8B2CF5]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveArticle(art)}
+                        className="text-left group"
+                      >
+                        <h3 className="type-card-title text-[var(--text-primary)] group-hover:text-[#8B2CF5] transition-colors">
+                          {art.title}
+                        </h3>
+                      </button>
+
+                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                        {art.excerpt}
+                      </p>
+
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[11px] text-[var(--text-muted)]">
+                          <span>Skill: {art.relatedSkill}</span>
+                          <span className="font-mono">{progressVal}% read</span>
+                        </div>
+                        <ProgressBar value={progressVal} size="sm" />
+                      </div>
+
+                      {showAi && (
+                        <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[#8B2CF5]/20 space-y-1.5">
+                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8B2CF5]">
+                            <Sparkles className="w-3 h-3" />
+                            <span>AI Summary</span>
+                          </div>
+                          <ul className="space-y-1 text-xs text-[var(--text-secondary)] list-disc pl-4">
+                            {art.aiSummary.map((pt) => (
+                              <li key={pt}>{pt}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedAiId(showAi ? null : art.id)}
+                        className="text-xs font-medium text-[#8B2CF5] hover:underline inline-flex items-center gap-1"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        <span>{showAi ? 'Hide AI Summary' : 'AI Summary'}</span>
+                      </button>
+
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                        onClick={() => setActiveArticle(art)}
+                      >
+                        Read Article
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
+      {/* 2. COURSES TAB (existing Learning Paths) */}
+      {tab === 'courses' && (
+        <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {learningPaths.map((path) => (
               <Card key={path.id} padding="lg" className="space-y-4">
@@ -108,12 +376,15 @@ export const LearnScreen: React.FC = () => {
                           <button
                             type="button"
                             aria-label="Save lesson"
-                            onClick={() => toggleSave(les.id)}
+                            onClick={() => toggleSaveResource(les.id)}
                             className={`p-1 rounded ${
-                              savedIds.includes(les.id) ? 'text-[#8B2CF5]' : 'text-[var(--text-muted)]'
+                              savedResourceIds.includes(les.id) ? 'text-[#8B2CF5]' : 'text-[var(--text-muted)]'
                             }`}
                           >
-                            <Bookmark className="w-3.5 h-3.5" />
+                            <Bookmark
+                              className="w-3.5 h-3.5"
+                              fill={savedResourceIds.includes(les.id) ? 'currentColor' : 'none'}
+                            />
                           </button>
                         </div>
                       </div>
@@ -126,10 +397,175 @@ export const LearnScreen: React.FC = () => {
         </div>
       )}
 
+      {/* 3. VIDEOS TAB */}
+      {tab === 'videos' && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {KNOWLEDGE_VIDEOS.map((vid) => {
+            const isSaved = savedResourceIds.includes(vid.id);
+            return (
+              <Card key={vid.id} padding="md" className="flex flex-col justify-between space-y-4">
+                <div className="space-y-3">
+                  <div className="h-32 rounded-[12px] bg-[#090511] border border-[#8B2CF5]/30 flex flex-col items-center justify-center relative overflow-hidden">
+                    <PlayCircle className="w-10 h-10 text-[#D7FF00]" />
+                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 font-mono text-[10px] text-white">
+                      {vid.duration}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge tone="violet">{vid.relatedSkill}</Badge>
+                    <button
+                      type="button"
+                      onClick={() => toggleSaveResource(vid.id)}
+                      className={isSaved ? 'text-[#8B2CF5]' : 'text-[var(--text-muted)]'}
+                      aria-label="Save video"
+                    >
+                      <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
+                  <h3 className="type-card-title text-[var(--text-primary)]">{vid.title}</h3>
+                  <p className="text-xs text-[var(--text-muted)]">{vid.instructor}</p>
+                  <ul className="space-y-1 text-xs text-[var(--text-secondary)] list-disc pl-4">
+                    {vid.takeaways.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+                  <ProgressBar value={vid.watchedPercent} showLabel size="sm" />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="w-full"
+                    onClick={() => {
+                      logFocusMinutes(10);
+                      showToast(`Playing "${vid.title}" (+10m focus logged).`);
+                    }}
+                  >
+                    Watch Walkthrough
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 4. GUIDES TAB */}
+      {tab === 'guides' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {KNOWLEDGE_GUIDES.map((guide) => {
+            const isSaved = savedResourceIds.includes(guide.id);
+            const doneCount = guide.checklist.filter((_, idx) => guideChecks[`${guide.id}-${idx}`]).length;
+            const pct = Math.round((doneCount / guide.checklist.length) * 100);
+            return (
+              <Card key={guide.id} padding="lg" className="space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <Badge tone="violet">{guide.relatedSkill}</Badge>
+                    <h3 className="type-section-title text-[var(--text-primary)] mt-2">{guide.title}</h3>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">{guide.summary}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleSaveResource(guide.id)}
+                    className={isSaved ? 'text-[#8B2CF5]' : 'text-[var(--text-muted)]'}
+                    aria-label="Save guide"
+                  >
+                    <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
+                  </button>
+                </div>
+
+                <ProgressBar value={pct} showLabel size="sm" />
+
+                <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+                  {guide.checklist.map((item, idx) => {
+                    const key = `${guide.id}-${idx}`;
+                    return (
+                      <Checkbox
+                        key={key}
+                        checked={Boolean(guideChecks[key])}
+                        onChange={() =>
+                          setGuideChecks((prev) => ({ ...prev, [key]: !prev[key] }))
+                        }
+                        label={item}
+                      />
+                    );
+                  })}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 5. SAVED RESOURCES TAB */}
+      {tab === 'saved' && (
+        <div className="space-y-4">
+          {totalSaved === 0 ? (
+            <Card padding="lg" className="text-center py-12 text-sm text-[var(--text-muted)]">
+              No saved resources yet. Bookmark articles, courses, videos, or guides to build your study queue.
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {savedArticles.map((art) => (
+                <Card key={art.id} padding="md" className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <Badge tone="violet">Article · {art.readMinutes}m</Badge>
+                    <h4 className="text-sm font-semibold text-[var(--text-primary)] mt-1 truncate">{art.title}</h4>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setActiveArticle(art);
+                      setTab('articles');
+                    }}
+                  >
+                    Open
+                  </Button>
+                </Card>
+              ))}
+              {savedLessons.map(({ path, lesson }) => (
+                <Card key={lesson.id} padding="md" className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <Badge tone="neutral">Course Lesson · {lesson.duration}</Badge>
+                    <h4 className="text-sm font-semibold text-[var(--text-primary)] mt-1 truncate">{lesson.title}</h4>
+                  </div>
+                  <Button size="sm" variant="secondary" onClick={() => openLesson(path, lesson)}>
+                    Open
+                  </Button>
+                </Card>
+              ))}
+              {savedVideos.map((vid) => (
+                <Card key={vid.id} padding="md" className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <Badge tone="lime">Video · {vid.duration}</Badge>
+                    <h4 className="text-sm font-semibold text-[var(--text-primary)] mt-1 truncate">{vid.title}</h4>
+                  </div>
+                  <Button size="sm" variant="secondary" onClick={() => setTab('videos')}>
+                    Watch
+                  </Button>
+                </Card>
+              ))}
+              {savedGuides.map((g) => (
+                <Card key={g.id} padding="md" className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <Badge tone="info">Guide · {g.stepsCount} steps</Badge>
+                    <h4 className="text-sm font-semibold text-[var(--text-primary)] mt-1 truncate">{g.title}</h4>
+                  </div>
+                  <Button size="sm" variant="secondary" onClick={() => setTab('guides')}>
+                    Open
+                  </Button>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 6. LESSON READER TAB */}
       {tab === 'lesson' && currentLessonState && (
-        /* 3-Column Clean Lesson Experience */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Topic Navigation */}
           <Card padding="sm" className="lg:col-span-3 space-y-2">
             <div className="px-2 py-1 type-label text-[var(--text-muted)]">Module Topics</div>
             {allLessonsInPath.map((les, idx) => {
@@ -153,7 +589,6 @@ export const LearnScreen: React.FC = () => {
             })}
           </Card>
 
-          {/* Center: Clean Lesson Reading */}
           <Card padding="lg" className="lg:col-span-6 space-y-6">
             <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
               <div>
@@ -205,7 +640,6 @@ export const LearnScreen: React.FC = () => {
               </ul>
             </div>
 
-            {/* Knowledge Check */}
             <div className="p-5 rounded-[14px] border border-[#8B2CF5]/30 bg-[#E8D5FF]/20 dark:bg-[#8B2CF5]/10 space-y-3">
               <div className="type-label text-[#8B2CF5]">Knowledge Check</div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">
@@ -275,7 +709,6 @@ export const LearnScreen: React.FC = () => {
             </div>
           </Card>
 
-          {/* Right: Contextual AI Assistance & Notes */}
           <Card padding="md" className="lg:col-span-3 space-y-4">
             <div className="flex items-center gap-2 text-[#8B2CF5]">
               <Sparkles className="w-4 h-4" />
@@ -305,8 +738,8 @@ export const LearnScreen: React.FC = () => {
         </div>
       )}
 
+      {/* 7. DOCUMENT STUDY TAB */}
       {tab === 'documents' && (
-        /* Document Learning Mock Upload */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 space-y-3">
             <Card variant="subtle" className="border-dashed border-2 text-center py-6 space-y-2">
@@ -370,7 +803,7 @@ export const LearnScreen: React.FC = () => {
               </div>
               {docAnswer && (
                 <div className="p-4 rounded-[12px] bg-[#E8D5FF]/35 dark:bg-[#8B2CF5]/15 border border-[#8B2CF5]/25 text-sm text-[var(--text-primary)]">
-                  <div className="type-label text-[#8B2CF5] mb-1">Simulated Explanation</div>
+                  <div className="type-label text-[#8B2CF5] mb-1">Contextual Explanation</div>
                   {docAnswer}
                 </div>
               )}
