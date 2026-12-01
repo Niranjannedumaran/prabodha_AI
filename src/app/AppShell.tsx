@@ -403,9 +403,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
         {/* Enterprise Topbar */}
-        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <IconButton
               label="Open navigation menu"
@@ -585,6 +585,31 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </button>
           </div>
         </header>
+
+        {/* Sticky Horizontal Module Nav Tabs (Mobile / Tablet) */}
+        <div
+          aria-label="Workspace module tabs"
+          className="lg:hidden sticky top-16 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl px-3 py-2 flex items-center gap-1.5 overflow-x-auto"
+        >
+          {NAV_ITEMS.map((item) => {
+            const active = screen === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigateTo(item.id)}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-[#8B2CF5] text-white shadow-sm'
+                    : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
         {/* Main Content Area */}
         <main
