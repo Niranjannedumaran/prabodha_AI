@@ -1,19 +1,83 @@
-import React, { useState } from 'react';
-import { Send, Plus, Search, Paperclip, Sparkles, Target, Layers, Map } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import {
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Copy,
+  Layers,
+  Map,
+  Mic,
+  PanelLeft,
+  Paperclip,
+  Plus,
+  RotateCw,
+  Search,
+  Sparkles,
+  Target,
+  ThumbsUp,
+  X,
+} from 'lucide-react';
 import { MentorMode, CAREER_ROLES } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { Card, Badge, Avatar } from '../../components/ui/DisplayPrimitives';
-import { Button, IconButton } from '../../components/ui/Button';
-import { Input } from '../../components/ui/FormControls';
+import { useTheme } from '../../context/ThemeContext';
 
-const MODES: MentorMode[] = ['Learn', 'Practice', 'Evaluate', 'Plan', 'Reflect'];
+const MODES: { id: MentorMode; desc: string }[] = [
+  { id: 'Plan', desc: 'Sequence weekly priorities & milestones' },
+  { id: 'Learn', desc: 'First-principles explanations & mental models' },
+  { id: 'Practice', desc: 'Hands-on coding & refactoring drills' },
+  { id: 'Evaluate', desc: 'Calibrate readiness against role benchmarks' },
+  { id: 'Reflect', desc: 'Review progress & surface blind spots' },
+];
 
-const SUGGESTED_PROMPTS: Record<MentorMode, string> = {
-  Learn: 'Explain compound component state boundaries with a clean example.',
-  Practice: 'Give me a 10-minute refactor drill for React Component Architecture.',
-  Evaluate: 'Evaluate my readiness for Senior Frontend Systems Engineer.',
-  Plan: 'What is my best 3-step sequence for this week?',
-  Reflect: 'Summarize my recent progress and highlight my biggest blind spot.',
+const STARTER_CARDS: { title: string; prompt: string; mode: MentorMode }[] = [
+  {
+    title: 'Prioritize my week',
+    prompt: 'What is my highest-leverage 3-step sequence for this week?',
+    mode: 'Plan',
+  },
+  {
+    title: 'State architecture drill',
+    prompt: 'Give me a 10-minute refactor drill for React Component Architecture.',
+    mode: 'Practice',
+  },
+  {
+    title: 'Check role readiness',
+    prompt: 'Evaluate my readiness for Senior Frontend Systems Engineer.',
+    mode: 'Evaluate',
+  },
+  {
+    title: 'Close Web Perf gap',
+    prompt: 'Explain the fastest way to turn my AI-inferred Web Performance score into verified proof.',
+    mode: 'Learn',
+  },
+];
+
+const VOICE_SAMPLES = [
+  'What should I focus on in the next 15 minutes to move closer to Senior Frontend?',
+  'Give me a focused practice drill to strengthen React state boundaries.',
+];
+
+/** Apple Intelligence / Gemini style ambient orb */
+const IntelligenceOrb: React.FC<{ thinking?: boolean; size?: 'sm' | 'lg' }> = ({
+  thinking = false,
+  size = 'sm',
+}) => {
+  const dim = size === 'lg' ? 'w-14 h-14' : 'w-7 h-7';
+  const iconDim = size === 'lg' ? 'w-6 h-6' : 'w-3.5 h-3.5';
+  return (
+    <div className={`relative ${dim} shrink-0 flex items-center justify-center`}>
+      <span
+        className={`absolute inset-0 rounded-full bg-gradient-to-tr from-[#5B19C9] via-[#8B2CF5] to-[#00CCFF] opacity-85 ${
+          thinking ? 'animate-spin' : ''
+        }`}
+        style={{ filter: size === 'lg' ? 'blur(6px)' : 'blur(2px)' }}
+      />
+      <span className="relative inset-[2px] w-[calc(100%-3px)] h-[calc(100%-3px)] rounded-full bg-[#090511] flex items-center justify-center border border-white/20">
+        <Sparkles className={`${iconDim} text-[#E8D5FF] ${thinking ? 'animate-pulse' : ''}`} />
+      </span>
+    </div>
+  );
 };
 
 export const MentorScreen: React.FC = () => {
@@ -24,13 +88,28 @@ export const MentorScreen: React.FC = () => {
     profile,
     skills,
     roadmap,
+    navigateTo,
     showToast,
   } = useWorkspace();
+  const { reducedMotion: themeReduced } = useTheme();
+  const shouldReduce = themeReduced || Boolean(useReducedMotion());
 
   const [activeConvId, setActiveConvId] = useState(conversations[0].id);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
+  const [contextOpen, setContextOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mode, setMode] = useState<MentorMode>('Plan');
   const [draft, setDraft] = useState('');
+  const [listening, setListening] = useState(false);
+  const [thinkingMsgId, setThinkingMsgId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const modeMenuRef = useRef<HTMLDivElement>(null);
+  const contextRef = useRef<HTMLDivElement>(null);
 
   const activeConv = conversations.find((c) => c.id === activeConvId) ?? conversations[0];
   const filteredConvs = conversations.filter((c) =>
@@ -41,177 +120,520 @@ export const MentorScreen: React.FC = () => {
   const currentMilestone = roadmap.find((m) => m.status === 'current') ?? roadmap[0];
   const relatedSkill = skills.find((s) => s.name === activeConv.relatedSkill) ?? skills[0];
 
-  const handleSend = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const trimmed = draft.trim();
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: shouldReduce ? 'auto' : 'smooth' });
+  }, [activeConv.messages.length, thinkingMsgId, shouldReduce]);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) {
+        setModeMenuOpen(false);
+      }
+      if (contextRef.current && !contextRef.current.contains(e.target as Node)) {
+        setContextOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, []);
+
+  // Auto-resize composer textarea
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [draft]);
+
+  const submitPrompt = (text: string, chosenMode: MentorMode = mode) => {
+    const trimmed = text.trim();
     if (!trimmed) return;
-    sendMentorMessage(activeConv.id, trimmed, mode);
+    const prevLastId = activeConv.messages[activeConv.messages.length - 1]?.id;
+    sendMentorMessage(activeConv.id, trimmed, chosenMode);
     setDraft('');
+    setThinkingMsgId(prevLastId ?? 'pending');
+    window.setTimeout(() => {
+      setThinkingMsgId(null);
+    }, shouldReduce ? 50 : 480);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitPrompt(draft);
+    }
+  };
+
+  const toggleVoiceInput = () => {
+    if (listening) {
+      setListening(false);
+      return;
+    }
+    setListening(true);
+    window.setTimeout(() => {
+      setListening(false);
+      const sample = VOICE_SAMPLES[Math.floor(Math.random() * VOICE_SAMPLES.length)];
+      setDraft(sample);
+      textareaRef.current?.focus();
+    }, 1400);
+  };
+
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId(null), 1800);
+    } catch {
+      showToast('Copied response.');
+    }
+  };
+
+  const handleNewChat = () => {
+    const id = createConversation('New Growth Session', relatedSkill.name);
+    setActiveConvId(id);
+    setSidebarOpen(false);
+  };
+
+  const isFreshThread = activeConv.messages.length <= 1;
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-      {/* Left: Conversation Sidebar */}
-      <Card padding="sm" className="lg:col-span-3 flex flex-col gap-3">
-        <Button
-          variant="primary"
-          size="sm"
-          leftIcon={<Plus className="w-4 h-4" />}
-          onClick={() => {
-            const id = createConversation();
-            setActiveConvId(id);
-          }}
-        >
-          New Conversation
-        </Button>
-
-        <Input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search threads..."
-          leftSlot={<Search className="w-3.5 h-3.5" />}
-        />
-
-        <div className="space-y-1.5 flex-1 overflow-y-auto max-h-[420px]">
-          {filteredConvs.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setActiveConvId(c.id)}
-              className={`w-full text-left p-2.5 rounded-[10px] border transition-colors ${
-                c.id === activeConv.id
-                  ? 'border-[#8B2CF5]/40 bg-[#E8D5FF]/45 dark:bg-[#8B2CF5]/20'
-                  : 'border-transparent hover:bg-[var(--bg-subtle)]'
-              }`}
-            >
-              <div className="text-xs font-semibold text-[var(--text-primary)] truncate">{c.title}</div>
-              <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] mt-1">
-                <span className="truncate">{c.relatedSkill}</span>
-                <span>{c.updatedAt}</span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      {/* Center: Chat Workspace */}
-      <Card padding="none" className="lg:col-span-6 flex flex-col min-h-[540px] overflow-hidden">
-        {/* Mode Switcher */}
-        <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-subtle)]/50">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#8B2CF5]" />
-            <span className="text-xs font-semibold text-[var(--text-primary)]">Mentor Mode:</span>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {MODES.map((m) => (
+    <div className="relative flex h-[calc(100vh-11.5rem)] min-h-[580px] rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden shadow-card">
+      {/* Collapsible Threads Rail (Claude / ChatGPT style) */}
+      <AnimatePresence initial={false}>
+        {sidebarOpen && (
+          <motion.aside
+            initial={shouldReduce ? false : { width: 0, opacity: 0 }}
+            animate={{ width: 264, opacity: 1 }}
+            exit={shouldReduce ? undefined : { width: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 flex flex-col overflow-hidden z-20"
+          >
+            <div className="p-3 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]">
               <button
-                key={m}
                 type="button"
-                onClick={() => setMode(m)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
-                  mode === m
-                    ? 'bg-[#8B2CF5] text-white'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
+                onClick={handleNewChat}
+                className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-elevated)] hover:border-[#8B2CF5]/50 border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2 transition-colors"
               >
-                {m}
+                <Plus className="w-3.5 h-3.5 text-[#8B2CF5]" />
+                <span>New chat</span>
               </button>
-            ))}
-          </div>
-        </div>
+              <button
+                type="button"
+                aria-label="Close threads"
+                onClick={() => setSidebarOpen(false)}
+                className="h-9 w-9 rounded-[10px] hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {activeConv.messages.map((msg) => {
-            const isUser = msg.sender === 'user';
-            return (
-              <div key={msg.id} className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}>
-                {!isUser && (
-                  <div className="w-8 h-8 rounded-full bg-[#8B2CF5] text-white flex items-center justify-center shrink-0">
-                    <Sparkles className="w-4 h-4" />
-                  </div>
-                )}
-                <div
-                  className={`max-w-[82%] rounded-[14px] px-4 py-3 text-sm leading-relaxed ${
-                    isUser
-                      ? 'bg-[#8B2CF5] text-white'
-                      : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3 mb-1">
-                    <span className={`text-[10px] font-semibold uppercase tracking-wider ${isUser ? 'text-[#E8D5FF]' : 'text-[#8B2CF5]'}`}>
-                      {isUser ? profile.name : `Prabodha Mentor · ${msg.mode ?? 'Guide'}`}
-                    </span>
-                    <span className={`type-data text-[10px] ${isUser ? 'text-white/75' : 'text-[var(--text-muted)]'}`}>
-                      {msg.timestamp}
-                    </span>
-                  </div>
-                  <p>{msg.text}</p>
-                </div>
-                {isUser && <Avatar name={profile.name} size="sm" className="shrink-0" />}
+            <div className="p-2.5">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search chats..."
+                  className="w-full h-8 pl-8 pr-2.5 rounded-[8px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+                />
               </div>
-            );
-          })}
-        </div>
+            </div>
 
-        {/* Suggested Prompt + Composer */}
-        <div className="p-4 border-t border-[var(--border-subtle)] space-y-2.5 bg-[var(--bg-elevated)]">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-1">
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Recent
+              </div>
+              {filteredConvs.map((c) => {
+                const isActive = c.id === activeConv.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setActiveConvId(c.id)}
+                    className={`w-full text-left px-2.5 py-2 rounded-[9px] transition-colors ${
+                      isActive
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-subtle border border-[var(--border-subtle)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/60'
+                    }`}
+                  >
+                    <div className="text-xs font-medium truncate">{c.title}</div>
+                    <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
+                      {c.relatedSkill} · {c.updatedAt}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* Main Conversational Stage */}
+      <div className="flex-1 flex flex-col min-w-0 relative bg-gradient-to-b from-transparent via-transparent to-[#8B2CF5]/[0.02]">
+        {/* Minimal Floating Header Bar */}
+        <div className="h-13 px-3 sm:px-5 py-2.5 border-b border-[var(--border-subtle)]/70 flex items-center justify-between gap-2 bg-[var(--bg-elevated)]/80 backdrop-blur-md z-10">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={() => setDraft(SUGGESTED_PROMPTS[mode])}
-              className="text-[11px] px-3 py-1 rounded-full bg-[var(--bg-subtle)] hover:bg-[#E8D5FF]/60 dark:hover:bg-[#8B2CF5]/25 text-[var(--text-secondary)] whitespace-nowrap transition-colors"
+              onClick={() => setSidebarOpen((o) => !o)}
+              aria-label="Toggle chat history"
+              className="h-8 w-8 rounded-[9px] hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] flex items-center justify-center transition-colors"
             >
-              Suggested ({mode}): {SUGGESTED_PROMPTS[mode]}
+              <PanelLeft className="w-4 h-4" />
             </button>
-          </div>
-          <form onSubmit={handleSend} className="flex items-center gap-2">
-            <IconButton
-              label="Attach context file (demo)"
-              variant="outline"
-              onClick={() => showToast('Mock attachment linked from Document Learning.')}
+
+            <button
+              type="button"
+              onClick={handleNewChat}
+              title="New chat"
+              className="h-8 w-8 rounded-[9px] hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] flex items-center justify-center transition-colors"
             >
-              <Paperclip className="w-4 h-4" />
-            </IconButton>
-            <input
+              <Plus className="w-4 h-4" />
+            </button>
+
+            {/* Claude/ChatGPT-style Mode Dropdown */}
+            <div className="relative" ref={modeMenuRef}>
+              <button
+                type="button"
+                onClick={() => setModeMenuOpen((o) => !o)}
+                className="h-8 px-3 rounded-[10px] hover:bg-[var(--bg-subtle)] flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)] transition-colors"
+              >
+                <span>Prabodha</span>
+                <span className="text-[#8B2CF5] font-medium">{mode}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+              </button>
+
+              <AnimatePresence>
+                {modeMenuOpen && (
+                  <motion.div
+                    initial={shouldReduce ? false : { opacity: 0, y: 6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                    transition={{ duration: 0.14 }}
+                    className="absolute left-0 mt-1.5 w-64 rounded-[14px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-1.5 z-40"
+                  >
+                    {MODES.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          setMode(m.id);
+                          setModeMenuOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-[10px] transition-colors flex items-start justify-between gap-2 ${
+                          mode === m.id
+                            ? 'bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/20 text-[var(--text-primary)]'
+                            : 'hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-xs font-semibold">{m.id}</div>
+                          <div className="text-[11px] text-[var(--text-muted)]">{m.desc}</div>
+                        </div>
+                        {mode === m.id && <Check className="w-3.5 h-3.5 text-[#8B2CF5] mt-0.5 shrink-0" />}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* Grounded Context Popover Pill (replaces bulky right sidebar) */}
+          <div className="relative" ref={contextRef}>
+            <button
+              type="button"
+              onClick={() => setContextOpen((o) => !o)}
+              className="h-8 px-3 rounded-full bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/40 border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] flex items-center gap-2 transition-colors"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+              <span className="hidden sm:inline truncate max-w-[180px]">{relatedSkill.name}</span>
+              <span className="font-mono text-[11px] text-[#8B2CF5]">{relatedSkill.currentLevel}%</span>
+            </button>
+
+            <AnimatePresence>
+              {contextOpen && (
+                <motion.div
+                  initial={shouldReduce ? false : { opacity: 0, y: 6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
+                  className="absolute right-0 mt-1.5 w-72 rounded-[16px] bg-[var(--bg-floating)] border border-[var(--border-strong)] shadow-floating p-3.5 z-40 space-y-2.5"
+                >
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Grounded Growth Context
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('career')}
+                    className="w-full text-left p-2.5 rounded-[10px] bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/40 border border-transparent transition-colors"
+                  >
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                      <Target className="w-3.5 h-3.5 text-[#8B2CF5]" /> Target Role
+                    </div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">{targetRole.title}</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('skills', relatedSkill.id)}
+                    className="w-full text-left p-2.5 rounded-[10px] bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/40 border border-transparent transition-colors"
+                  >
+                    <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
+                      <span className="flex items-center gap-1.5">
+                        <Layers className="w-3.5 h-3.5 text-[#8B2CF5]" /> {relatedSkill.name}
+                      </span>
+                      <span className="font-mono text-[#8B2CF5]">
+                        {relatedSkill.currentLevel}/{relatedSkill.targetLevel}%
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('roadmap')}
+                    className="w-full text-left p-2.5 rounded-[10px] bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/40 border border-transparent transition-colors"
+                  >
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                      <Map className="w-3.5 h-3.5 text-[#8B2CF5]" /> Active Milestone
+                    </div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">{currentMilestone.title}</div>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* Centered Conversation Column */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
+          <div className="max-w-[740px] mx-auto space-y-6">
+            {isFreshThread && (
+              <div className="py-6 sm:py-10 text-center space-y-6">
+                <div className="flex justify-center">
+                  <IntelligenceOrb size="lg" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="font-display font-semibold text-2xl sm:text-3xl tracking-tight text-[var(--text-primary)]">
+                    How can we move forward, {profile.name.split(' ')[0]}?
+                  </h2>
+                  <p className="text-sm text-[var(--text-muted)]">
+                    Anchored to {targetRole.title} · {relatedSkill.name} ({relatedSkill.currentLevel}%)
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left max-w-xl mx-auto pt-2">
+                  {STARTER_CARDS.map((card) => (
+                    <button
+                      key={card.title}
+                      type="button"
+                      onClick={() => {
+                        setMode(card.mode);
+                        submitPrompt(card.prompt, card.mode);
+                      }}
+                      className="p-3.5 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 hover:bg-[var(--bg-subtle)] hover:border-[#8B2CF5]/40 transition-all text-left group"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[#8B2CF5] transition-colors">
+                          {card.title}
+                        </span>
+                        <span className="font-mono text-[10px] text-[var(--text-muted)]">{card.mode}</span>
+                      </div>
+                      <p className="text-xs text-[var(--text-muted)] mt-1 line-clamp-2">{card.prompt}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Clean ChatGPT / Claude / Gemini Message Stream */}
+            {activeConv.messages.map((msg, index) => {
+              const isUser = msg.sender === 'user';
+              const isLastAssistant = !isUser && index === activeConv.messages.length - 1;
+              const isStillThinking = isLastAssistant && Boolean(thinkingMsgId);
+
+              if (isUser) {
+                return (
+                  <motion.div
+                    key={msg.id}
+                    initial={shouldReduce ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex justify-end"
+                  >
+                    <div className="max-w-[82%] sm:max-w-[74%] rounded-[20px] rounded-br-[6px] px-4 py-2.5 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[15px] leading-relaxed text-[var(--text-primary)]">
+                      {msg.text}
+                    </div>
+                  </motion.div>
+                );
+              }
+
+              return (
+                <motion.div
+                  key={msg.id}
+                  initial={shouldReduce ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="group flex items-start gap-3.5 sm:gap-4"
+                >
+                  <IntelligenceOrb thinking={isStillThinking} size="sm" />
+
+                  <div className="flex-1 min-w-0 space-y-2 pt-0.5">
+                    {isStillThinking ? (
+                      <div className="flex items-center gap-2 text-sm text-[var(--text-muted)] py-1">
+                        <span className="animate-pulse">Thinking with your growth graph...</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="text-[15px] leading-[1.7] text-[var(--text-primary)] whitespace-pre-line">
+                          {msg.text}
+                        </div>
+
+                        {/* Subtle ChatGPT/Claude Action Strip */}
+                        <div className="flex items-center gap-1 pt-0.5 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(msg.id, msg.text)}
+                            title="Copy response"
+                            className="h-7 px-2 rounded-[7px] hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 text-[11px] transition-colors"
+                          >
+                            {copiedId === msg.id ? (
+                              <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLikedIds((prev) => ({ ...prev, [msg.id]: !prev[msg.id] }))
+                            }
+                            title="Helpful"
+                            className={`h-7 px-2 rounded-[7px] hover:bg-[var(--bg-subtle)] inline-flex items-center text-[11px] transition-colors ${
+                              likedIds[msg.id]
+                                ? 'text-[#8B2CF5]'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <ThumbsUp className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              submitPrompt('Give me a sharper follow-up step based on this.', mode)
+                            }
+                            title="Follow up"
+                            className="h-7 px-2 rounded-[7px] hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 text-[11px] transition-colors"
+                          >
+                            <RotateCw className="w-3.5 h-3.5" />
+                          </button>
+
+                          <span className="ml-2 font-mono text-[10px] text-[var(--text-muted)]">
+                            {msg.mode ?? mode} · {msg.timestamp}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })}
+            <div ref={messagesEndRef} />
+          </div>
+        </div>
+
+        {/* Floating ChatGPT / Claude / Siri Style Pill Composer */}
+        <div className="px-3 sm:px-6 pb-4 pt-2 bg-gradient-to-t from-[var(--bg-elevated)] via-[var(--bg-elevated)]/95 to-transparent">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitPrompt(draft);
+            }}
+            className={`max-w-[740px] mx-auto rounded-[24px] border bg-[var(--bg-subtle)]/75 backdrop-blur-xl transition-all p-2.5 sm:p-3 ${
+              listening
+                ? 'border-[#8B2CF5] ring-4 ring-[#8B2CF5]/20 shadow-[0_0_32px_rgba(139,44,245,0.28)]'
+                : 'border-[var(--border-strong)] focus-within:border-[#8B2CF5]/70 focus-within:ring-4 focus-within:ring-[#8B2CF5]/10 shadow-elevated'
+            }`}
+          >
+            <textarea
+              ref={textareaRef}
+              rows={1}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={`Ask in ${mode} mode...`}
-              className="flex-1 h-10 px-3.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-base)] text-sm focus:outline-none focus:ring-2 focus:ring-[#8B2CF5]/30 focus:border-[#8B2CF5]"
+              onKeyDown={handleKeyDown}
+              placeholder={
+                listening
+                  ? 'Listening (Siri voice simulation)...'
+                  : `Ask Prabodha (${mode} mode)...`
+              }
+              className="w-full resize-none bg-transparent px-2.5 py-1.5 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none max-h-40 leading-relaxed"
             />
-            <Button type="submit" disabled={!draft.trim()} rightIcon={<Send className="w-3.5 h-3.5" />}>
-              Send
-            </Button>
+
+            <div className="flex items-center justify-between gap-2 pt-2 mt-1">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  title="Attach skill or document context"
+                  onClick={() => showToast(`Attached context: ${relatedSkill.name}`)}
+                  className="h-8 w-8 rounded-full hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center transition-colors"
+                >
+                  <Paperclip className="w-4 h-4" />
+                </button>
+
+                <div className="hidden sm:flex items-center gap-1">
+                  {MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMode(m.id)}
+                      className={`h-7 px-2.5 rounded-full text-[11px] font-medium transition-colors ${
+                        mode === m.id
+                          ? 'bg-[#8B2CF5]/15 text-[#8B2CF5] dark:bg-[#8B2CF5]/30 dark:text-[#E8D5FF] border border-[#8B2CF5]/30'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                      }`}
+                    >
+                      {m.id}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {/* Siri-style Voice Input Button */}
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  aria-label="Voice prompt"
+                  className={`h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-all ${
+                    listening
+                      ? 'bg-gradient-to-r from-[#8B2CF5] to-[#00CCFF] text-white animate-pulse'
+                      : 'hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Mic className="w-4 h-4" />
+                  {listening && <span>Listening</span>}
+                </button>
+
+                {/* Circular ChatGPT/Claude Send Button */}
+                <button
+                  type="submit"
+                  disabled={!draft.trim()}
+                  aria-label="Send message"
+                  className={`h-8 w-8 rounded-full inline-flex items-center justify-center transition-all ${
+                    draft.trim()
+                      ? 'bg-[#090511] text-white dark:bg-white dark:text-[#090511] hover:scale-105 shadow-sm'
+                      : 'bg-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed'
+                  }`}
+                >
+                  <ArrowUp className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           </form>
-        </div>
-      </Card>
 
-      {/* Right: Growth Context Panel */}
-      <Card padding="md" className="lg:col-span-3 space-y-4">
-        <div className="type-label text-[var(--text-muted)]">Active Growth Context</div>
-
-        <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-            <Target className="w-3.5 h-3.5 text-[#8B2CF5]" /> Target Goal
-          </div>
-          <div className="text-xs text-[var(--text-secondary)]">{targetRole.title}</div>
+          <p className="text-center text-[11px] text-[var(--text-muted)] mt-2">
+            Prabodha Copilot uses your local skill graph and roadmap context. Press Enter to send, Shift+Enter for new line.
+          </p>
         </div>
-
-        <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-            <Layers className="w-3.5 h-3.5 text-[#8B2CF5]" /> Related Skill
-          </div>
-          <div className="text-xs text-[var(--text-secondary)]">{relatedSkill.name}</div>
-          <Badge tone="violet">{relatedSkill.currentLevel}% / {relatedSkill.targetLevel}%</Badge>
-        </div>
-
-        <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-            <Map className="w-3.5 h-3.5 text-[#8B2CF5]" /> Current Milestone
-          </div>
-          <div className="text-xs text-[var(--text-secondary)]">{currentMilestone.title}</div>
-        </div>
-      </Card>
+      </div>
     </div>
   );
 };
