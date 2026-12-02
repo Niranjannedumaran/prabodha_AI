@@ -415,3 +415,127 @@ export const INTERVIEW_QUESTIONS: InterviewQuestion[] = [
       'Start with the shared constraint, compare Option A vs Option B objectively using an ADR, and close with the measurable post-launch signal.',
   },
 ];
+
+export interface ScoreboardEntry {
+  id: string;
+  name: string;
+  roleTrack: string;
+  cohortOrRegion: string;
+  xp: number;
+  streakDays: number;
+  verifiedSkills: number;
+}
+
+export const LOCAL_SCOREBOARD_PEERS: ScoreboardEntry[] = [
+  {
+    id: 'loc-1',
+    name: 'Ananya Sharma',
+    roleTrack: 'Frontend Systems Lead',
+    cohortOrRegion: 'Engineering Org · Q4',
+    xp: 1620,
+    streakDays: 14,
+    verifiedSkills: 6,
+  },
+  {
+    id: 'loc-2',
+    name: 'Rohan Deshmukh',
+    roleTrack: 'Full-Stack Platform',
+    cohortOrRegion: 'Engineering Org · Q4',
+    xp: 1430,
+    streakDays: 9,
+    verifiedSkills: 5,
+  },
+  {
+    id: 'loc-3',
+    name: 'Meera Nair',
+    roleTrack: 'Design Systems Eng.',
+    cohortOrRegion: 'Engineering Org · Q4',
+    xp: 1295,
+    streakDays: 8,
+    verifiedSkills: 5,
+  },
+  {
+    id: 'loc-4',
+    name: 'Kabir Verma',
+    roleTrack: 'Web Performance Eng.',
+    cohortOrRegion: 'Engineering Org · Q4',
+    xp: 1120,
+    streakDays: 5,
+    verifiedSkills: 4,
+  },
+  {
+    id: 'loc-5',
+    name: 'Ishita Patel',
+    roleTrack: 'Frontend Developer',
+    cohortOrRegion: 'Engineering Org · Q4',
+    xp: 940,
+    streakDays: 4,
+    verifiedSkills: 3,
+  },
+  {
+    id: 'loc-6',
+    name: 'Devansh Kulkarni',
+    roleTrack: 'Junior React Engineer',
+    cohortOrRegion: 'Engineering Org · Q4',
+    xp: 785,
+    streakDays: 3,
+    verifiedSkills: 2,
+  },
+];
+
+export const GLOBAL_SCOREBOARD_LEADERS: ScoreboardEntry[] = [
+  {
+    id: 'glb-1',
+    name: 'Kenji Takahashi',
+    roleTrack: 'Principal UI Architect',
+    cohortOrRegion: 'Tokyo, JP',
+    xp: 3420,
+    streakDays: 29,
+    verifiedSkills: 9,
+  },
+  {
+    id: 'glb-2',
+    name: 'Elena Rostova',
+    roleTrack: 'Distributed Web Systems',
+    cohortOrRegion: 'Berlin, DE',
+    xp: 2890,
+    streakDays: 21,
+    verifiedSkills: 8,
+  },
+  {
+    id: 'glb-3',
+    name: 'Priya Menon',
+    roleTrack: 'Staff Frontend Eng.',
+    cohortOrRegion: 'Bengaluru, IN',
+    xp: 2340,
+    streakDays: 18,
+    verifiedSkills: 7,
+  },
+  {
+    id: 'glb-4',
+    name: 'Marcus Vance',
+    roleTrack: 'Accessibility & Design Sys.',
+    cohortOrRegion: 'Toronto, CA',
+    xp: 1780,
+    streakDays: 12,
+    verifiedSkills: 6,
+  },
+  {
+    id: 'glb-5',
+    name: 'Sofia Lindqvist',
+    roleTrack: 'TypeScript Runtime Eng.',
+    cohortOrRegion: 'Stockholm, SE',
+    xp: 1410,
+    streakDays: 10,
+    verifiedSkills: 5,
+  },
+  {
+    id: 'glb-6',
+    name: 'Arjun Mehta',
+    roleTrack: 'Senior Product Engineer',
+    cohortOrRegion: 'Mumbai, IN',
+    xp: 1090,
+    streakDays: 6,
+    verifiedSkills: 4,
+  },
+];

@@ -35,6 +35,7 @@ import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives'
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/FormControls';
 import { ActivityItem } from '../../components/ui/DataDisplay';
+import { ScoreboardCard } from '../components/ScoreboardCard';
 
 type GraphPreviewNodeId = 'center' | 'skills' | 'gap' | 'career' | 'evidence';
 type SortKey = 'gap' | 'current' | 'confidence';
@@ -707,8 +708,9 @@ export const OverviewScreen: React.FC = () => {
           </Card>
         </div>
 
-        {/* 4. Gamified Daily Quests & Badges + Student / Pro Upgrade Strip */}
+        {/* 4. Gamified Daily Quests & Badges + Local/Global Scoreboard + Student / Pro Upgrade Strip */}
         {gamifiedQuestsHub}
+        <ScoreboardCard />
 
         <Card padding="md" className="rounded-[18px] border-[#8B2CF5]/25 bg-gradient-to-r from-[#8B2CF5]/[0.06] via-transparent to-[#D7FF00]/[0.05] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -950,8 +952,9 @@ export const OverviewScreen: React.FC = () => {
         </Card>
       </div>
 
-      {/* 2b. Daily Learning Quests & Gamification Hub */}
+      {/* 2b. Daily Learning Quests & Local/Global Scoreboard */}
       {gamifiedQuestsHub}
+      <ScoreboardCard />
 
       {/* 3. Enterprise Capability & Gap Matrix Table */}
       <Card padding="none" className="overflow-hidden">
