@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Code2, Clock, RotateCcw, ArrowRight, Flame, Sparkles, Trophy } from 'lucide-react';
+import { CheckCircle2, Code2, Clock, RotateCcw, ArrowRight, Flame, Sparkles, Trophy, MessageSquare } from 'lucide-react';
 import { PRACTICE_EXERCISES, PracticeExercise } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
@@ -7,8 +7,31 @@ import { Button } from '../../components/ui/Button';
 import { Textarea } from '../../components/ui/FormControls';
 
 export const PracticeScreen: React.FC = () => {
-  const { navigateTo, completedPracticeIds, completePracticeExercise, streakDays, xp, level } =
-    useWorkspace();
+  const {
+    navigateTo,
+    completedPracticeIds,
+    completePracticeExercise,
+    streakDays,
+    xp,
+    level,
+    createConversation,
+    sendMentorMessage,
+    isProAccess,
+    freePromptsRemaining,
+    openCheckout,
+    showToast,
+  } = useWorkspace();
+
+  const askMentorOnExercise = (promptText: string) => {
+    if (!isProAccess && freePromptsRemaining <= 0) {
+      showToast('Free AI prompt limit reached. Upgrade to Student / Pro for unlimited Mentor access.');
+      openCheckout('student');
+      return;
+    }
+    const convId = createConversation(`Practice: ${selectedEx.title}`, selectedEx.skillName);
+    sendMentorMessage(convId, promptText, 'Practice');
+    navigateTo('mentor', convId);
+  };
   const [selectedEx, setSelectedEx] = useState<PracticeExercise>(PRACTICE_EXERCISES[0]);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [textResponse, setTextResponse] = useState('');
@@ -118,9 +141,23 @@ export const PracticeScreen: React.FC = () => {
             </div>
             <h2 className="type-section-title text-[var(--text-primary)] mt-2">{selectedEx.title}</h2>
           </div>
-          <Button variant="ghost" size="sm" leftIcon={<RotateCcw className="w-3.5 h-3.5" />} onClick={() => selectExercise(selectedEx)}>
-            Reset
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+              onClick={() =>
+                askMentorOnExercise(
+                  `Give me a guided hint (without spoiling the answer) for "${selectedEx.title}": ${selectedEx.prompt}`
+                )
+              }
+            >
+              Ask AI Hint
+            </Button>
+            <Button variant="ghost" size="sm" leftIcon={<RotateCcw className="w-3.5 h-3.5" />} onClick={() => selectExercise(selectedEx)}>
+              Reset
+            </Button>
+          </div>
         </div>
 
         <p className="text-[15px] text-[var(--text-primary)] leading-relaxed">{selectedEx.prompt}</p>
@@ -212,9 +249,23 @@ export const PracticeScreen: React.FC = () => {
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{selectedEx.explanation}</p>
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
               <span className="text-xs text-[var(--text-muted)]">Skill evaluated: {selectedEx.skillName}</span>
-              <Button size="sm" variant="secondary" rightIcon={<ArrowRight className="w-3.5 h-3.5" />} onClick={() => navigateTo('assessment')}>
-                Take Full Diagnostic
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                  onClick={() =>
+                    askMentorOnExercise(
+                      `Discuss the solution and edge cases for "${selectedEx.title}" (${selectedEx.skillName}).`
+                    )
+                  }
+                >
+                  Discuss with AI Mentor
+                </Button>
+                <Button size="sm" variant="secondary" rightIcon={<ArrowRight className="w-3.5 h-3.5" />} onClick={() => navigateTo('assessment')}>
+                  Take Full Diagnostic
+                </Button>
+              </div>
             </div>
           </div>
         )}

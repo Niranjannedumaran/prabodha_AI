@@ -15,8 +15,16 @@ import {
   Check,
   Flame,
   Trophy,
+  MessageSquare,
+  Send,
 } from 'lucide-react';
-import { DOCUMENT_MOCKS, DocumentMock, LearningLesson, LearningPath } from '../../data/prabodhaData';
+import {
+  DOCUMENT_MOCKS,
+  DocumentMock,
+  LearningLesson,
+  LearningPath,
+  MentorMode,
+} from '../../data/prabodhaData';
 import {
   KNOWLEDGE_ARTICLES,
   KNOWLEDGE_GUIDES,
@@ -56,6 +64,13 @@ export const LearnScreen: React.FC = () => {
     streakDays,
     dailyQuests,
     awardXp,
+    conversations,
+    createConversation,
+    sendMentorMessage,
+    navigateTo,
+    isProAccess,
+    freePromptsRemaining,
+    openCheckout,
     showToast,
   } = useWorkspace();
 
@@ -78,6 +93,43 @@ export const LearnScreen: React.FC = () => {
   const [selectedDoc, setSelectedDoc] = useState<DocumentMock>(DOCUMENT_MOCKS[0]);
   const [docAnswer, setDocAnswer] = useState<string | null>(null);
   const [quizAwardedIds, setQuizAwardedIds] = useState<string[]>([]);
+  const [articleAskInput, setArticleAskInput] = useState('');
+  const [lessonAskInput, setLessonAskInput] = useState('');
+  const [docAskInput, setDocAskInput] = useState('');
+  const [activeInlineConvId, setActiveInlineConvId] = useState<string | null>(null);
+
+  const askAiMentor = (
+    opts: {
+      title: string;
+      relatedSkill: string;
+      question: string;
+      mode?: MentorMode;
+      openMentor?: boolean;
+    }
+  ) => {
+    const trimmed = opts.question.trim();
+    if (!trimmed) return;
+    if (!isProAccess && freePromptsRemaining <= 0) {
+      showToast('Free AI prompt limit reached. Upgrade to Student / Pro for unlimited Mentor access.');
+      openCheckout('student');
+      return;
+    }
+    const convId = createConversation(opts.title.slice(0, 42), opts.relatedSkill);
+    sendMentorMessage(convId, trimmed, opts.mode ?? 'Learn');
+    awardXp(10, 'AI Mentor inquiry');
+    if (opts.openMentor) {
+      navigateTo('mentor', convId);
+    } else {
+      setActiveInlineConvId(convId);
+    }
+  };
+
+  const inlineConv = activeInlineConvId
+    ? conversations.find((c) => c.id === activeInlineConvId) ?? null
+    : null;
+  const inlineLatestReply = inlineConv
+    ? [...inlineConv.messages].reverse().find((m) => m.sender === 'mentor') ?? null
+    : null;
 
   const biggestGap = useMemo(
     () =>
@@ -271,6 +323,90 @@ export const LearnScreen: React.FC = () => {
                 <p key={idx}>{para}</p>
               ))}
             </div>
+
+            {/* Interactive Ask AI Mentor directly inside Article Reader */}
+            <div className="p-5 rounded-[16px] bg-[var(--bg-subtle)] border border-[#8B2CF5]/30 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#8B2CF5]">
+                  <MessageSquare className="w-4 h-4" />
+                  <span>Ask AI Mentor about this Article (+10 XP)</span>
+                </div>
+                <Badge tone="violet">{activeArticle.relatedSkill}</Badge>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  `Explain the key trade-offs in "${activeArticle.title}"`,
+                  `Give me a practical code example for ${activeArticle.relatedSkill}`,
+                  `Quiz me with 2 questions on "${activeArticle.title}"`,
+                ].map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() =>
+                      askAiMentor({
+                        title: `Article: ${activeArticle.title}`,
+                        relatedSkill: activeArticle.relatedSkill,
+                        question: chip,
+                        mode: 'Learn',
+                        openMentor: false,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[#8B2CF5] text-[11px] font-medium text-[var(--text-primary)] transition-colors"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!articleAskInput.trim()) return;
+                  askAiMentor({
+                    title: `Article: ${activeArticle.title}`,
+                    relatedSkill: activeArticle.relatedSkill,
+                    question: `Regarding article "${activeArticle.title}": ${articleAskInput.trim()}`,
+                    mode: 'Learn',
+                    openMentor: false,
+                  });
+                  setArticleAskInput('');
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={articleAskInput}
+                  onChange={(e) => setArticleAskInput(e.target.value)}
+                  placeholder={`Ask AI Mentor anything about "${activeArticle.title}"...`}
+                  className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+                />
+                <Button type="submit" size="sm" leftIcon={<Send className="w-3.5 h-3.5" />}>
+                  Ask AI
+                </Button>
+              </form>
+
+              {inlineConv && inlineLatestReply && (
+                <div className="p-3.5 rounded-[12px] bg-[var(--bg-elevated)] border border-[#8B2CF5]/25 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#8B2CF5]">
+                      <Sparkles className="w-3.5 h-3.5" /> AI Mentor Response
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      rightIcon={<ArrowRight className="w-3 h-3" />}
+                      onClick={() => navigateTo('mentor', inlineConv.id)}
+                    >
+                      Continue in AI Mentor
+                    </Button>
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)] whitespace-pre-line leading-relaxed">
+                    {inlineLatestReply.text}
+                  </p>
+                </div>
+              )}
+            </div>
           </Card>
         ) : (
           <div className="space-y-5">
@@ -370,14 +506,32 @@ export const LearnScreen: React.FC = () => {
                         <span>{showAi ? 'Hide AI Summary' : 'AI Summary'}</span>
                       </button>
 
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                        onClick={() => setActiveArticle(art)}
-                      >
-                        Read Article
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                          onClick={() =>
+                            askAiMentor({
+                              title: `Article: ${art.title}`,
+                              relatedSkill: art.relatedSkill,
+                              question: `Teach me the key mental models from "${art.title}" and how to apply them to ${art.relatedSkill}.`,
+                              mode: 'Learn',
+                              openMentor: true,
+                            })
+                          }
+                        >
+                          Ask AI
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                          onClick={() => setActiveArticle(art)}
+                        >
+                          Read
+                        </Button>
+                      </div>
                     </div>
                   </Card>
                 );
@@ -485,17 +639,34 @@ export const LearnScreen: React.FC = () => {
                 </div>
                 <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
                   <ProgressBar value={vid.watchedPercent} showLabel size="sm" />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => {
-                      logFocusMinutes(10);
-                      showToast(`Playing "${vid.title}" (+10m focus logged).`);
-                    }}
-                  >
-                    Watch Walkthrough
-                  </Button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        logFocusMinutes(10);
+                        showToast(`Playing "${vid.title}" (+10m focus logged).`);
+                      }}
+                    >
+                      Watch
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                      onClick={() =>
+                        askAiMentor({
+                          title: `Video: ${vid.title}`,
+                          relatedSkill: vid.relatedSkill,
+                          question: `Walk me through the core concepts from video "${vid.title}" (${vid.instructor}) and give me a quick exercise.`,
+                          mode: 'Learn',
+                          openMentor: true,
+                        })
+                      }
+                    >
+                      Ask AI
+                    </Button>
+                  </div>
                 </div>
               </Card>
             );
@@ -544,6 +715,25 @@ export const LearnScreen: React.FC = () => {
                       />
                     );
                   })}
+                </div>
+
+                <div className="pt-2 border-t border-[var(--border-subtle)] flex justify-end">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                    onClick={() =>
+                      askAiMentor({
+                        title: `Playbook: ${guide.title}`,
+                        relatedSkill: guide.relatedSkill,
+                        question: `Help me execute playbook "${guide.title}" step-by-step and review common pitfalls.`,
+                        mode: 'Plan',
+                        openMentor: true,
+                      })
+                    }
+                  >
+                    Ask AI Mentor about Guide
+                  </Button>
                 </div>
               </Card>
             );
@@ -786,20 +976,55 @@ export const LearnScreen: React.FC = () => {
               onChange={(e) => setNotes(e.target.value)}
               hint="Saved locally in your session."
             />
-            <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] text-xs space-y-1.5">
-              <div className="font-semibold text-[var(--text-primary)]">Quick Prompt</div>
-              <p className="text-[var(--text-muted)]">
-                “Give me a concrete React refactor example for compound slots.”
-              </p>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="w-full mt-2"
-                onClick={() => showToast('Sent lesson context to AI Mentor.')}
-              >
-                Ask Mentor About This
-              </Button>
-            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!lessonAskInput.trim()) return;
+                askAiMentor({
+                  title: `Lesson: ${currentLessonState.title}`,
+                  relatedSkill: currentPathState.title,
+                  question: `In lesson "${currentLessonState.title}": ${lessonAskInput.trim()}`,
+                  mode: 'Learn',
+                  openMentor: true,
+                });
+                setLessonAskInput('');
+              }}
+              className="p-3 rounded-[10px] bg-[var(--bg-subtle)] text-xs space-y-2"
+            >
+              <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                <MessageSquare className="w-3.5 h-3.5 text-[#8B2CF5]" />
+                <span>Ask AI Mentor (+10 XP)</span>
+              </div>
+              <input
+                type="text"
+                value={lessonAskInput}
+                onChange={(e) => setLessonAskInput(e.target.value)}
+                placeholder="Ask a question on this lesson..."
+                className="w-full h-8 px-2.5 rounded-[8px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+              />
+              <div className="flex gap-2">
+                <Button type="submit" size="sm" variant="primary" className="flex-1" disabled={!lessonAskInput.trim()}>
+                  Send
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() =>
+                    askAiMentor({
+                      title: `Lesson: ${currentLessonState.title}`,
+                      relatedSkill: currentPathState.title,
+                      question: `Give me a concrete refactor example and practice drill for "${currentLessonState.title}".`,
+                      mode: 'Learn',
+                      openMentor: true,
+                    })
+                  }
+                >
+                  Open Mentor
+                </Button>
+              </div>
+            </form>
           </Card>
         </div>
       )}
@@ -859,7 +1084,7 @@ export const LearnScreen: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
-              <div className="type-label text-[var(--text-muted)]">Suggested Questions</div>
+              <div className="type-label text-[var(--text-muted)]">Suggested Questions & AI Mentor</div>
               <div className="flex flex-wrap gap-2">
                 {selectedDoc.suggestedQuestions.map((q) => (
                   <Button key={q} size="sm" variant="outline" onClick={() => setDocAnswer(selectedDoc.sampleAnswer)}>
@@ -867,10 +1092,54 @@ export const LearnScreen: React.FC = () => {
                   </Button>
                 ))}
               </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!docAskInput.trim()) return;
+                  askAiMentor({
+                    title: `Doc: ${selectedDoc.title}`,
+                    relatedSkill: selectedDoc.relatedSkills[0] ?? 'React Component Architecture',
+                    question: `Regarding study document "${selectedDoc.title}": ${docAskInput.trim()}`,
+                    mode: 'Learn',
+                    openMentor: true,
+                  });
+                  setDocAskInput('');
+                }}
+                className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1"
+              >
+                <input
+                  type="text"
+                  value={docAskInput}
+                  onChange={(e) => setDocAskInput(e.target.value)}
+                  placeholder={`Ask AI Mentor about "${selectedDoc.title}"...`}
+                  className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+                />
+                <Button type="submit" size="sm" leftIcon={<MessageSquare className="w-3.5 h-3.5" />}>
+                  Ask AI Mentor
+                </Button>
+              </form>
               {docAnswer && (
-                <div className="p-4 rounded-[12px] bg-[#E8D5FF]/35 dark:bg-[#8B2CF5]/15 border border-[#8B2CF5]/25 text-sm text-[var(--text-primary)]">
-                  <div className="type-label text-[#8B2CF5] mb-1">Contextual Explanation</div>
-                  {docAnswer}
+                <div className="p-4 rounded-[12px] bg-[#E8D5FF]/35 dark:bg-[#8B2CF5]/15 border border-[#8B2CF5]/25 text-sm text-[var(--text-primary)] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="type-label text-[#8B2CF5]">Contextual Explanation</div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      rightIcon={<ArrowRight className="w-3 h-3" />}
+                      onClick={() =>
+                        askAiMentor({
+                          title: `Doc: ${selectedDoc.title}`,
+                          relatedSkill: selectedDoc.relatedSkills[0] ?? 'React Component Architecture',
+                          question: `Deep-dive on "${selectedDoc.title}": ${docAnswer}`,
+                          mode: 'Learn',
+                          openMentor: true,
+                        })
+                      }
+                    >
+                      Discuss in AI Mentor
+                    </Button>
+                  </div>
+                  <p>{docAnswer}</p>
                 </div>
               )}
             </div>

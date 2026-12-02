@@ -105,6 +105,8 @@ export const MentorScreen: React.FC = () => {
     skills,
     roadmap,
     navigateTo,
+    selectedContextId,
+    setSelectedContextId,
     showToast,
     isProAccess,
     openCheckout,
@@ -132,6 +134,13 @@ export const MentorScreen: React.FC = () => {
   const contextRef = useRef<HTMLDivElement>(null);
 
   const activeConv = conversations.find((c) => c.id === activeConvId) ?? conversations[0];
+
+  useEffect(() => {
+    if (selectedContextId && conversations.some((c) => c.id === selectedContextId)) {
+      setActiveConvId(selectedContextId);
+      setSelectedContextId(null);
+    }
+  }, [selectedContextId, conversations, setSelectedContextId]);
   const filteredConvs = conversations.filter((c) =>
     c.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
