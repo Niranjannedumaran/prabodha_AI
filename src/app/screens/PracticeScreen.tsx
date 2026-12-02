@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Code2, Clock, RotateCcw, ArrowRight } from 'lucide-react';
+import { CheckCircle2, Code2, Clock, RotateCcw, ArrowRight, Flame, Sparkles, Trophy } from 'lucide-react';
 import { PRACTICE_EXERCISES, PracticeExercise } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { Card, Badge } from '../../components/ui/DisplayPrimitives';
+import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Textarea } from '../../components/ui/FormControls';
 
 export const PracticeScreen: React.FC = () => {
-  const { navigateTo } = useWorkspace();
+  const { navigateTo, completedPracticeIds, completePracticeExercise, streakDays, xp, level } =
+    useWorkspace();
   const [selectedEx, setSelectedEx] = useState<PracticeExercise>(PRACTICE_EXERCISES[0]);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [textResponse, setTextResponse] = useState('');
@@ -26,13 +27,58 @@ export const PracticeScreen: React.FC = () => {
   const isCorrectMC =
     selectedEx.type === 'multiple-choice' && selectedOpt === selectedEx.correctIndex;
 
+  const handleSubmit = () => {
+    if (!canSubmit) return;
+    setSubmitted(true);
+    const earnsBonus = selectedEx.type !== 'multiple-choice' || isCorrectMC;
+    completePracticeExercise(selectedEx.id, earnsBonus);
+  };
+
+  const solvedCount = completedPracticeIds.length;
+  const totalCount = PRACTICE_EXERCISES.length;
+  const pct = Math.round((solvedCount / Math.max(1, totalCount)) * 100);
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div className="space-y-6">
+      {/* Gamified Practice Momentum Strip */}
+      <Card variant="dark" padding="md" className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#8B2CF5]/30 border border-[#C98AFF]/30 flex items-center justify-center text-[#D7FF00] shrink-0">
+            <Trophy className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-display font-bold text-sm text-[#FAF8FF]">
+                Practice Arena · Lv {level}
+              </span>
+              <Badge tone="lime">{xp} XP</Badge>
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#C98AFF]">
+                <Flame className="w-3.5 h-3.5 text-[#D7FF00]" /> {streakDays}d streak
+              </span>
+            </div>
+            <p className="text-xs text-[#E8D5FF]/75 mt-0.5">
+              Earn <strong className="text-[#D7FF00]">+35 XP</strong> per challenge and <strong className="text-[#D7FF00]">+15 XP</strong> accuracy bonus on correct architectural choices.
+            </p>
+          </div>
+        </div>
+        <div className="w-full md:w-56 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-mono text-[#E8D5FF]">
+            <span>Challenges Solved</span>
+            <span className="text-[#D7FF00] font-semibold">
+              {solvedCount}/{totalCount}
+            </span>
+          </div>
+          <ProgressBar value={pct} tone="lime" size="sm" />
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left: Recommended & Skill Practice List */}
       <div className="lg:col-span-4 space-y-3">
         <div className="type-label text-[var(--text-muted)]">Recommended Exercises</div>
         {PRACTICE_EXERCISES.map((ex) => {
           const active = selectedEx.id === ex.id;
+          const solved = completedPracticeIds.includes(ex.id);
           return (
             <Card
               key={ex.id}
@@ -41,7 +87,14 @@ export const PracticeScreen: React.FC = () => {
               className={active ? 'border-[#8B2CF5] ring-1 ring-[#8B2CF5]' : ''}
             >
               <div className="flex items-center justify-between gap-2">
-                <Badge tone="violet">{ex.type}</Badge>
+                <div className="flex items-center gap-1.5">
+                  <Badge tone="violet">{ex.type}</Badge>
+                  {solved ? (
+                    <Badge tone="success">Solved ✓</Badge>
+                  ) : (
+                    <Badge tone="lime">+35 XP</Badge>
+                  )}
+                </div>
                 <span className="type-data text-[11px] text-[var(--text-muted)] flex items-center gap-1">
                   <Clock className="w-3 h-3" /> {ex.estimatedMinutes}m
                 </span>
@@ -123,8 +176,8 @@ export const PracticeScreen: React.FC = () => {
             <div className="text-xs text-[var(--text-muted)]">
               Hints: {selectedEx.rubricHints.join(' · ')}
             </div>
-            <Button disabled={!canSubmit} onClick={() => setSubmitted(true)}>
-              Submit Response
+            <Button disabled={!canSubmit} onClick={handleSubmit}>
+              Submit & Claim XP
             </Button>
           </div>
         ) : (
@@ -144,12 +197,17 @@ export const PracticeScreen: React.FC = () => {
                 <span className="font-display font-bold text-sm text-[var(--text-primary)]">
                   {selectedEx.type === 'multiple-choice'
                     ? isCorrectMC
-                      ? 'Strong Architectural Choice'
-                      : 'Review Recommended Pattern'
-                    : 'Practice Response Recorded'}
+                      ? 'Strong Architectural Choice (+50 XP)'
+                      : 'Review Recommended Pattern (+35 XP)'
+                    : 'Practice Response Recorded (+50 XP)'}
                 </span>
               </div>
-              <Badge tone="lime">Evaluated</Badge>
+              <div className="flex items-center gap-1.5">
+                <Badge tone="violet" className="inline-flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" /> XP Awarded
+                </Badge>
+                <Badge tone="lime">Evaluated</Badge>
+              </div>
             </div>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{selectedEx.explanation}</p>
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
@@ -161,6 +219,7 @@ export const PracticeScreen: React.FC = () => {
           </div>
         )}
       </Card>
+      </div>
     </div>
   );
 };

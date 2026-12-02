@@ -55,8 +55,19 @@ export interface SubscriptionRecord {
 export interface GamificationBadge {
   id: string;
   title: string;
+  hint: string;
   earned: boolean;
   xpBonus: number;
+}
+
+export interface DailyQuest {
+  id: string;
+  title: string;
+  description: string;
+  xpReward: number;
+  done: boolean;
+  route: AppScreen;
+  ctaLabel: string;
 }
 
 interface NotificationItem {
@@ -129,8 +140,15 @@ interface WorkspaceContextValue {
   levelTitle: string;
   xpIntoLevel: number;
   xpPerLevel: number;
+  xpMultiplier: number;
   earnedBadges: GamificationBadge[];
+  dailyQuests: DailyQuest[];
+  dailyBonusClaimed: boolean;
+  claimDailyBonus: () => void;
   awardXp: (amount: number, reason?: string) => void;
+
+  completedPracticeIds: string[];
+  completePracticeExercise: (exerciseId: string, correctBonus?: boolean) => void;
 
   subscription: SubscriptionRecord | null;
   checkoutOpen: boolean;
@@ -176,6 +194,8 @@ function loadSavedState(): {
   savedJobIds?: string[];
   savedResourceIds?: string[];
   readArticleIds?: string[];
+  completedPracticeIds?: string[];
+  dailyBonusClaimed?: boolean;
 } | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -251,6 +271,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [readArticleIds, setReadArticleIds] = useState<string[]>(
     saved?.readArticleIds ?? ['art-3']
   );
+  const [completedPracticeIds, setCompletedPracticeIds] = useState<string[]>(
+    saved?.completedPracticeIds ?? []
+  );
+  const [dailyBonusClaimed, setDailyBonusClaimed] = useState<boolean>(
+    saved?.dailyBonusClaimed ?? false
+  );
   const [conversations, setConversations] = useState<MentorConversation[]>(INITIAL_CONVERSATIONS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -288,6 +314,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           savedJobIds,
           savedResourceIds,
           readArticleIds,
+          completedPracticeIds,
+          dailyBonusClaimed,
         })
       );
     } catch {
@@ -304,6 +332,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     savedJobIds,
     savedResourceIds,
     readArticleIds,
+    completedPracticeIds,
+    dailyBonusClaimed,
   ]);
 
   const isProAccess = planTier === 'pro' || planTier === 'student';
@@ -320,16 +350,31 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   ];
   const levelTitle = LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)];
 
+  const focusMinutesToday = weeklyFocus[weeklyFocus.length - 1]?.minutes ?? 0;
+  const streakDays = weeklyFocus.filter((d) => d.minutes >= 15).length;
+  const xpMultiplier = streakDays >= 5 ? 1.25 : 1.0;
+
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
   }, []);
 
   const awardXp = useCallback(
     (amount: number, reason?: string) => {
-      setXp((prev) => prev + amount);
-      if (reason) showToast(`+${amount} XP · ${reason}`);
+      const earned = Math.round(amount * xpMultiplier);
+      setXp((prev) => {
+        const next = prev + earned;
+        const prevLv = Math.floor(prev / xpPerLevel) + 1;
+        const nextLv = Math.floor(next / xpPerLevel) + 1;
+        if (nextLv > prevLv) {
+          const nextTitle = LEVEL_TITLES[Math.min(nextLv - 1, LEVEL_TITLES.length - 1)];
+          showToast(`LEVEL UP! Reached Lv ${nextLv} · ${nextTitle} (+${earned} XP)`);
+        } else if (reason) {
+          showToast(`+${earned} XP · ${reason}`);
+        }
+        return next;
+      });
     },
-    [showToast]
+    [xpMultiplier, xpPerLevel, showToast]
   );
 
   const openCheckout = useCallback((target: 'student' | 'pro' = 'student') => {
@@ -401,11 +446,31 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const markArticleRead = useCallback(
     (articleId: string) => {
-      setReadArticleIds((prev) => (prev.includes(articleId) ? prev : [...prev, articleId]));
-      setXp((prev) => prev + 20);
-      showToast('Article marked read (+20 XP).');
+      setReadArticleIds((prev) => {
+        if (prev.includes(articleId)) {
+          showToast('Article already counted toward reading mastery.');
+          return prev;
+        }
+        awardXp(20, 'Article read');
+        return [...prev, articleId];
+      });
     },
-    [showToast]
+    [awardXp, showToast]
+  );
+
+  const completePracticeExercise = useCallback(
+    (exerciseId: string, correctBonus = false) => {
+      setCompletedPracticeIds((prev) => {
+        if (prev.includes(exerciseId)) {
+          showToast('Practice challenge re-verified.');
+          return prev;
+        }
+        const total = correctBonus ? 50 : 35;
+        awardXp(total, correctBonus ? 'Practice perfected' : 'Practice completed');
+        return [...prev, exerciseId];
+      });
+    },
+    [awardXp, showToast]
   );
 
   const setPlanTier = useCallback(
@@ -422,15 +487,115 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [showToast]
   );
 
-  const focusMinutesToday = weeklyFocus[weeklyFocus.length - 1]?.minutes ?? 0;
-  const streakDays = weeklyFocus.filter((d) => d.minutes >= 15).length;
+  const completedLessonsCount = learningPaths.reduce(
+    (sum, p) => sum + p.modules.reduce((ms, m) => ms + m.lessons.filter((l) => l.completed).length, 0),
+    0
+  );
+  const verifiedSkillsCount = skills.filter(
+    (s) => s.state === 'Independently verified' || s.state === 'Evidence supported'
+  ).length;
+
+  const dailyQuests: DailyQuest[] = [
+    {
+      id: 'q-article',
+      title: 'Read 1 New Knowledge Article',
+      description: 'Open any curated engineering article in Learn Hub and mark it read.',
+      xpReward: 25,
+      done: readArticleIds.length >= 2,
+      route: 'learn',
+      ctaLabel: 'Open Learn',
+    },
+    {
+      id: 'q-practice',
+      title: 'Complete 1 Practice Challenge',
+      description: 'Submit an architecture, coding, or scenario challenge in Practice.',
+      xpReward: 35,
+      done: completedPracticeIds.length >= 1,
+      route: 'practice',
+      ctaLabel: 'Run Practice',
+    },
+    {
+      id: 'q-focus',
+      title: 'Hit 15m Daily Focus Sprint',
+      description: 'Log at least 15 focused minutes today to lock your learning streak.',
+      xpReward: 30,
+      done: focusMinutesToday >= 15,
+      route: 'overview',
+      ctaLabel: 'Log +15m',
+    },
+  ];
+
+  const claimDailyBonus = useCallback(() => {
+    const allDone = dailyQuests.every((q) => q.done);
+    if (!allDone) {
+      showToast('Complete all 3 daily quests to unlock the +75 XP bonus chest.');
+      return;
+    }
+    if (dailyBonusClaimed) {
+      showToast('Today’s Daily Learning Chest is already claimed.');
+      return;
+    }
+    setDailyBonusClaimed(true);
+    awardXp(75, 'Daily Learning Chest claimed');
+  }, [dailyQuests, dailyBonusClaimed, awardXp, showToast]);
 
   const earnedBadges: GamificationBadge[] = [
-    { id: 'b-streak', title: 'Focus Cadence', earned: streakDays >= 5, xpBonus: 100 },
-    { id: 'b-evidence', title: 'Proof Builder', earned: evidence.length >= 3, xpBonus: 150 },
-    { id: 'b-reader', title: 'Deep Reader', earned: readArticleIds.length >= 1, xpBonus: 75 },
-    { id: 'b-apply', title: 'Career Mover', earned: applications.length >= 3, xpBonus: 100 },
-    { id: 'b-pro', title: 'Pro Pioneer', earned: isProAccess, xpBonus: 200 },
+    {
+      id: 'b-streak',
+      title: 'Focus Cadence',
+      hint: 'Hit 15m focus on 5+ days',
+      earned: streakDays >= 5,
+      xpBonus: 100,
+    },
+    {
+      id: 'b-reader',
+      title: 'Deep Reader',
+      hint: 'Complete 2+ articles in Learn',
+      earned: readArticleIds.length >= 2,
+      xpBonus: 75,
+    },
+    {
+      id: 'b-practice',
+      title: 'Practice Striker',
+      hint: 'Complete 1+ Practice Lab challenge',
+      earned: completedPracticeIds.length >= 1,
+      xpBonus: 90,
+    },
+    {
+      id: 'b-courses',
+      title: 'Course Builder',
+      hint: 'Finish 2+ structured course lessons',
+      earned: completedLessonsCount >= 2,
+      xpBonus: 100,
+    },
+    {
+      id: 'b-verified',
+      title: 'Skill Verifier',
+      hint: 'Verify 4+ core capabilities',
+      earned: verifiedSkillsCount >= 4,
+      xpBonus: 120,
+    },
+    {
+      id: 'b-evidence',
+      title: 'Proof Builder',
+      hint: 'Publish 3+ portfolio artifacts',
+      earned: evidence.length >= 3,
+      xpBonus: 150,
+    },
+    {
+      id: 'b-quest',
+      title: 'Quest Finisher',
+      hint: 'Claim the Daily Learning Chest',
+      earned: dailyBonusClaimed,
+      xpBonus: 125,
+    },
+    {
+      id: 'b-pro',
+      title: 'Pro Pioneer',
+      hint: 'Activate Student or Pro edition',
+      earned: isProAccess,
+      xpBonus: 200,
+    },
   ];
 
   const logFocusMinutes = useCallback(
@@ -451,6 +616,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setRoadmap(INITIAL_ROADMAP);
     setWeeklyFocus(DEFAULT_WEEKLY_FOCUS);
     setProfile(INITIAL_PROFILE);
+    setCompletedPracticeIds([]);
+    setDailyBonusClaimed(false);
     try {
       window.localStorage.removeItem(STATE_STORAGE_KEY);
     } catch {
@@ -536,14 +703,17 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const toggleLessonComplete = useCallback(
     (pathId: string, lessonId: string) => {
+      let becameCompleted = false;
       setLearningPaths((prev) =>
         prev.map((path) => {
           if (path.id !== pathId) return path;
           const updatedModules = path.modules.map((mod) => ({
             ...mod,
-            lessons: mod.lessons.map((les) =>
-              les.id === lessonId ? { ...les, completed: !les.completed } : les
-            ),
+            lessons: mod.lessons.map((les) => {
+              if (les.id !== lessonId) return les;
+              if (!les.completed) becameCompleted = true;
+              return { ...les, completed: !les.completed };
+            }),
           }));
           const allLessons = updatedModules.flatMap((m) => m.lessons);
           const doneCount = allLessons.filter((l) => l.completed).length;
@@ -551,9 +721,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return { ...path, modules: updatedModules, progress };
         })
       );
-      showToast('Learning progress updated.');
+      if (becameCompleted) {
+        awardXp(40, 'Lesson completed');
+      } else {
+        showToast('Learning progress updated.');
+      }
     },
-    [showToast]
+    [awardXp, showToast]
   );
 
   const toggleProjectTask = useCallback((projectId: string, milestoneId: string, taskId: string) => {
@@ -752,8 +926,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         levelTitle,
         xpIntoLevel,
         xpPerLevel,
+        xpMultiplier,
         earnedBadges,
+        dailyQuests,
+        dailyBonusClaimed,
+        claimDailyBonus,
         awardXp,
+        completedPracticeIds,
+        completePracticeExercise,
         subscription,
         checkoutOpen,
         checkoutTargetTier,

@@ -138,7 +138,13 @@ export const OverviewScreen: React.FC = () => {
     xp,
     level,
     levelTitle,
+    xpIntoLevel,
+    xpPerLevel,
+    xpMultiplier,
     earnedBadges,
+    dailyQuests,
+    dailyBonusClaimed,
+    claimDailyBonus,
     openCheckout,
   } = useWorkspace();
   const isPro = isProAccess;
@@ -267,6 +273,145 @@ export const OverviewScreen: React.FC = () => {
   const radialRadius = 21;
   const radialCirc = 2 * Math.PI * radialRadius;
   const radialOffset = radialCirc - (avgReadiness / 100) * radialCirc;
+
+  const completedQuestsCount = dailyQuests.filter((q) => q.done).length;
+  const allQuestsDone = completedQuestsCount === dailyQuests.length;
+
+  const gamifiedQuestsHub = (
+    <Card padding="lg" className="rounded-[20px] border-[var(--border-subtle)] bg-[var(--bg-elevated)] space-y-5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#8B2CF5]/15 text-[#8B2CF5] dark:text-[#E8D5FF] text-[11px] font-semibold">
+              <Trophy className="w-3.5 h-3.5" /> Level {level} · {levelTitle}
+            </span>
+            <Badge tone="lime">{xp} XP</Badge>
+            {xpMultiplier > 1 && (
+              <Badge tone="violet">
+                <Flame className="w-3 h-3 mr-1 inline" /> {xpMultiplier}x Streak Boost
+              </Badge>
+            )}
+          </div>
+          <h3 className="type-card-title text-[var(--text-primary)]">
+            Daily Learning Quests & Achievements
+          </h3>
+          <p className="text-xs text-[var(--text-muted)]">
+            Complete all 3 learning quests today to unlock your{' '}
+            <strong className="text-[#8B2CF5] dark:text-[#D7FF00]">+75 XP Daily Learning Chest</strong>.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+          <div className="w-full sm:w-48 space-y-1">
+            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
+              <span>Lv {level} Progress</span>
+              <span>{xpIntoLevel}/{xpPerLevel} XP</span>
+            </div>
+            <ProgressBar
+              value={Math.round((xpIntoLevel / xpPerLevel) * 100)}
+              tone="violet"
+              size="sm"
+            />
+          </div>
+          <Button
+            size="sm"
+            variant={dailyBonusClaimed ? 'secondary' : allQuestsDone ? 'lime' : 'outline'}
+            disabled={dailyBonusClaimed}
+            onClick={claimDailyBonus}
+            leftIcon={<Sparkles className="w-3.5 h-3.5" />}
+          >
+            {dailyBonusClaimed
+              ? 'Chest Claimed ✓'
+              : allQuestsDone
+              ? 'Claim +75 XP Chest'
+              : `Quests ${completedQuestsCount}/${dailyQuests.length}`}
+          </Button>
+        </div>
+      </div>
+
+      {/* 3 Interactive Daily Learning Quests */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {dailyQuests.map((q) => (
+          <div
+            key={q.id}
+            className={`p-3.5 rounded-[14px] border flex flex-col justify-between gap-3 transition-colors ${
+              q.done
+                ? 'bg-[#10B981]/[0.06] border-[#10B981]/30'
+                : 'bg-[var(--bg-subtle)]/70 border-[var(--border-subtle)]'
+            }`}
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                  <CheckCircle2
+                    className={`w-4 h-4 shrink-0 ${
+                      q.done ? 'text-[#10B981]' : 'text-[var(--text-muted)]'
+                    }`}
+                  />
+                  {q.title}
+                </span>
+                <Badge tone={q.done ? 'success' : 'lime'}>
+                  {q.done ? 'Done' : `+${q.xpReward} XP`}
+                </Badge>
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{q.description}</p>
+            </div>
+            {!q.done && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="w-full"
+                rightIcon={<ArrowRight className="w-3 h-3" />}
+                onClick={() => {
+                  if (q.id === 'q-focus') {
+                    logFocusMinutes(15);
+                  } else {
+                    navigateTo(q.route);
+                  }
+                }}
+              >
+                {q.ctaLabel}
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Achievement Badges Grid */}
+      <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold text-[var(--text-primary)]">Learning Badges</span>
+          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+            {earnedBadges.filter((b) => b.earned).length}/{earnedBadges.length} Unlocked
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {earnedBadges.map((b) => (
+            <div
+              key={b.id}
+              title={b.hint}
+              className={`p-2.5 rounded-[12px] border text-left transition-colors ${
+                b.earned
+                  ? 'bg-[#E8D5FF]/55 dark:bg-[#8B2CF5]/20 border-[#8B2CF5]/30'
+                  : 'bg-[var(--bg-subtle)]/50 border-[var(--border-subtle)] opacity-75'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                  {b.earned ? '★ ' : '○ '}
+                  {b.title}
+                </span>
+                <span className="font-mono text-[10px] text-[#8B2CF5] dark:text-[#D7FF00] shrink-0">
+                  +{b.xpBonus}
+                </span>
+              </div>
+              <div className="text-[10px] text-[var(--text-muted)] mt-0.5 truncate">{b.hint}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Card>
+  );
 
   if (!isPro) {
     const focusPct = Math.min(100, Math.round((focusMinutesToday / 15) * 100));
@@ -562,35 +707,8 @@ export const OverviewScreen: React.FC = () => {
           </Card>
         </div>
 
-        {/* 4. Gamified Achievements + Student / Pro Upgrade Strip */}
-        <Card padding="md" className="rounded-[18px] border-[var(--border-subtle)] bg-[var(--bg-elevated)] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-[#8B2CF5]" />
-              <span className="text-xs font-semibold text-[var(--text-primary)]">
-                Level {level} · {levelTitle} ({xp} XP)
-              </span>
-            </div>
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">
-              {earnedBadges.filter((b) => b.earned).length}/{earnedBadges.length} Achievements Earned
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {earnedBadges.map((b) => (
-              <span
-                key={b.id}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${
-                  b.earned
-                    ? 'bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/25 border-[#8B2CF5]/30 text-[#5B19C9] dark:text-[#E8D5FF]'
-                    : 'bg-[var(--bg-subtle)] border-transparent text-[var(--text-muted)] opacity-60'
-                }`}
-              >
-                {b.earned ? '★ ' : '○ '}
-                {b.title} (+{b.xpBonus} XP)
-              </span>
-            ))}
-          </div>
-        </Card>
+        {/* 4. Gamified Daily Quests & Badges + Student / Pro Upgrade Strip */}
+        {gamifiedQuestsHub}
 
         <Card padding="md" className="rounded-[18px] border-[#8B2CF5]/25 bg-gradient-to-r from-[#8B2CF5]/[0.06] via-transparent to-[#D7FF00]/[0.05] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -831,6 +949,9 @@ export const OverviewScreen: React.FC = () => {
           </div>
         </Card>
       </div>
+
+      {/* 2b. Daily Learning Quests & Gamification Hub */}
+      {gamifiedQuestsHub}
 
       {/* 3. Enterprise Capability & Gap Matrix Table */}
       <Card padding="none" className="overflow-hidden">

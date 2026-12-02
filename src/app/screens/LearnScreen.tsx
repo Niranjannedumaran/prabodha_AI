@@ -13,6 +13,8 @@ import {
   Compass,
   Clock,
   Check,
+  Flame,
+  Trophy,
 } from 'lucide-react';
 import { DOCUMENT_MOCKS, DocumentMock, LearningLesson, LearningPath } from '../../data/prabodhaData';
 import {
@@ -46,6 +48,14 @@ export const LearnScreen: React.FC = () => {
     readArticleIds,
     markArticleRead,
     logFocusMinutes,
+    xp,
+    level,
+    levelTitle,
+    xpIntoLevel,
+    xpPerLevel,
+    streakDays,
+    dailyQuests,
+    awardXp,
     showToast,
   } = useWorkspace();
 
@@ -67,6 +77,7 @@ export const LearnScreen: React.FC = () => {
 
   const [selectedDoc, setSelectedDoc] = useState<DocumentMock>(DOCUMENT_MOCKS[0]);
   const [docAnswer, setDocAnswer] = useState<string | null>(null);
+  const [quizAwardedIds, setQuizAwardedIds] = useState<string[]>([]);
 
   const biggestGap = useMemo(
     () =>
@@ -135,6 +146,43 @@ export const LearnScreen: React.FC = () => {
         >
           Read Top Gap Article
         </Button>
+      </Card>
+
+      {/* Gamified Learning Momentum Bar */}
+      <Card padding="md" className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#8B2CF5]/15 text-[#8B2CF5] flex items-center justify-center shrink-0">
+              <Trophy className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-[var(--text-primary)]">
+                Lv {level} · {levelTitle}
+              </div>
+              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                {xpIntoLevel}/{xpPerLevel} XP ({xp} total)
+              </div>
+            </div>
+          </div>
+          <div className="hidden sm:block h-7 w-px bg-[var(--border-subtle)]" />
+          <div className="flex items-center gap-3 text-xs">
+            <span className="inline-flex items-center gap-1 font-medium text-[var(--text-secondary)]">
+              <Flame className="w-3.5 h-3.5 text-[#8B2CF5]" />
+              {streakDays}d Streak
+            </span>
+            <Badge tone="violet">{readArticleIds.length} Articles Read</Badge>
+            <Badge tone="lime">
+              Quests {dailyQuests.filter((q) => q.done).length}/{dailyQuests.length}
+            </Badge>
+          </div>
+        </div>
+        <div className="w-full lg:w-64 space-y-1">
+          <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)]">
+            <span>+20 XP Article · +40 XP Lesson</span>
+            <span>{xpPerLevel - xpIntoLevel} XP to Lv {level + 1}</span>
+          </div>
+          <ProgressBar value={Math.round((xpIntoLevel / xpPerLevel) * 100)} tone="violet" size="sm" />
+        </div>
       </Card>
 
       {/* Knowledge Hub Navigation Tabs */}
@@ -256,7 +304,7 @@ export const LearnScreen: React.FC = () => {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <Badge tone="violet">{art.category}</Badge>
-                          {isRead && <Badge tone="success">Read</Badge>}
+                          {isRead ? <Badge tone="success">Read ✓</Badge> : <Badge tone="lime">+20 XP</Badge>}
                         </div>
                         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
                           <span className="inline-flex items-center gap-1 font-mono">
@@ -372,6 +420,11 @@ export const LearnScreen: React.FC = () => {
                           <span className="text-sm font-medium text-[var(--text-primary)] truncate">{les.title}</span>
                         </button>
                         <div className="flex items-center gap-2 shrink-0">
+                          {les.completed ? (
+                            <Badge tone="success">Done ✓</Badge>
+                          ) : (
+                            <Badge tone="lime">+40 XP</Badge>
+                          )}
                           <span className="type-data text-[11px] text-[var(--text-muted)]">{les.duration}</span>
                           <button
                             type="button"
@@ -665,8 +718,21 @@ export const LearnScreen: React.FC = () => {
                 ))}
               </div>
               <div className="flex items-center justify-between pt-1">
-                <Button size="sm" disabled={selectedAnswer === null} onClick={() => setCheckedAnswer(true)}>
-                  Check Answer
+                <Button
+                  size="sm"
+                  disabled={selectedAnswer === null}
+                  onClick={() => {
+                    setCheckedAnswer(true);
+                    if (
+                      selectedAnswer === currentLessonState.knowledgeCheck.correctIndex &&
+                      !quizAwardedIds.includes(currentLessonState.id)
+                    ) {
+                      setQuizAwardedIds((prev) => [...prev, currentLessonState.id]);
+                      awardXp(15, 'Knowledge check aced');
+                    }
+                  }}
+                >
+                  Check Answer (+15 XP)
                 </Button>
                 {checkedAnswer && (
                   <span
