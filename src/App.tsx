@@ -78,8 +78,7 @@ const AppRouter: React.FC = () => {
     setMode,
     navigateTo,
     authTab,
-    updateProfile,
-    showToast,
+    completeAuth,
     errorCode,
     setErrorCode,
   } = useWorkspace();
@@ -162,11 +161,7 @@ const AppRouter: React.FC = () => {
       <Suspense fallback={<WorkspaceScreenSkeleton />}>
         <AuthPage
           initialTab={authTab}
-          onSuccess={(user) => {
-            updateProfile({ name: user.name });
-            navigateTo('overview');
-            showToast(`Welcome, ${user.name}!`, 'success');
-          }}
+          onSuccess={(user) => completeAuth(user)}
           onBackToSite={() => setMode('marketing')}
         />
       </Suspense>

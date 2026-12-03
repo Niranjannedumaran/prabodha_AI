@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Crown, GraduationCap } from 'lucide-react';
+import { Check, Crown, GraduationCap, LogOut } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Card, Badge, Avatar } from '../../components/ui/DisplayPrimitives';
@@ -7,7 +7,17 @@ import { Button } from '../../components/ui/Button';
 import { Input, Textarea, Switch, Select } from '../../components/ui/FormControls';
 
 export const SettingsScreen: React.FC = () => {
-  const { profile, updateProfile, showToast, planTier, setPlanTier, subscription, openCheckout } = useWorkspace();
+  const {
+    profile,
+    updateProfile,
+    showToast,
+    planTier,
+    setPlanTier,
+    subscription,
+    openCheckout,
+    authSession,
+    signOut,
+  } = useWorkspace();
   const { theme, setTheme, reducedMotion, setReducedMotion } = useTheme();
 
   const [form, setForm] = useState({
@@ -242,6 +252,24 @@ export const SettingsScreen: React.FC = () => {
             label="Skill Gap Reminders"
             description="Notify when an inferred skill needs assessment"
           />
+          <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+              <div className="font-semibold text-[var(--text-primary)]">Active Workspace Session</div>
+              <div className="text-[var(--text-muted)]">
+                {authSession
+                  ? `Signed in (${authSession.email}) · Persists 10 min across browser restarts`
+                  : 'Session active'}
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant="danger"
+              leftIcon={<LogOut className="w-3.5 h-3.5" />}
+              onClick={signOut}
+            >
+              Sign Out
+            </Button>
+          </div>
         </Card>
       </div>
     </div>

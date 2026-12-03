@@ -43,6 +43,12 @@ export type AppScreen =
 export type AppMode = 'marketing' | 'auth' | 'app';
 export type PlanTier = 'free' | 'student' | 'pro';
 
+export interface AuthSession {
+  name: string;
+  email: string;
+  expiresAt: number;
+}
+
 export interface SubscriptionRecord {
   tier: PlanTier;
   method: 'Card' | 'UPI' | 'Free';
@@ -136,7 +142,13 @@ interface WorkspaceContextValue {
   dismissToast: () => void;
 
   authTab: 'login' | 'signup';
+  isAuthenticated: boolean;
+  authSession: AuthSession | null;
+  showSignupSplash: boolean;
+  dismissSignupSplash: () => void;
   openAuth: (tab?: 'login' | 'signup') => void;
+  completeAuth: (opts: { name: string; email: string; isNewSignup: boolean }) => void;
+  signOut: () => void;
   errorCode: HttpErrorCode | null;
   setErrorCode: (code: HttpErrorCode | null) => void;
 
@@ -198,6 +210,24 @@ const DEFAULT_WEEKLY_FOCUS: DailyFocusEntry[] = [
 ];
 
 const STATE_STORAGE_KEY = 'prabodha_v2_workspace_state';
+const AUTH_SESSION_KEY = 'prabodha_v2_auth_session';
+const AUTH_SESSION_TTL_MS = 10 * 60 * 1000;
+
+function loadValidAuthSession(): AuthSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSession;
+    if (!parsed || typeof parsed.expiresAt !== 'number' || parsed.expiresAt <= Date.now()) {
+      window.localStorage.removeItem(AUTH_SESSION_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 function loadSavedState(): {
   skills?: SkillItem[];
@@ -227,26 +257,36 @@ function parseHashRoute(): {
   screen: AppScreen;
   authTab: 'login' | 'signup';
   errorCode: HttpErrorCode | null;
+  pendingScreen: AppScreen | null;
 } {
   if (typeof window === 'undefined') {
-    return { mode: 'marketing', screen: 'overview', authTab: 'login', errorCode: null };
+    return {
+      mode: 'marketing',
+      screen: 'overview',
+      authTab: 'login',
+      errorCode: null,
+      pendingScreen: null,
+    };
   }
+  const hasSession = Boolean(loadValidAuthSession());
   const path = window.location.pathname.replace(/\/+$/, '');
   if (path === '/dashboard' || path === '/app') {
-    return { mode: 'app', screen: 'overview', authTab: 'login', errorCode: null };
+    return hasSession
+      ? { mode: 'app', screen: 'overview', authTab: 'login', errorCode: null, pendingScreen: null }
+      : { mode: 'auth', screen: 'overview', authTab: 'login', errorCode: null, pendingScreen: 'overview' };
   }
   if (path === '/login') {
-    return { mode: 'auth', screen: 'overview', authTab: 'login', errorCode: null };
+    return { mode: 'auth', screen: 'overview', authTab: 'login', errorCode: null, pendingScreen: null };
   }
   if (path === '/signup') {
-    return { mode: 'auth', screen: 'overview', authTab: 'signup', errorCode: null };
+    return { mode: 'auth', screen: 'overview', authTab: 'signup', errorCode: null, pendingScreen: null };
   }
   const hash = window.location.hash.replace(/^#\/?/, '');
   if (hash === 'auth/signup' || hash === 'signup') {
-    return { mode: 'auth', screen: 'overview', authTab: 'signup', errorCode: null };
+    return { mode: 'auth', screen: 'overview', authTab: 'signup', errorCode: null, pendingScreen: null };
   }
   if (hash === 'auth/login' || hash === 'auth' || hash === 'login') {
-    return { mode: 'auth', screen: 'overview', authTab: 'login', errorCode: null };
+    return { mode: 'auth', screen: 'overview', authTab: 'login', errorCode: null, pendingScreen: null };
   }
   if (hash.startsWith('error/')) {
     const code = Number(hash.slice(6)) as HttpErrorCode;
@@ -258,6 +298,7 @@ function parseHashRoute(): {
       screen: 'overview',
       authTab: 'login',
       errorCode: validCodes.includes(code) ? code : 404,
+      pendingScreen: null,
     };
   }
   if (hash.startsWith('app/')) {
@@ -277,24 +318,30 @@ function parseHashRoute(): {
       'analytics',
       'settings',
     ];
-    if (valid.includes(seg)) {
-      return { mode: 'app', screen: seg, authTab: 'login', errorCode: null };
-    }
-    return { mode: 'app', screen: 'overview', authTab: 'login', errorCode: null };
+    const targetScreen = valid.includes(seg) ? seg : 'overview';
+    return hasSession
+      ? { mode: 'app', screen: targetScreen, authTab: 'login', errorCode: null, pendingScreen: null }
+      : { mode: 'auth', screen: targetScreen, authTab: 'login', errorCode: null, pendingScreen: targetScreen };
   }
   if (hash === 'app') {
-    return { mode: 'app', screen: 'overview', authTab: 'login', errorCode: null };
+    return hasSession
+      ? { mode: 'app', screen: 'overview', authTab: 'login', errorCode: null, pendingScreen: null }
+      : { mode: 'auth', screen: 'overview', authTab: 'login', errorCode: null, pendingScreen: 'overview' };
   }
-  return { mode: 'marketing', screen: 'overview', authTab: 'login', errorCode: null };
+  return { mode: 'marketing', screen: 'overview', authTab: 'login', errorCode: null, pendingScreen: null };
 }
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initial = parseHashRoute();
   const saved = loadSavedState();
+  const [authSession, setAuthSession] = useState<AuthSession | null>(() => loadValidAuthSession());
+  const [showSignupSplash, setShowSignupSplash] = useState(false);
+  const [pendingScreen, setPendingScreen] = useState<AppScreen | null>(initial.pendingScreen);
   const [mode, setModeState] = useState<AppMode>(initial.mode);
   const [screen, setScreenState] = useState<AppScreen>(initial.screen);
   const [authTab, setAuthTab] = useState<'login' | 'signup'>(initial.authTab);
   const [errorCode, setErrorCodeState] = useState<HttpErrorCode | null>(initial.errorCode);
+  const isAuthenticated = Boolean(authSession && authSession.expiresAt > Date.now());
   const [selectedContextId, setSelectedContextId] = useState<string | null>(null);
 
   const [profile, setProfile] = useState<UserProfile>(INITIAL_PROFILE);
@@ -704,10 +751,27 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setScreenState(parsed.screen);
       setAuthTab(parsed.authTab);
       setErrorCodeState(parsed.errorCode);
+      if (parsed.pendingScreen) setPendingScreen(parsed.pendingScreen);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  // Re-check 10-minute session validity periodically and on tab focus
+  useEffect(() => {
+    const checkExpiry = () => {
+      const valid = loadValidAuthSession();
+      if (!valid && authSession) {
+        setAuthSession(null);
+      }
+    };
+    const timer = window.setInterval(checkExpiry, 15000);
+    window.addEventListener('focus', checkExpiry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', checkExpiry);
+    };
+  }, [authSession]);
 
   const setErrorCode = useCallback((code: HttpErrorCode | null) => {
     setErrorCodeState(code);
@@ -725,8 +789,75 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     window.scrollTo({ top: 0 });
   }, []);
 
+  const dismissSignupSplash = useCallback(() => {
+    setShowSignupSplash(false);
+  }, []);
+
+  const completeAuth = useCallback(
+    ({ name, email, isNewSignup }: { name: string; email: string; isNewSignup: boolean }) => {
+      const session: AuthSession = {
+        name,
+        email,
+        expiresAt: Date.now() + AUTH_SESSION_TTL_MS,
+      };
+      try {
+        window.localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+      } catch {
+        // Ignore storage errors
+      }
+      setAuthSession(session);
+      setProfile((prev) => ({ ...prev, name }));
+      if (isNewSignup) {
+        setShowSignupSplash(true);
+      }
+      const destination = pendingScreen ?? 'overview';
+      setPendingScreen(null);
+      setErrorCodeState(null);
+      setModeState('app');
+      setScreenState(destination);
+      window.location.hash = `#/app/${destination}`;
+      window.scrollTo({ top: 0 });
+      showToast(
+        isNewSignup
+          ? `Account created! Welcome to Prabodha AI, ${name}.`
+          : `Welcome back, ${name}! Session active for 10 minutes.`,
+        'success'
+      );
+    },
+    [pendingScreen, showToast]
+  );
+
+  const signOut = useCallback(() => {
+    try {
+      window.localStorage.removeItem(AUTH_SESSION_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setAuthSession(null);
+    setShowSignupSplash(false);
+    setPendingScreen(null);
+    setErrorCodeState(null);
+    setAuthTab('login');
+    setModeState('auth');
+    window.location.hash = '#/auth/login';
+    window.scrollTo({ top: 0 });
+    showToast('Signed out. Sign in anytime to reopen your workspace.', 'info');
+  }, [showToast]);
+
   const setMode = useCallback((nextMode: AppMode) => {
     setErrorCodeState(null);
+    if (nextMode === 'app') {
+      const valid = loadValidAuthSession();
+      if (!valid) {
+        setAuthSession(null);
+        setPendingScreen(screen);
+        setAuthTab('login');
+        setModeState('auth');
+        window.location.hash = '#/auth/login';
+        window.scrollTo({ top: 0 });
+        return;
+      }
+    }
     setModeState(nextMode);
     if (nextMode === 'marketing') {
       if (
@@ -750,6 +881,17 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const navigateTo = useCallback((nextScreen: AppScreen, selectedId?: string) => {
     setErrorCodeState(null);
+    const valid = loadValidAuthSession();
+    if (!valid) {
+      setAuthSession(null);
+      setPendingScreen(nextScreen);
+      setSelectedContextId(selectedId ?? null);
+      setAuthTab('login');
+      setModeState('auth');
+      window.location.hash = '#/auth/login';
+      window.scrollTo({ top: 0 });
+      return;
+    }
     setModeState('app');
     setScreenState(nextScreen);
     setSelectedContextId(selectedId ?? null);
@@ -1037,7 +1179,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         showToast,
         dismissToast,
         authTab,
+        isAuthenticated,
+        authSession,
+        showSignupSplash,
+        dismissSignupSplash,
         openAuth,
+        completeAuth,
+        signOut,
         errorCode,
         setErrorCode,
         weeklyFocus,

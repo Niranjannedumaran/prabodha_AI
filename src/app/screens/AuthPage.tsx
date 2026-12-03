@@ -61,7 +61,7 @@ const AUTH_SLIDES: AuthSlide[] = [
 
 export interface AuthPageProps {
   initialTab?: 'login' | 'signup';
-  onSuccess: (user: { name: string; email: string }) => void;
+  onSuccess: (user: { name: string; email: string; isNewSignup: boolean }) => void;
   onBackToSite: () => void;
 }
 
@@ -135,7 +135,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           ? name.trim()
           : email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) ||
             'Alex Rivera';
-      onSuccess({ name: displayName, email: email.trim() });
+      onSuccess({ name: displayName, email: email.trim(), isNewSignup: tab === 'signup' });
     }, 650);
   };
 
@@ -488,7 +488,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 type="button"
                 variant="secondary"
                 className="w-full"
-                onClick={() => onSuccess({ name: 'Alex Rivera', email: 'alex@prabodha.ai' })}
+                onClick={() =>
+                  onSuccess({
+                    name: 'Alex Rivera',
+                    email: 'alex@prabodha.ai',
+                    isNewSignup: tab === 'signup',
+                  })
+                }
               >
                 Continue with Demo Workspace (Alex Rivera)
               </Button>
