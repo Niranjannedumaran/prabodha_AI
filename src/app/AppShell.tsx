@@ -26,7 +26,6 @@ import {
   ArrowLeft,
   ChevronRight,
   ChevronDown,
-  CheckCircle2,
   Flame,
   RotateCcw,
   Download,
@@ -45,6 +44,9 @@ import { Avatar, Badge } from '../components/ui/DisplayPrimitives';
 import { Button, IconButton } from '../components/ui/Button';
 import { CommandPalette, CommandItem } from '../components/ui/Overlays';
 import { UpgradeCheckoutModal } from './components/UpgradeCheckoutModal';
+import { NotificationToast } from '../components/system/NotificationToast';
+import { ConfirmationDialog } from '../components/system/ConfirmationDialog';
+import { EmptyState } from '../components/system/EmptyState';
 
 interface NavItem {
   id: AppScreen;
@@ -112,6 +114,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     notifications,
     markAllNotificationsRead,
     toastMessage,
+    toastTone,
+    toastUndo,
+    dismissToast,
     showToast,
     skills,
     roadmap,
@@ -128,6 +133,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     xpIntoLevel,
     xpPerLevel,
     openCheckout,
+    openAuth,
   } = useWorkspace();
   const isPro = isProAccess;
   const { isDark, toggleTheme, reducedMotion: themeReducedMotion } = useTheme();
@@ -140,6 +146,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [notifOpen, setNotifOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [activeTrack, setActiveTrack] = useState(WORKSPACE_TRACKS[0]);
 
   const notifRef = useRef<HTMLDivElement>(null);
@@ -625,26 +632,30 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       </button>
                     </div>
                     <div className="space-y-2">
-                      {notifications.map((n) => (
-                        <button
-                          key={n.id}
-                          type="button"
-                          onClick={() => {
-                            markAllNotificationsRead();
-                            setNotifOpen(false);
-                            if (n.route) navigateTo(n.route);
-                          }}
-                          className={`w-full text-left p-2.5 rounded-[10px] border text-xs transition-colors hover:border-[#8B2CF5]/50 ${
-                            n.read
-                              ? 'border-[var(--border-subtle)] bg-transparent'
-                              : 'border-[#8B2CF5]/25 bg-[#E8D5FF]/30 dark:bg-[#8B2CF5]/10'
-                          }`}
-                        >
-                          <div className="font-semibold text-[var(--text-primary)]">{n.title}</div>
-                          <div className="text-[var(--text-muted)] mt-0.5">{n.detail}</div>
-                          <div className="type-data text-[10px] text-[var(--text-muted)] mt-1">{n.time}</div>
-                        </button>
-                      ))}
+                      {notifications.length === 0 ? (
+                        <EmptyState type="no-notifications" compact />
+                      ) : (
+                        notifications.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              markAllNotificationsRead();
+                              setNotifOpen(false);
+                              if (n.route) navigateTo(n.route);
+                            }}
+                            className={`w-full text-left p-2.5 rounded-[10px] border text-xs transition-colors hover:border-[#8B2CF5]/50 ${
+                              n.read
+                                ? 'border-[var(--border-subtle)] bg-transparent'
+                                : 'border-[#8B2CF5]/25 bg-[#E8D5FF]/30 dark:bg-[#8B2CF5]/10'
+                            }`}
+                          >
+                            <div className="font-semibold text-[var(--text-primary)]">{n.title}</div>
+                            <div className="text-[var(--text-muted)] mt-0.5">{n.detail}</div>
+                            <div className="type-data text-[10px] text-[var(--text-muted)] mt-1">{n.time}</div>
+                          </button>
+                        ))
+                      )}
                     </div>
                   </motion.div>
                 )}
@@ -692,13 +703,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                         variant="outline"
                         leftIcon={<RotateCcw className="w-3 h-3" />}
                         onClick={() => {
-                          resetDemoState();
                           setHelpOpen(false);
+                          setConfirmResetOpen(true);
                         }}
                       >
                         Reset
                       </Button>
                     </div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="w-full"
+                      onClick={() => {
+                        setHelpOpen(false);
+                        openAuth('login');
+                      }}
+                    >
+                      Sign In / Switch Account
+                    </Button>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -956,6 +978,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Upgrade & Real Payment Checkout Modal */}
       <UpgradeCheckoutModal />
 
+      {/* Confirmation Dialog for Destructive Reset */}
+      <ConfirmationDialog
+        open={confirmResetOpen}
+        title="Reset workspace demo data?"
+        description="This restores your skills, roadmap progress, daily quests, and XP to their initial baseline state."
+        confirmLabel="Reset Workspace"
+        destructive
+        onConfirm={() => {
+          resetDemoState();
+          setConfirmResetOpen(false);
+        }}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
+
       {/* Toast Feedback */}
       <AnimatePresence>
         {toastMessage && (
@@ -963,11 +999,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             initial={shouldReduce ? false : { opacity: 0, y: 16, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            role="status"
-            className="fixed bottom-20 lg:bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-[12px] bg-[#090511] text-[#FAF8FF] border border-[#8B2CF5]/40 shadow-floating text-xs font-medium"
           >
-            <CheckCircle2 className="w-4 h-4 text-[#D7FF00] shrink-0" />
-            <span>{toastMessage}</span>
+            <NotificationToast
+              message={toastMessage}
+              tone={toastTone}
+              undoLabel={toastUndo?.label}
+              onUndo={toastUndo?.onUndo}
+              onDismiss={dismissToast}
+            />
           </motion.div>
         )}
       </AnimatePresence>

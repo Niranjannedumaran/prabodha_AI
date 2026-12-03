@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FolderKanban, CheckCircle2, ArrowRight, FileCheck } from 'lucide-react';
+import { FolderKanban, CheckCircle2, ArrowRight, FileCheck, MessageSquare } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
@@ -7,7 +7,7 @@ import { Checkbox, Textarea } from '../../components/ui/FormControls';
 import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
 
 export const ProjectsScreen: React.FC = () => {
-  const { projects, toggleProjectTask, updateProjectNotes, startProject, addEvidence, navigateTo, isProAccess } = useWorkspace();
+  const { projects, toggleProjectTask, updateProjectNotes, startProject, addEvidence, navigateTo, askMentorAbout, isProAccess } = useWorkspace();
   const [selectedId, setSelectedId] = useState(projects[0].id);
   const [view, setView] = useState<'workspace' | 'brief' | 'review'>('workspace');
 
@@ -104,6 +104,23 @@ export const ProjectsScreen: React.FC = () => {
               onChange={(e) => updateProjectNotes(project.id, e.target.value)}
               placeholder="Document trade-offs, blockers, or links to local artifacts..."
             />
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                onClick={() =>
+                  askMentorAbout({
+                    title: `Project: ${project.title}`,
+                    relatedSkill: project.requiredSkills[0],
+                    question: `Review my approach for "${project.title}" and help me unblock remaining milestones (${doneCount}/${allTasks.length} tasks done).`,
+                    mode: 'Practice',
+                  })
+                }
+              >
+                Ask AI Architect
+              </Button>
+            </div>
           </div>
         )}
 

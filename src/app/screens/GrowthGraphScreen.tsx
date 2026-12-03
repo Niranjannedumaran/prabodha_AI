@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, ArrowRight, Info } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, ArrowRight, Info, MessageSquare } from 'lucide-react';
 import { GRAPH_NODES, GRAPH_EDGES, GraphCategory, GraphNode } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge } from '../../components/ui/DisplayPrimitives';
@@ -20,7 +20,7 @@ const CATEGORY_META: Record<
 };
 
 export const GrowthGraphScreen: React.FC = () => {
-  const { navigateTo } = useWorkspace();
+  const { navigateTo, askMentorAbout } = useWorkspace();
   const [selectedNode, setSelectedNode] = useState<GraphNode>(GRAPH_NODES[0]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [activeCategories, setActiveCategories] = useState<GraphCategory[]>(
@@ -286,14 +286,31 @@ export const GrowthGraphScreen: React.FC = () => {
             </div>
           </div>
 
-          <Button
-            variant="primary"
-            className="mt-6 w-full"
-            rightIcon={<ArrowRight className="w-4 h-4" />}
-            onClick={() => handleOpenLinked(selectedNode)}
-          >
-            Open {CATEGORY_META[selectedNode.category].label} Workspace
-          </Button>
+          <div className="mt-6 space-y-2">
+            <Button
+              variant="primary"
+              className="w-full"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              onClick={() => handleOpenLinked(selectedNode)}
+            >
+              Open {CATEGORY_META[selectedNode.category].label} Workspace
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              leftIcon={<MessageSquare className="w-4 h-4" />}
+              onClick={() =>
+                askMentorAbout({
+                  title: `Graph Node: ${selectedNode.label}`,
+                  relatedSkill: selectedNode.label,
+                  question: `Explain how "${selectedNode.label}" (${selectedNode.subtitle}) impacts my growth graph and what next action unblocks connected nodes.`,
+                  mode: 'Evaluate',
+                })
+              }
+            >
+              Ask AI Mentor about Node
+            </Button>
+          </div>
         </Card>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Sparkles, ArrowRight, Mic } from 'lucide-react';
+import { CheckCircle2, Sparkles, ArrowRight, Mic, MessageSquare } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { INTERVIEW_QUESTIONS, InterviewQuestion } from '../../../data/careerStudioData';
 import { Card, Badge } from '../../../components/ui/DisplayPrimitives';
@@ -7,7 +7,7 @@ import { Button } from '../../../components/ui/Button';
 import { Textarea } from '../../../components/ui/FormControls';
 
 export const InterviewPrepPanel: React.FC = () => {
-  const { navigateTo, logFocusMinutes, showToast } = useWorkspace();
+  const { navigateTo, logFocusMinutes, showToast, askMentorAbout } = useWorkspace();
 
   const [typeFilter, setTypeFilter] = useState<'All' | InterviewQuestion['type']>('All');
   const [activeQ, setActiveQ] = useState<InterviewQuestion>(INTERVIEW_QUESTIONS[0]);
@@ -162,7 +162,19 @@ export const InterviewPrepPanel: React.FC = () => {
                 <Button size="sm" variant="secondary" onClick={() => navigateTo('learn')}>
                   Review in Knowledge Hub
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => navigateTo('mentor')}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                  onClick={() =>
+                    askMentorAbout({
+                      title: `Interview: ${activeQ.type}`,
+                      relatedSkill: activeQ.relatedSkill,
+                      question: `Mock interview drill (${activeQ.roleTrack}): "${activeQ.question}". Critique my structure and run follow-up questions.`,
+                      mode: 'Evaluate',
+                    })
+                  }
+                >
                   Drill with AI Mentor
                 </Button>
               </div>

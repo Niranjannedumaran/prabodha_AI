@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, FileDown, ShieldCheck, Sparkles, AlertCircle } from 'lucide-react';
+import { CheckCircle2, FileDown, ShieldCheck, Sparkles, AlertCircle, MessageSquare } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { JOB_OPPORTUNITIES } from '../../../data/careerStudioData';
 import { Card, Badge, ProgressBar } from '../../../components/ui/DisplayPrimitives';
@@ -36,7 +36,7 @@ const VERSIONS: ResumeVersion[] = [
 ];
 
 export const ResumeBuilderPanel: React.FC = () => {
-  const { profile, skills, projects, evidence, navigateTo, showToast } = useWorkspace();
+  const { profile, skills, projects, evidence, navigateTo, showToast, askMentorAbout } = useWorkspace();
 
   const [versionId, setVersionId] = useState<string>(VERSIONS[0].id);
   const [template, setTemplate] = useState<ResumeTemplate>('ats-clean');
@@ -181,14 +181,31 @@ export const ResumeBuilderPanel: React.FC = () => {
             <span>Include self-declared skills</span>
           </label>
 
-          <Button
-            variant="primary"
-            className="w-full"
-            leftIcon={<FileDown className="w-4 h-4" />}
-            onClick={handleExportPDF}
-          >
-            Export ATS PDF
-          </Button>
+          <div className="space-y-2">
+            <Button
+              variant="primary"
+              className="w-full"
+              leftIcon={<FileDown className="w-4 h-4" />}
+              onClick={handleExportPDF}
+            >
+              Export ATS PDF
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              leftIcon={<MessageSquare className="w-4 h-4" />}
+              onClick={() =>
+                askMentorAbout({
+                  title: `Resume: ${tailoredJob.title}`,
+                  relatedSkill: tailoredJob.requiredSkills[0] ?? 'React Component Architecture',
+                  question: `Tailor my verified resume bullets (${tailorScore}% match) for "${tailoredJob.title}" at ${tailoredJob.company} without inventing unverified skills.`,
+                  mode: 'Evaluate',
+                })
+              }
+            >
+              Tailor Bullets with AI Mentor
+            </Button>
+          </div>
         </Card>
       </div>
 

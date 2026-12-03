@@ -22,6 +22,8 @@ import {
   INITIAL_APPLICATIONS,
   JobApplication,
 } from '../data/careerStudioData';
+import type { HttpErrorCode } from '../components/system/ErrorPage';
+import type { ToastTone } from '../components/system/NotificationToast';
 
 export type AppScreen =
   | 'overview'
@@ -38,7 +40,7 @@ export type AppScreen =
   | 'analytics'
   | 'settings';
 
-export type AppMode = 'marketing' | 'app';
+export type AppMode = 'marketing' | 'auth' | 'app';
 export type PlanTier = 'free' | 'student' | 'pro';
 
 export interface SubscriptionRecord {
@@ -117,12 +119,26 @@ interface WorkspaceContextValue {
   conversations: MentorConversation[];
   sendMentorMessage: (convId: string, text: string, mode: MentorMode) => void;
   createConversation: (title?: string, relatedSkill?: string) => string;
+  askMentorAbout: (opts: {
+    title: string;
+    relatedSkill: string;
+    question: string;
+    mode?: MentorMode;
+  }) => void;
 
   notifications: NotificationItem[];
   markAllNotificationsRead: () => void;
 
   toastMessage: string | null;
-  showToast: (msg: string) => void;
+  toastTone: ToastTone;
+  toastUndo?: { label: string; onUndo: () => void };
+  showToast: (msg: string, tone?: ToastTone, undo?: { label: string; onUndo: () => void }) => void;
+  dismissToast: () => void;
+
+  authTab: 'login' | 'signup';
+  openAuth: (tab?: 'login' | 'signup') => void;
+  errorCode: HttpErrorCode | null;
+  setErrorCode: (code: HttpErrorCode | null) => void;
 
   weeklyFocus: DailyFocusEntry[];
   focusMinutesToday: number;
@@ -206,13 +222,44 @@ function loadSavedState(): {
   }
 }
 
-function parseHashRoute(): { mode: AppMode; screen: AppScreen } {
-  if (typeof window === 'undefined') return { mode: 'marketing', screen: 'overview' };
+function parseHashRoute(): {
+  mode: AppMode;
+  screen: AppScreen;
+  authTab: 'login' | 'signup';
+  errorCode: HttpErrorCode | null;
+} {
+  if (typeof window === 'undefined') {
+    return { mode: 'marketing', screen: 'overview', authTab: 'login', errorCode: null };
+  }
   const path = window.location.pathname.replace(/\/+$/, '');
   if (path === '/dashboard' || path === '/app') {
-    return { mode: 'app', screen: 'overview' };
+    return { mode: 'app', screen: 'overview', authTab: 'login', errorCode: null };
+  }
+  if (path === '/login') {
+    return { mode: 'auth', screen: 'overview', authTab: 'login', errorCode: null };
+  }
+  if (path === '/signup') {
+    return { mode: 'auth', screen: 'overview', authTab: 'signup', errorCode: null };
   }
   const hash = window.location.hash.replace(/^#\/?/, '');
+  if (hash === 'auth/signup' || hash === 'signup') {
+    return { mode: 'auth', screen: 'overview', authTab: 'signup', errorCode: null };
+  }
+  if (hash === 'auth/login' || hash === 'auth' || hash === 'login') {
+    return { mode: 'auth', screen: 'overview', authTab: 'login', errorCode: null };
+  }
+  if (hash.startsWith('error/')) {
+    const code = Number(hash.slice(6)) as HttpErrorCode;
+    const validCodes: HttpErrorCode[] = [
+      400, 401, 403, 404, 408, 409, 410, 413, 422, 429, 500, 501, 502, 503, 504,
+    ];
+    return {
+      mode: 'app',
+      screen: 'overview',
+      authTab: 'login',
+      errorCode: validCodes.includes(code) ? code : 404,
+    };
+  }
   if (hash.startsWith('app/')) {
     const seg = hash.slice(4) as AppScreen;
     const valid: AppScreen[] = [
@@ -230,11 +277,15 @@ function parseHashRoute(): { mode: AppMode; screen: AppScreen } {
       'analytics',
       'settings',
     ];
-    if (valid.includes(seg)) return { mode: 'app', screen: seg };
-    return { mode: 'app', screen: 'overview' };
+    if (valid.includes(seg)) {
+      return { mode: 'app', screen: seg, authTab: 'login', errorCode: null };
+    }
+    return { mode: 'app', screen: 'overview', authTab: 'login', errorCode: null };
   }
-  if (hash === 'app') return { mode: 'app', screen: 'overview' };
-  return { mode: 'marketing', screen: 'overview' };
+  if (hash === 'app') {
+    return { mode: 'app', screen: 'overview', authTab: 'login', errorCode: null };
+  }
+  return { mode: 'marketing', screen: 'overview', authTab: 'login', errorCode: null };
 }
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -242,6 +293,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const saved = loadSavedState();
   const [mode, setModeState] = useState<AppMode>(initial.mode);
   const [screen, setScreenState] = useState<AppScreen>(initial.screen);
+  const [authTab, setAuthTab] = useState<'login' | 'signup'>(initial.authTab);
+  const [errorCode, setErrorCodeState] = useState<HttpErrorCode | null>(initial.errorCode);
   const [selectedContextId, setSelectedContextId] = useState<string | null>(null);
 
   const [profile, setProfile] = useState<UserProfile>(INITIAL_PROFILE);
@@ -279,6 +332,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
   const [conversations, setConversations] = useState<MentorConversation[]>(INITIAL_CONVERSATIONS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<ToastTone>('success');
+  const [toastUndo, setToastUndo] = useState<{ label: string; onUndo: () => void } | undefined>(undefined);
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([
     {
@@ -354,8 +409,18 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const streakDays = weeklyFocus.filter((d) => d.minutes >= 15).length;
   const xpMultiplier = streakDays >= 5 ? 1.25 : 1.0;
 
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg);
+  const showToast = useCallback(
+    (msg: string, tone: ToastTone = 'success', undo?: { label: string; onUndo: () => void }) => {
+      setToastTone(tone);
+      setToastUndo(undo);
+      setToastMessage(msg);
+    },
+    []
+  );
+
+  const dismissToast = useCallback(() => {
+    setToastMessage(null);
+    setToastUndo(undefined);
   }, []);
 
   const awardXp = useCallback(
@@ -637,26 +702,54 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const parsed = parseHashRoute();
       setModeState(parsed.mode);
       setScreenState(parsed.screen);
+      setAuthTab(parsed.authTab);
+      setErrorCodeState(parsed.errorCode);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  const setErrorCode = useCallback((code: HttpErrorCode | null) => {
+    setErrorCodeState(code);
+    if (code !== null) {
+      window.location.hash = `#/error/${code}`;
+      window.scrollTo({ top: 0 });
+    }
+  }, []);
+
+  const openAuth = useCallback((tab: 'login' | 'signup' = 'login') => {
+    setErrorCodeState(null);
+    setAuthTab(tab);
+    setModeState('auth');
+    window.location.hash = `#/auth/${tab}`;
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const setMode = useCallback((nextMode: AppMode) => {
+    setErrorCodeState(null);
     setModeState(nextMode);
     if (nextMode === 'marketing') {
-      if (window.location.pathname === '/dashboard' || window.location.pathname === '/app') {
+      if (
+        window.location.pathname === '/dashboard' ||
+        window.location.pathname === '/app' ||
+        window.location.pathname === '/login' ||
+        window.location.pathname === '/signup'
+      ) {
         window.history.pushState({}, '', '/');
       }
       window.location.hash = '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (nextMode === 'auth') {
+      window.location.hash = `#/auth/${authTab}`;
+      window.scrollTo({ top: 0 });
     } else {
       window.location.hash = `#/app/${screen}`;
       window.scrollTo({ top: 0 });
     }
-  }, [screen]);
+  }, [screen, authTab]);
 
   const navigateTo = useCallback((nextScreen: AppScreen, selectedId?: string) => {
+    setErrorCodeState(null);
     setModeState('app');
     setScreenState(nextScreen);
     setSelectedContextId(selectedId ?? null);
@@ -879,6 +972,30 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return id;
   }, []);
 
+  const askMentorAbout = useCallback(
+    (opts: { title: string; relatedSkill: string; question: string; mode?: MentorMode }) => {
+      if (!isProAccess && freePromptsRemaining <= 0) {
+        showToast('Free AI prompt limit reached. Upgrade to Student / Pro for unlimited Mentor access.');
+        openCheckout('student');
+        return;
+      }
+      const convId = createConversation(opts.title.slice(0, 42), opts.relatedSkill);
+      sendMentorMessage(convId, opts.question, opts.mode ?? 'Learn');
+      awardXp(10, 'AI Mentor inquiry');
+      navigateTo('mentor', convId);
+    },
+    [
+      isProAccess,
+      freePromptsRemaining,
+      showToast,
+      openCheckout,
+      createConversation,
+      sendMentorMessage,
+      awardXp,
+      navigateTo,
+    ]
+  );
+
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   }, []);
@@ -911,10 +1028,18 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         conversations,
         sendMentorMessage,
         createConversation,
+        askMentorAbout,
         notifications,
         markAllNotificationsRead,
         toastMessage,
+        toastTone,
+        toastUndo,
         showToast,
+        dismissToast,
+        authTab,
+        openAuth,
+        errorCode,
+        setErrorCode,
         weeklyFocus,
         focusMinutesToday,
         streakDays,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, Lock, Globe, ShieldCheck } from 'lucide-react';
+import { Eye, Lock, Globe, ShieldCheck, MessageSquare } from 'lucide-react';
 import { EvidenceItem, EvidenceType } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, Avatar } from '../../components/ui/DisplayPrimitives';
@@ -18,7 +18,7 @@ const TYPES: ('All' | EvidenceType)[] = [
 ];
 
 export const PortfolioScreen: React.FC = () => {
-  const { evidence, toggleEvidencePublic, profile, isProAccess } = useWorkspace();
+  const { evidence, toggleEvidencePublic, profile, askMentorAbout, isProAccess } = useWorkspace();
   const [filter, setFilter] = useState<'All' | EvidenceType>('All');
   const [selected, setSelected] = useState<EvidenceItem>(evidence[0]);
   const [previewMode, setPreviewMode] = useState(false);
@@ -143,9 +143,26 @@ export const PortfolioScreen: React.FC = () => {
 
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{selected.description}</p>
 
-          <div className="p-3.5 rounded-[10px] bg-[var(--bg-subtle)] flex items-center gap-2.5 text-xs">
-            <ShieldCheck className="w-4 h-4 text-[#8B2CF5] shrink-0" />
-            <span>Linked capability: <strong>{selected.relatedSkill}</strong></span>
+          <div className="p-3.5 rounded-[10px] bg-[var(--bg-subtle)] flex items-center justify-between gap-2.5 text-xs">
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-[#8B2CF5] shrink-0" />
+              <span>Linked capability: <strong>{selected.relatedSkill}</strong></span>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+              onClick={() =>
+                askMentorAbout({
+                  title: `Evidence: ${selected.title}`,
+                  relatedSkill: selected.relatedSkill,
+                  question: `Help me rewrite "${selected.title}" into a concise, recruiter-ready impact claim backed by "${selected.relatedSkill}".`,
+                  mode: 'Evaluate',
+                })
+              }
+            >
+              Polish Claim with AI
+            </Button>
           </div>
 
           <div className="pt-4 border-t border-[var(--border-subtle)]">

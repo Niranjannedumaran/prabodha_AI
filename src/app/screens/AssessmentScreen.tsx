@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ClipboardCheck, Flag, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
+import { ClipboardCheck, Flag, CheckCircle2, AlertCircle, ArrowRight, MessageSquare } from 'lucide-react';
 import { ASSESSMENTS, AssessmentItem } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
@@ -9,7 +9,7 @@ import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
 type Phase = 'home' | 'instructions' | 'active' | 'results';
 
 export const AssessmentScreen: React.FC = () => {
-  const { updateSkillLevel, navigateTo, isProAccess } = useWorkspace();
+  const { updateSkillLevel, navigateTo, askMentorAbout, isProAccess } = useWorkspace();
   const [phase, setPhase] = useState<Phase>('home');
   const [selectedAssessment, setSelectedAssessment] = useState<AssessmentItem>(ASSESSMENTS[0]);
   const [qIndex, setQIndex] = useState(0);
@@ -211,13 +211,29 @@ export const AssessmentScreen: React.FC = () => {
             );
           })}
 
-          <div className="flex justify-between pt-2">
+          <div className="flex flex-wrap justify-between gap-2 pt-2">
             <Button variant="outline" onClick={() => setPhase('home')}>
               Back to Assessments
             </Button>
-            <Button rightIcon={<ArrowRight className="w-4 h-4" />} onClick={() => navigateTo('skills')}>
-              View Updated Skills
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                leftIcon={<MessageSquare className="w-4 h-4" />}
+                onClick={() =>
+                  askMentorAbout({
+                    title: `Diagnostic: ${selectedAssessment.title}`,
+                    relatedSkill: selectedAssessment.questions[0]?.skill ?? 'React Component Architecture',
+                    question: `I scored ${score}% (${correctCount}/${selectedAssessment.questions.length}) on "${selectedAssessment.title}". Build me a targeted study plan for the missed topics.`,
+                    mode: 'Evaluate',
+                  })
+                }
+              >
+                Review with AI Mentor
+              </Button>
+              <Button rightIcon={<ArrowRight className="w-4 h-4" />} onClick={() => navigateTo('skills')}>
+                View Updated Skills
+              </Button>
+            </div>
           </div>
         </Card>
       </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AlertTriangle, ArrowRight, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, MessageSquare, ShieldCheck } from 'lucide-react';
 import { SkillCategory, SkillItem } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
@@ -17,7 +17,7 @@ const CATEGORIES: ('All' | SkillCategory)[] = [
 ];
 
 export const SkillsScreen: React.FC = () => {
-  const { skills, selectedContextId, navigateTo } = useWorkspace();
+  const { skills, selectedContextId, navigateTo, askMentorAbout } = useWorkspace();
   const [category, setCategory] = useState<'All' | SkillCategory>('All');
   const [selectedSkill, setSelectedSkill] = useState<SkillItem>(
     skills.find((s) => s.id === selectedContextId) ?? skills[0]
@@ -179,7 +179,22 @@ export const SkillsScreen: React.FC = () => {
                 <div className="text-xs text-[var(--text-secondary)] mt-0.5">{selectedSkill.recommendedAction}</div>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                onClick={() =>
+                  askMentorAbout({
+                    title: `Skill: ${selectedSkill.name}`,
+                    relatedSkill: selectedSkill.name,
+                    question: `How do I raise "${selectedSkill.name}" from ${selectedSkill.currentLevel}% to ${selectedSkill.targetLevel}% and close: ${selectedSkill.missingSubskills.join(', ')}?`,
+                    mode: 'Learn',
+                  })
+                }
+              >
+                Ask AI
+              </Button>
               <Button size="sm" variant="secondary" onClick={() => navigateTo('practice')}>
                 Practice
               </Button>

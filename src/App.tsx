@@ -9,6 +9,12 @@ import {
 } from './components/feedback/PageSkeleton';
 import { NotFoundPage } from './components/feedback/NotFoundPage';
 import { CookieConsentCard } from './components/uiverse/CookieConsentCard';
+import { ErrorPage } from './components/system/ErrorPage';
+import { OfflineBanner } from './components/system/OfflineBanner';
+
+const AuthPage = lazy(() =>
+  import('./app/screens/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
 
 const MarketingWebsite = lazy(() =>
   import('./marketing/MarketingWebsite').then((m) => ({ default: m.MarketingWebsite }))
@@ -59,12 +65,24 @@ const isKnownPath = (pathname: string): boolean => {
     normalized === '/' ||
     normalized === '/index.html' ||
     normalized === '/dashboard' ||
-    normalized === '/app'
+    normalized === '/app' ||
+    normalized === '/login' ||
+    normalized === '/signup'
   );
 };
 
 const AppRouter: React.FC = () => {
-  const { mode, screen, setMode, navigateTo } = useWorkspace();
+  const {
+    mode,
+    screen,
+    setMode,
+    navigateTo,
+    authTab,
+    updateProfile,
+    showToast,
+    errorCode,
+    setErrorCode,
+  } = useWorkspace();
   const [pathname, setPathname] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
   );
@@ -76,15 +94,50 @@ const AppRouter: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (robotsMeta) {
+      robotsMeta.setAttribute(
+        'content',
+        mode === 'marketing' && errorCode === null && isKnownPath(pathname)
+          ? 'index, follow'
+          : 'noindex, nofollow'
+      );
+    }
+
+    if (errorCode !== null) {
+      document.title = `Error ${errorCode} · Prabodha AI`;
+      return;
+    }
     if (!isKnownPath(pathname)) {
       document.title = 'Page Not Found · Prabodha AI';
+      return;
+    }
+    if (mode === 'auth') {
+      document.title = `${authTab === 'signup' ? 'Create Account' : 'Sign In'} · Prabodha AI`;
+      window.scrollTo({ top: 0 });
       return;
     }
     if (mode === 'marketing') {
       document.title = 'Prabodha AI — Your growth. Intelligently guided.';
       window.scrollTo({ top: 0 });
     }
-  }, [mode, pathname]);
+  }, [mode, pathname, authTab, errorCode]);
+
+  if (errorCode !== null) {
+    return (
+      <ErrorPage
+        statusCode={errorCode}
+        onPrimary={() => {
+          setErrorCode(null);
+          navigateTo('overview');
+        }}
+        onSecondary={() => {
+          setErrorCode(null);
+          setMode('marketing');
+        }}
+      />
+    );
+  }
 
   if (!isKnownPath(pathname)) {
     return (
@@ -101,6 +154,22 @@ const AppRouter: React.FC = () => {
           navigateTo('overview');
         }}
       />
+    );
+  }
+
+  if (mode === 'auth') {
+    return (
+      <Suspense fallback={<WorkspaceScreenSkeleton />}>
+        <AuthPage
+          initialTab={authTab}
+          onSuccess={(user) => {
+            updateProfile({ name: user.name });
+            navigateTo('overview');
+            showToast(`Welcome, ${user.name}!`, 'success');
+          }}
+          onBackToSite={() => setMode('marketing')}
+        />
+      </Suspense>
     );
   }
 
@@ -158,6 +227,7 @@ export function App() {
       <ThemeProvider>
         <WorkspaceProvider>
           <AppRouter />
+          <OfflineBanner />
           <CookieConsentCard />
         </WorkspaceProvider>
       </ThemeProvider>

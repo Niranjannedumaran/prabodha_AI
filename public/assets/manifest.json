@@ -1,0 +1,731 @@
+[
+    {
+        "sourceSheet":  "public/assets/prabodha-logo.jpg",
+        "usage":  "Official Prabodha AI brand mark",
+        "width":  1024,
+        "transparent":  false,
+        "filename":  "brand/prabodha-logo.png",
+        "category":  "brand",
+        "height":  1024
+    },
+    {
+        "sourceSheet":  "media_1796312842321_38f90856.png",
+        "usage":  "Auth carousel slide 1: Guided daily learning \u0026 study",
+        "width":  992,
+        "transparent":  true,
+        "filename":  "auth/login-learning.png",
+        "category":  "auth",
+        "height":  649
+    },
+    {
+        "sourceSheet":  "media_1796312969303_8c4f8ff2.png",
+        "usage":  "Auth carousel slide 2: Structured skill mapping \u0026 AI guidance",
+        "width":  928,
+        "transparent":  true,
+        "filename":  "auth/login-guidance.png",
+        "category":  "auth",
+        "height":  654
+    },
+    {
+        "sourceSheet":  "media_1796312969288_ddcbb961.png",
+        "usage":  "Auth carousel slide 3: Verified growth milestones \u0026 career outcomes",
+        "width":  766,
+        "transparent":  true,
+        "filename":  "auth/login-achievement.png",
+        "category":  "auth",
+        "height":  664
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "404 confused student and robot with browser",
+        "width":  330,
+        "transparent":  true,
+        "filename":  "errors/not-found/404-duo-browser.png",
+        "category":  "errors/not-found",
+        "height":  212
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "500 robot in purple hard hat repairing server",
+        "width":  283,
+        "transparent":  true,
+        "filename":  "errors/server-error/500-robot-hardhat-server.png",
+        "category":  "errors/server-error",
+        "height":  200
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "Maintenance student on laptop with robot",
+        "width":  324,
+        "transparent":  true,
+        "filename":  "errors/maintenance/maintenance-duo-tools.png",
+        "category":  "errors/maintenance",
+        "height":  217
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "403 robot guarding lock shield behind barrier",
+        "width":  232,
+        "transparent":  true,
+        "filename":  "errors/access-denied/403-robot-shield-barrier.png",
+        "category":  "errors/access-denied",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "Timeout sleeping robot beside hourglass",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "errors/timeout/timeout-robot-hourglass.png",
+        "category":  "errors/timeout",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "400/422 sweating robot with alert windows",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "errors/server-error/400-robot-alert-windows.png",
+        "category":  "errors/server-error",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "Network check robot holding Wi-Fi signal",
+        "width":  246,
+        "transparent":  true,
+        "filename":  "errors/network/network-robot-wifi.png",
+        "category":  "errors/network",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "Empty library robot opening empty box",
+        "width":  199,
+        "transparent":  true,
+        "filename":  "empty-states/empty-library/empty-box-robot.png",
+        "category":  "empty-states/empty-library",
+        "height":  216
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "Empty search robot with magnifying glass",
+        "width":  231,
+        "transparent":  true,
+        "filename":  "empty-states/empty-search/search-robot-glass.png",
+        "category":  "empty-states/empty-search",
+        "height":  217
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "Success celebrating robot with green check",
+        "width":  210,
+        "transparent":  true,
+        "filename":  "success/completed/success-robot-confetti.png",
+        "category":  "success/completed",
+        "height":  216
+    },
+    {
+        "sourceSheet":  "media_1796313787756_c1e9ba1d.png",
+        "usage":  "Sync/recovery student and robot with refresh icon",
+        "width":  242,
+        "transparent":  true,
+        "filename":  "system/loading/sync-duo-refresh.png",
+        "category":  "system/loading",
+        "height":  215
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "404 student and robot with signpost and map",
+        "width":  247,
+        "transparent":  true,
+        "filename":  "errors/not-found/404-duo-signpost.png",
+        "category":  "errors/not-found",
+        "height":  169
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "500 robot in yellow hard hat with server alert",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "errors/server-error/500-robot-yellowhat-server.png",
+        "category":  "errors/server-error",
+        "height":  161
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "Offline sad robot with crossed Wi-Fi laptop",
+        "width":  251,
+        "transparent":  true,
+        "filename":  "errors/network/offline-robot-laptop.png",
+        "category":  "errors/network",
+        "height":  161
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "403 robot arms crossed with lock shield",
+        "width":  204,
+        "transparent":  true,
+        "filename":  "errors/access-denied/403-robot-shield-dark.png",
+        "category":  "errors/access-denied",
+        "height":  162
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "Session expired student and robot with lock \u0026 hourglass",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "system/session-expired/session-duo-lock.png",
+        "category":  "system/session-expired",
+        "height":  164
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "502/429 robot beside performance gauge",
+        "width":  251,
+        "transparent":  true,
+        "filename":  "errors/server-error/502-robot-gauge.png",
+        "category":  "errors/server-error",
+        "height":  152
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "Timeout sleeping robot on books beside hourglass",
+        "width":  216,
+        "transparent":  true,
+        "filename":  "errors/timeout/timeout-robot-books.png",
+        "category":  "errors/timeout",
+        "height":  149
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "503 robot with wrench and paused cloud server",
+        "width":  233,
+        "transparent":  true,
+        "filename":  "errors/maintenance/503-robot-cloud-server.png",
+        "category":  "errors/maintenance",
+        "height":  161
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "No data robot inspecting empty box with question mark",
+        "width":  250,
+        "transparent":  true,
+        "filename":  "empty-states/no-data/empty-box-question.png",
+        "category":  "empty-states/no-data",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "No search results student with magnifying glass",
+        "width":  243,
+        "transparent":  true,
+        "filename":  "empty-states/no-results/search-student-glass.png",
+        "category":  "empty-states/no-results",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "Verified celebrating robot with green check",
+        "width":  246,
+        "transparent":  true,
+        "filename":  "success/verified/verified-robot-check.png",
+        "category":  "success/verified",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "Achievement student and robot with gold medal",
+        "width":  241,
+        "transparent":  true,
+        "filename":  "success/achievement/achievement-duo-medal.png",
+        "category":  "success/achievement",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "Under maintenance robot with laptop and barricade",
+        "width":  238,
+        "transparent":  true,
+        "filename":  "errors/maintenance/maintenance-robot-sign.png",
+        "category":  "errors/maintenance",
+        "height":  160
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "Security robot with verified shield and passcode",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "system/security/security-robot-verified.png",
+        "category":  "system/security",
+        "height":  168
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "Offline student and robot looking at disconnected cloud",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "errors/network/offline-duo-cloud.png",
+        "category":  "errors/network",
+        "height":  168
+    },
+    {
+        "sourceSheet":  "media_1796313787720_3164e92a.jpg",
+        "usage":  "Coming soon draped pedestal with hourglass",
+        "width":  233,
+        "transparent":  true,
+        "filename":  "system/coming-soon/coming-soon-pedestal.png",
+        "category":  "system/coming-soon",
+        "height":  162
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "404 student and robot with 404 screen",
+        "width":  251,
+        "transparent":  true,
+        "filename":  "errors/not-found/404-duo-map.png",
+        "category":  "errors/not-found",
+        "height":  220
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "500 sad robot repairing server stack",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "errors/server-error/500-robot-sad-server.png",
+        "category":  "errors/server-error",
+        "height":  213
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Offline sad robot with disconnected Wi-Fi",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "errors/network/offline-robot-sad.png",
+        "category":  "errors/network",
+        "height":  221
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Maintenance robot in hard hat beside barricade",
+        "width":  246,
+        "transparent":  true,
+        "filename":  "errors/maintenance/maintenance-robot-cone.png",
+        "category":  "errors/maintenance",
+        "height":  208
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Empty projects robot popping out of starter box",
+        "width":  179,
+        "transparent":  true,
+        "filename":  "empty-states/empty-projects/empty-box-happy.png",
+        "category":  "empty-states/empty-projects",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Empty search robot inspecting search card",
+        "width":  205,
+        "transparent":  true,
+        "filename":  "empty-states/empty-search/search-robot-window.png",
+        "category":  "empty-states/empty-search",
+        "height":  225
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "408 timeout sleeping robot hugging alarm clock",
+        "width":  204,
+        "transparent":  true,
+        "filename":  "errors/timeout/408-robot-clock.png",
+        "category":  "errors/timeout",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "401 unauthorized robot guarding purple lock shield",
+        "width":  205,
+        "transparent":  true,
+        "filename":  "errors/access-denied/401-robot-lock.png",
+        "category":  "errors/access-denied",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Security verified robot with green lock shield",
+        "width":  186,
+        "transparent":  true,
+        "filename":  "system/security/security-robot-green.png",
+        "category":  "system/security",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Success student and robot celebrating check",
+        "width":  204,
+        "transparent":  true,
+        "filename":  "success/completed/success-duo-check.png",
+        "category":  "success/completed",
+        "height":  192
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Uploaded student and robot with confirmed message",
+        "width":  205,
+        "transparent":  true,
+        "filename":  "success/uploaded/uploaded-duo-mail.png",
+        "category":  "success/uploaded",
+        "height":  189
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Achievement robot holding gold trophy",
+        "width":  204,
+        "transparent":  true,
+        "filename":  "success/achievement/achievement-robot-trophy.png",
+        "category":  "success/achievement",
+        "height":  197
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Coming soon robot peeking behind curtain",
+        "width":  205,
+        "transparent":  true,
+        "filename":  "system/coming-soon/coming-soon-robot.png",
+        "category":  "system/coming-soon",
+        "height":  185
+    },
+    {
+        "sourceSheet":  "media_1796313787722_e5a186c0.jpg",
+        "usage":  "Offline calm robot on rock with disconnected cloud",
+        "width":  196,
+        "transparent":  true,
+        "filename":  "errors/network/offline-robot-rock.png",
+        "category":  "errors/network",
+        "height":  212
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "404 student and robot holding map",
+        "width":  250,
+        "transparent":  true,
+        "filename":  "errors/not-found/404-duo-compass.png",
+        "category":  "errors/not-found",
+        "height":  207
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "500 sad robot at laptop with server error",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "errors/server-error/500-robot-laptop-server.png",
+        "category":  "errors/server-error",
+        "height":  205
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "Offline robot with tablet and crossed Wi-Fi",
+        "width":  231,
+        "transparent":  true,
+        "filename":  "errors/network/offline-robot-tablet.png",
+        "category":  "errors/network",
+        "height":  208
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "Maintenance robot in hard hat with wrench",
+        "width":  233,
+        "transparent":  true,
+        "filename":  "errors/maintenance/maintenance-robot-barrier.png",
+        "category":  "errors/maintenance",
+        "height":  197
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "403 robot blocking access with 403 laptop",
+        "width":  247,
+        "transparent":  true,
+        "filename":  "errors/access-denied/403-robot-laptop.png",
+        "category":  "errors/access-denied",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "401 unauthorized ID badge and padlock",
+        "width":  252,
+        "transparent":  true,
+        "filename":  "errors/access-denied/401-badge-lock.png",
+        "category":  "errors/access-denied",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "Session expired sleeping robot by hourglass",
+        "width":  251,
+        "transparent":  true,
+        "filename":  "system/session-expired/session-robot-hourglass.png",
+        "category":  "system/session-expired",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "429 rate limit robot holding hourglass",
+        "width":  252,
+        "transparent":  true,
+        "filename":  "errors/timeout/429-robot-hourglass.png",
+        "category":  "errors/timeout",
+        "height":  228
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "Success student and robot cheering check",
+        "width":  252,
+        "transparent":  true,
+        "filename":  "success/completed/success-duo-celebrate.png",
+        "category":  "success/completed",
+        "height":  214
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "Empty library robot with docs and box",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "empty-states/empty-library/empty-box-docs.png",
+        "category":  "empty-states/empty-library",
+        "height":  214
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "No notifications robot holding bell card",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "empty-states/no-notifications/no-notifications-robot.png",
+        "category":  "empty-states/no-notifications",
+        "height":  215
+    },
+    {
+        "sourceSheet":  "media_1796313787726_09812c97.jpg",
+        "usage":  "Reconnecting robot with Wi-Fi sync laptop",
+        "width":  240,
+        "transparent":  true,
+        "filename":  "system/loading/reconnect-robot-wifi.png",
+        "category":  "system/loading",
+        "height":  186
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "404 light confused duo with map",
+        "width":  277,
+        "transparent":  true,
+        "filename":  "errors/not-found/404-duo-map-light.png",
+        "category":  "errors/not-found",
+        "height":  170
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "500 light robot with X eyes and server error",
+        "width":  284,
+        "transparent":  true,
+        "filename":  "errors/server-error/500-robot-xx-server.png",
+        "category":  "errors/server-error",
+        "height":  166
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "Offline light robot with crossed Wi-Fi",
+        "width":  248,
+        "transparent":  true,
+        "filename":  "errors/network/offline-robot-light.png",
+        "category":  "errors/network",
+        "height":  164
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "Timeout light robot sleeping on books",
+        "width":  245,
+        "transparent":  true,
+        "filename":  "errors/timeout/timeout-robot-books-light.png",
+        "category":  "errors/timeout",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "Verified light robot cheering check",
+        "width":  286,
+        "transparent":  true,
+        "filename":  "success/verified/verified-robot-light.png",
+        "category":  "success/verified",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "Security light robot winking with lock shield",
+        "width":  239,
+        "transparent":  true,
+        "filename":  "system/security/security-robot-wink.png",
+        "category":  "system/security",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "408 light robot with clock and calendar alert",
+        "width":  231,
+        "transparent":  true,
+        "filename":  "errors/timeout/408-robot-calendar.png",
+        "category":  "errors/timeout",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "429 light dizzy robot with gauge window",
+        "width":  271,
+        "transparent":  true,
+        "filename":  "errors/timeout/429-robot-dizzy-gauge.png",
+        "category":  "errors/timeout",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "Sync light robot with cloud sync green check",
+        "width":  240,
+        "transparent":  true,
+        "filename":  "system/loading/sync-robot-cloud.png",
+        "category":  "system/loading",
+        "height":  171
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "Building/loading light student and robot with progress bar",
+        "width":  290,
+        "transparent":  true,
+        "filename":  "system/loading/building-duo-gear.png",
+        "category":  "system/loading",
+        "height":  170
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "No results light robot with magnifying glass and X folder",
+        "width":  239,
+        "transparent":  true,
+        "filename":  "empty-states/no-results/no-results-folder-robot.png",
+        "category":  "empty-states/no-results",
+        "height":  170
+    },
+    {
+        "sourceSheet":  "media_1796313833643_f3ce6068.png",
+        "usage":  "403 light robot blocking barrier",
+        "width":  277,
+        "transparent":  true,
+        "filename":  "errors/access-denied/403-robot-stop.png",
+        "category":  "errors/access-denied",
+        "height":  170
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "No career/roadmap robot reading question map",
+        "width":  237,
+        "transparent":  true,
+        "filename":  "empty-states/no-career/lost-robot-map.png",
+        "category":  "empty-states/no-career",
+        "height":  209
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "500 robot in hard hat with gear and server alert",
+        "width":  240,
+        "transparent":  true,
+        "filename":  "errors/server-error/500-robot-gear-server.png",
+        "category":  "errors/server-error",
+        "height":  211
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "Offline robot at laptop with crossed Wi-Fi",
+        "width":  183,
+        "transparent":  true,
+        "filename":  "errors/network/offline-robot-dark2.png",
+        "category":  "errors/network",
+        "height":  213
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "No documents student and robot looking at doc bubble",
+        "width":  245,
+        "transparent":  true,
+        "filename":  "empty-states/no-documents/empty-docs-duo.png",
+        "category":  "empty-states/no-documents",
+        "height":  218
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "403 robot holding purple lock shield",
+        "width":  226,
+        "transparent":  true,
+        "filename":  "errors/access-denied/403-robot-shield-2.png",
+        "category":  "errors/access-denied",
+        "height":  215
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "Verified student and robot celebrating seal",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "success/verified/verified-duo-seal.png",
+        "category":  "success/verified",
+        "height":  211
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "Uploaded robot holding confirmed envelope",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "success/uploaded/uploaded-robot-mail.png",
+        "category":  "success/uploaded",
+        "height":  215
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "Ready state student and robot giving thumbs up",
+        "width":  253,
+        "transparent":  true,
+        "filename":  "empty-states/no-mentors/duo-thumbs-up.png",
+        "category":  "empty-states/no-mentors",
+        "height":  216
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "Session expired sleeping robot by hourglass",
+        "width":  213,
+        "transparent":  true,
+        "filename":  "system/session-expired/session-robot-sleep2.png",
+        "category":  "system/session-expired",
+        "height":  193
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "AI thinking/loading meditating robot in progress ring",
+        "width":  255,
+        "transparent":  true,
+        "filename":  "system/loading/loading-robot-zen.png",
+        "category":  "system/loading",
+        "height":  221
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "Build project student and robot with progress window",
+        "width":  256,
+        "transparent":  true,
+        "filename":  "empty-states/empty-projects/building-duo-dark.png",
+        "category":  "empty-states/empty-projects",
+        "height":  219
+    },
+    {
+        "sourceSheet":  "media_1796313833615_4a868d76.jpg",
+        "usage":  "Achievement crowned robot with cape and wreath",
+        "width":  254,
+        "transparent":  true,
+        "filename":  "success/achievement/achievement-robot-crown.png",
+        "category":  "success/achievement",
+        "height":  221
+    }
+]

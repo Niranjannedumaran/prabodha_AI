@@ -8,6 +8,7 @@ import {
   Search,
   Sparkles,
   AlertTriangle,
+  MessageSquare,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { JOB_OPPORTUNITIES, JobOpportunity } from '../../../data/careerStudioData';
@@ -24,6 +25,7 @@ export const JobsBoardPanel: React.FC<{
     applications,
     addApplication,
     navigateTo,
+    askMentorAbout,
   } = useWorkspace();
 
   const [query, setQuery] = useState('');
@@ -230,31 +232,52 @@ export const JobsBoardPanel: React.FC<{
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
 
-                {alreadyTracked ? (
-                  <Button size="sm" variant="secondary" onClick={onSwitchToApplications}>
-                    Tracked in Applications ✓
-                  </Button>
-                ) : (
+                <div className="flex items-center gap-2">
                   <Button
                     size="sm"
-                    variant="primary"
-                    onClick={() => {
-                      addApplication({
-                        jobId: job.id,
-                        roleTitle: job.title,
-                        company: job.company,
-                        stage: 'applied',
-                        appliedDate: 'Today',
-                        followUpReminder: 'Follow up with tailored resume link',
-                        recruiterNotes: `Applied via Career Studio (${pct}% skill match).`,
-                        linkedScreen: 'portfolio',
-                      });
-                      onSwitchToApplications();
-                    }}
+                    variant="outline"
+                    leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                    onClick={() =>
+                      askMentorAbout({
+                        title: `Role: ${job.title} @ ${job.company}`,
+                        relatedSkill: gaps[0]?.name ?? job.requiredSkills[0] ?? 'Career Readiness',
+                        question: `I am a ${pct}% match for "${job.title}" at ${job.company}. ${
+                          gaps.length > 0
+                            ? `How do I close gaps in ${gaps.map((g) => g.name).join(', ')}?`
+                            : 'How should I position my verified proof to stand out?'
+                        }`,
+                        mode: 'Plan',
+                      })
+                    }
                   >
-                    Apply & Track
+                    Ask AI
                   </Button>
-                )}
+                  {alreadyTracked ? (
+                    <Button size="sm" variant="secondary" onClick={onSwitchToApplications}>
+                      Tracked ✓
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => {
+                        addApplication({
+                          jobId: job.id,
+                          roleTitle: job.title,
+                          company: job.company,
+                          stage: 'applied',
+                          appliedDate: 'Today',
+                          followUpReminder: 'Follow up with tailored resume link',
+                          recruiterNotes: `Applied via Career Studio (${pct}% skill match).`,
+                          linkedScreen: 'portfolio',
+                        });
+                        onSwitchToApplications();
+                      }}
+                    >
+                      Apply & Track
+                    </Button>
+                  )}
+                </div>
               </div>
             </Card>
           );

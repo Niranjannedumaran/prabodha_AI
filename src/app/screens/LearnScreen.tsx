@@ -36,6 +36,7 @@ import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimi
 import { Button } from '../../components/ui/Button';
 import { Checkbox, Textarea } from '../../components/ui/FormControls';
 import { LearningConceptConnectionsSVG } from '../../components/svg/PrabodhaMotionSVGs';
+import { EmptyState } from '../../components/system/EmptyState';
 
 type LearnTab =
   | 'articles'
@@ -745,9 +746,11 @@ export const LearnScreen: React.FC = () => {
       {tab === 'saved' && (
         <div className="space-y-4">
           {totalSaved === 0 ? (
-            <Card padding="lg" className="text-center py-12 text-sm text-[var(--text-muted)]">
-              No saved resources yet. Bookmark articles, courses, videos, or guides to build your study queue.
-            </Card>
+            <EmptyState
+              type="empty-library"
+              actionLabel="Explore Articles"
+              onAction={() => setTab('articles')}
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {savedArticles.map((art) => (

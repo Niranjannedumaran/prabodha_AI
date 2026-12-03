@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar, Clock, Plus, ArrowRight, Bell } from 'lucide-react';
+import { Calendar, Clock, Plus, ArrowRight, Bell, MessageSquare } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import { ApplicationStage } from '../../../data/careerStudioData';
 import { Card, Badge } from '../../../components/ui/DisplayPrimitives';
@@ -20,6 +20,7 @@ export const ApplicationsPanel: React.FC = () => {
     updateApplicationStage,
     updateApplicationNote,
     navigateTo,
+    askMentorAbout,
   } = useWorkspace();
 
   const [stageFilter, setStageFilter] = useState<'all' | ApplicationStage>('all');
@@ -175,6 +176,21 @@ export const ApplicationsPanel: React.FC = () => {
                       Prep
                     </Button>
                   )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                    onClick={() =>
+                      askMentorAbout({
+                        title: `App: ${app.company}`,
+                        relatedSkill: app.roleTitle,
+                        question: `Help me prepare for my ${app.stage} stage for "${app.roleTitle}" at ${app.company}. Notes: ${app.recruiterNotes || 'None yet'}.`,
+                        mode: 'Plan',
+                      })
+                    }
+                  >
+                    Ask AI
+                  </Button>
                 </div>
               </div>
 

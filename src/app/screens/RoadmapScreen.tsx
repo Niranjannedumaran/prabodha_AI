@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, MessageSquare } from 'lucide-react';
 import { CAREER_ROLES } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimitives';
+import { Button } from '../../components/ui/Button';
 import { Checkbox, Select } from '../../components/ui/FormControls';
 import { RoadmapRouteSVG } from '../../components/svg/PrabodhaMotionSVGs';
 
 type RoadmapView = 'timeline' | 'list' | 'grouped' | 'skills';
 
 export const RoadmapScreen: React.FC = () => {
-  const { roadmap, toggleRoadmapTask, profile, setTargetCareer } = useWorkspace();
+  const { roadmap, toggleRoadmapTask, profile, setTargetCareer, askMentorAbout } = useWorkspace();
   const [view, setView] = useState<RoadmapView>('timeline');
   const [expandedIds, setExpandedIds] = useState<string[]>(['ms-2']);
 
@@ -118,6 +119,24 @@ export const RoadmapScreen: React.FC = () => {
                           <Badge tone="neutral">{task.kind}</Badge>
                         </div>
                       ))}
+                    </div>
+
+                    <div className="flex justify-end">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
+                        onClick={() =>
+                          askMentorAbout({
+                            title: `Roadmap: ${ms.phase}`,
+                            relatedSkill: targetRole.title,
+                            question: `Sequence the remaining tasks for ${ms.phase} (${ms.title}) so I satisfy "${ms.evidenceRequirement}" efficiently.`,
+                            mode: 'Plan',
+                          })
+                        }
+                      >
+                        Ask AI to Plan {ms.phase}
+                      </Button>
                     </div>
                   </div>
                 )}
