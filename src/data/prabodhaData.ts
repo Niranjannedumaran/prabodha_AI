@@ -39,9 +39,12 @@ export interface SkillItem {
   assessmentHistory: { date: string; score: number; label: string }[];
 }
 
+export type CareerDomain = 'CS & Tech' | 'CA & Finance' | 'Medical' | 'Govt & Exams';
+
 export interface CareerRole {
   id: string;
   title: string;
+  domain: CareerDomain;
   category: string;
   interestArea: string;
   summary: string;
@@ -259,6 +262,11 @@ export interface UserProfile {
   interests: string[];
   targetCareerId: string;
   targetDate: string;
+  location?: string;
+  email?: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+  portfolioUrl?: string;
 }
 
 export const INITIAL_PROFILE: UserProfile = {
@@ -271,6 +279,11 @@ export const INITIAL_PROFILE: UserProfile = {
   interests: ['Design Systems', 'Frontend Architecture', 'AI Interfaces', 'Performance Engineering'],
   targetCareerId: 'senior-frontend-systems',
   targetDate: 'Q3 2027 (Illustrative)',
+  location: 'Bengaluru, India',
+  email: 'alex@prabodha.ai',
+  linkedinUrl: 'https://linkedin.com/in/alex-rivera',
+  githubUrl: 'https://github.com/alex-rivera',
+  portfolioUrl: 'https://prabodha.ai/portfolio/alex',
 };
 
 export const INITIAL_SKILLS: SkillItem[] = [
@@ -410,6 +423,7 @@ export const CAREER_ROLES: CareerRole[] = [
   {
     id: 'senior-frontend-systems',
     title: 'Senior Frontend Systems Engineer',
+    domain: 'CS & Tech',
     category: 'Software Engineering',
     interestArea: 'Frontend Architecture',
     summary:
@@ -445,6 +459,7 @@ export const CAREER_ROLES: CareerRole[] = [
   {
     id: 'ai-product-engineer',
     title: 'AI Product Engineer',
+    domain: 'CS & Tech',
     category: 'Applied AI',
     interestArea: 'AI Interfaces',
     summary:
@@ -479,6 +494,7 @@ export const CAREER_ROLES: CareerRole[] = [
   {
     id: 'design-systems-architect',
     title: 'Design Systems Architect',
+    domain: 'CS & Tech',
     category: 'Design Engineering',
     interestArea: 'Design Systems',
     summary:
@@ -509,6 +525,254 @@ export const CAREER_ROLES: CareerRole[] = [
     exampleProjects: ['Token-Driven Design System Core', 'Accessible Data Visualization Kit'],
     roadmapFocus: ['ARIA patterns', 'Token automation', 'Motion accessibility'],
     relatedRoles: ['senior-frontend-systems'],
+  },
+  {
+    id: 'chartered-accountant-ca',
+    title: 'Chartered Accountant (CA Final & Articleship)',
+    domain: 'CA & Finance',
+    category: 'Finance & Accounting',
+    interestArea: 'Taxation, Audit & Corporate Law',
+    summary:
+      'Prepares candidates for ICAI CA Intermediate & Final mastery across Financial Reporting, Direct/Indirect Tax, Auditing, and Strategic Finance.',
+    responsibilities: [
+      'Execute statutory audits, Ind AS financial reporting, and GST/Income Tax compliance',
+      'Model corporate valuations, M&A tax structures, and treasury risk controls',
+      'Synthesize case-study amendments and ICAI RTP/MTP mock problems under timed exam conditions',
+    ],
+    requiredCapabilities: [
+      'Ind AS Financial Reporting & Consolidation',
+      'Direct Tax & GST Compliance',
+      'Statutory Auditing & Risk Assurance',
+      'Strategic Financial Management',
+    ],
+    technicalSkills: [
+      { name: 'Financial Reporting (Ind AS)', target: 88 },
+      { name: 'Direct & Indirect Taxation', target: 85 },
+      { name: 'Auditing & Professional Ethics', target: 84 },
+    ],
+    professionalSkills: [
+      { name: 'Case-Study Interpretation', target: 85 },
+      { name: 'Timed Exam Accuracy', target: 82 },
+    ],
+    practicalExperience: [
+      'Completed statutory audit checklists and tax computation workpapers during articleship',
+      'Solved 10+ full-syllabus ICAI mock papers with structured error logs',
+    ],
+    exampleProjects: ['Ind AS Consolidation Casebook', 'GST Input Tax Reconciliation Audit'],
+    roadmapFocus: ['ICAI Past Paper Drills', 'Tax Amendment Revision', 'Full 3-Hour Mock Tests'],
+    relatedRoles: ['banking-officer-ibps', 'upsc-civil-services'],
+  },
+  {
+    id: 'medical-mbbs-neet-pg',
+    title: 'Medical Graduate & NEET PG / INICET Track',
+    domain: 'Medical',
+    category: 'Medical & Clinical',
+    interestArea: 'Clinical Medicine & Diagnostics',
+    summary:
+      'Structured preparation for MBBS clinical rotations, NEET PG / INICET diagnostics, high-yield pharmacology, and evidence-based patient care.',
+    responsibilities: [
+      'Master clinical vignettes across Medicine, Surgery, Pediatrics, and OB-GYN',
+      'Correlate pathophysiology, lab markers, and first-line pharmacology rapidly',
+      'Track high-yield revision cycles with spaced repetition and timed MCQ blocks',
+    ],
+    requiredCapabilities: [
+      'Clinical Vignette Reasoning',
+      'Pharmacology & Drug Interactions',
+      'Pathology & Diagnostic Lab Correlation',
+      'Anatomy & Physiology Foundations',
+    ],
+    technicalSkills: [
+      { name: 'Clinical Medicine & Surgery', target: 90 },
+      { name: 'Pharmacology & Pathology', target: 86 },
+      { name: 'Rapid Differential Diagnosis', target: 85 },
+    ],
+    professionalSkills: [
+      { name: 'Patient Communication & Ethics', target: 88 },
+      { name: 'High-Yield MCQ Endurance', target: 84 },
+    ],
+    practicalExperience: [
+      'Documented 50+ structured clinical case summaries during ward postings',
+      'Completed grand-test analytics tracking weak organ-system accuracy',
+    ],
+    exampleProjects: ['High-Yield Clinical Vignette Log', 'Antimicrobial Stewardship Quick-Ref'],
+    roadmapFocus: ['Integrated System Modules', 'Grand Test Error Review', 'Image-Based Questions'],
+    relatedRoles: ['neet-ug-medical'],
+  },
+  {
+    id: 'gate-engineering-aspirant',
+    title: 'GATE Engineering & PSU Aspirant (CS / EC / ME)',
+    domain: 'Govt & Exams',
+    category: 'Graduate Aptitude Test',
+    interestArea: 'Core Engineering & PSU',
+    summary:
+      'Targets top AIR ranks in GATE for IIT/IISc M.Tech admissions and Maharatna PSU recruitment through deep core fundamentals and numerical accuracy.',
+    responsibilities: [
+      'Solve multi-concept NAT and MSQ problems in Core Subjects + Engineering Math',
+      'Build formula-derivation mastery rather than rote memorization',
+      'Eliminate negative marking through virtual-calculator speed drills',
+    ],
+    requiredCapabilities: [
+      'Core Subject Problem Solving',
+      'Engineering Mathematics & Aptitude',
+      'Virtual Calculator Numerical Precision',
+      'Previous 20-Year PYQ Mastery',
+    ],
+    technicalSkills: [
+      { name: 'Algorithms, OS & Computer Networks', target: 90 },
+      { name: 'Engineering Mathematics & Logic', target: 86 },
+      { name: 'Numerical & MSQ Precision', target: 85 },
+    ],
+    professionalSkills: [
+      { name: '3-Hour Exam Pacing', target: 84 },
+      { name: 'Error-Log Root Cause Analysis', target: 82 },
+    ],
+    practicalExperience: [
+      'Completed topic-wise 20-year GATE PYQs with 85%+ accuracy',
+      'Maintained a formula & mistake notebook across full-length mock series',
+    ],
+    exampleProjects: ['20-Year GATE PYQ Mastery Matrix', 'Full-Length Mock Calibration Log'],
+    roadmapFocus: ['Core Concept Revision', 'PYQ Timed Sets', 'Full Mock Test Calibration'],
+    relatedRoles: ['jee-advanced-engineering', 'senior-frontend-systems'],
+  },
+  {
+    id: 'banking-officer-ibps',
+    title: 'Banking & SSC Officer (IBPS PO / SBI / SSC CGL)',
+    domain: 'Govt & Exams',
+    category: 'Government Competitive Exams',
+    interestArea: 'Quant, Reasoning & Banking',
+    summary:
+      'High-speed preparation for IBPS PO, SBI PO, RBI Grade B, and SSC CGL covering Quantitative Aptitude, Reasoning Puzzles, English, and Banking Awareness.',
+    responsibilities: [
+      'Solve seating arrangement, syllogism, and data interpretation sets under strict sectional timers',
+      'Track daily RBI circulars, Union Budget highlights, and financial awareness',
+      'Practice descriptive essay/letter writing and interview calibration for final selection',
+    ],
+    requiredCapabilities: [
+      'Data Interpretation & Quantitative Speed',
+      'Logical Puzzles & Analytical Reasoning',
+      'Banking & Economic Awareness',
+      'Reading Comprehension & Grammar',
+    ],
+    technicalSkills: [
+      { name: 'Quantitative Aptitude & DI', target: 88 },
+      { name: 'Reasoning Puzzles & Logic', target: 88 },
+      { name: 'Banking & General Awareness', target: 84 },
+    ],
+    professionalSkills: [
+      { name: 'Sectional Time Management', target: 90 },
+      { name: 'Panel Interview Communication', target: 82 },
+    ],
+    practicalExperience: [
+      'Completed 30+ Prelims & Mains sectional mocks above 95th percentile speed',
+      'Compiled monthly banking & RBI policy briefs',
+    ],
+    exampleProjects: ['DI & Puzzle Speed Drill Tracker', 'Monthly RBI & Economy Digest'],
+    roadmapFocus: ['Prelims Speed Calibration', 'Mains High-Level DI', 'Descriptive & Interview Prep'],
+    relatedRoles: ['upsc-civil-services', 'chartered-accountant-ca'],
+  },
+  {
+    id: 'upsc-civil-services',
+    title: 'UPSC Civil Services & State PSC (IAS / IPS)',
+    domain: 'Govt & Exams',
+    category: 'Civil Services',
+    interestArea: 'Governance, Polity & Policy',
+    summary:
+      'Comprehensive preparation for UPSC Prelims, Mains GS I–IV, Essay, Optional subject, and Personality Test with structured answer-writing practice.',
+    responsibilities: [
+      'Integrate static NCERT/standard references with daily current affairs and policy reports',
+      'Write structured 150/250-word Mains answers with constitutional articles and data',
+      'Analyze CSAT comprehension and quantitative reasoning for Prelims qualification',
+    ],
+    requiredCapabilities: [
+      'Indian Polity, Economy & Governance',
+      'Structured Mains Answer Writing',
+      'Ethics, Integrity & Case Studies',
+      'Current Affairs Synthesis',
+    ],
+    technicalSkills: [
+      { name: 'GS Polity, Economy & History', target: 86 },
+      { name: 'CSAT Analytical Reasoning', target: 82 },
+      { name: 'Current Affairs & Policy Analysis', target: 88 },
+    ],
+    professionalSkills: [
+      { name: 'Structured Answer & Essay Writing', target: 88 },
+      { name: 'DAF & Board Interview Poise', target: 85 },
+    ],
+    practicalExperience: [
+      'Evaluated 100+ daily Mains answers with time-bound 7-minute/question discipline',
+      'Built consolidated revision notes across GS I–IV and Ethics',
+    ],
+    exampleProjects: ['Mains GS Answer Portfolio', 'Budget & Economic Survey Policy Brief'],
+    roadmapFocus: ['NCERT + Core Polity', 'Daily Answer Writing', 'Prelims Test Series'],
+    relatedRoles: ['banking-officer-ibps', 'chartered-accountant-ca'],
+  },
+  {
+    id: 'jee-advanced-engineering',
+    title: 'JEE Main & Advanced Engineering Entrance',
+    domain: 'Govt & Exams',
+    category: 'Engineering Entrance',
+    interestArea: 'Physics, Chemistry & Mathematics',
+    summary:
+      'Builds deep analytical mastery in Mechanics, Electrodynamics, Calculus, Algebra, and Physical/Organic Chemistry for IIT/NIT admissions.',
+    responsibilities: [
+      'Derive multi-concept physics and calculus solutions from first principles',
+      'Balance speed and accuracy across single-choice, multi-correct, and integer-type items',
+      'Analyze mock-test accuracy vs. time-per-question using structured error logs',
+    ],
+    requiredCapabilities: [
+      'Mechanics, Waves & Electrodynamics',
+      'Calculus, Vectors & Coordinate Geometry',
+      'Organic Mechanisms & Physical Chemistry',
+    ],
+    technicalSkills: [
+      { name: 'Physics Problem Derivation', target: 88 },
+      { name: 'Mathematics Calculus & Algebra', target: 88 },
+      { name: 'Chemistry Concepts & Mechanisms', target: 85 },
+    ],
+    professionalSkills: [
+      { name: 'Multi-Concept Exam Strategy', target: 85 },
+      { name: 'Error-Log Revision Discipline', target: 84 },
+    ],
+    practicalExperience: [
+      'Solved chapter-wise archive problems and full 6-hour JEE Advanced pattern mocks',
+    ],
+    exampleProjects: ['Physics First-Principles Formula Deck', 'Mock Error-Reduction Log'],
+    roadmapFocus: ['Concept Derivation', 'Chapter Archive Sets', 'Full 3-Hour / 6-Hour Mocks'],
+    relatedRoles: ['gate-engineering-aspirant'],
+  },
+  {
+    id: 'neet-ug-medical',
+    title: 'NEET UG Medical Entrance',
+    domain: 'Medical',
+    category: 'Medical Entrance',
+    interestArea: 'Biology, Chemistry & Physics',
+    summary:
+      'Focused NCERT line-by-line mastery for Botany, Zoology, Organic/Inorganic Chemistry, and Medical Physics with 200-minute exam stamina.',
+    responsibilities: [
+      'Achieve 95%+ recall accuracy across NCERT Biology diagrams, tables, and exceptions',
+      'Solve numerical Chemistry and Physics questions within 45 seconds per question',
+      'Review OMR bubbling accuracy and negative-marking traps after every mock test',
+    ],
+    requiredCapabilities: [
+      'NCERT Biology Line-by-Line Mastery',
+      'Organic & Inorganic Reaction Recall',
+      'Fast Physics Numerical Solving',
+    ],
+    technicalSkills: [
+      { name: 'Botany & Zoology (NCERT)', target: 94 },
+      { name: 'Chemistry Reactions & Stoichiometry', target: 88 },
+      { name: 'Physics Formula Application', target: 82 },
+    ],
+    professionalSkills: [
+      { name: '200-Minute Exam Stamina', target: 88 },
+      { name: 'Assertion-Reason Precision', target: 86 },
+    ],
+    practicalExperience: [
+      'Completed full NCERT Biology flashcards and 25+ full-syllabus OMR mock tests',
+    ],
+    exampleProjects: ['NCERT Biology High-Yield Flashcards', 'Assertion-Reason Mistake Bank'],
+    roadmapFocus: ['NCERT Line Mastery', 'Timed 180-Q Drills', 'Mock Analytics'],
+    relatedRoles: ['medical-mbbs-neet-pg'],
   },
 ];
 

@@ -38,6 +38,7 @@ export type AppScreen =
   | 'portfolio'
   | 'roadmap'
   | 'analytics'
+  | 'profile'
   | 'settings';
 
 export type AppMode = 'marketing' | 'auth' | 'app';
@@ -316,6 +317,7 @@ function parseHashRoute(): {
       'portfolio',
       'roadmap',
       'analytics',
+      'profile',
       'settings',
     ];
     const targetScreen = valid.includes(seg) ? seg : 'overview';

@@ -10,7 +10,7 @@ import {
   Kanban,
   MessageSquare,
 } from 'lucide-react';
-import { CAREER_ROLES, CareerRole } from '../../data/prabodhaData';
+import { CAREER_ROLES, CareerDomain, CareerRole } from '../../data/prabodhaData';
 import { AppScreen, useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
@@ -35,6 +35,7 @@ const OUTCOME_LOOP: { label: string; route?: AppScreen; studioTab?: CareerTab }[
 export const CareerScreen: React.FC = () => {
   const { profile, setTargetCareer, skills, applications, navigateTo, isProAccess } = useWorkspace();
   const [studioTab, setStudioTab] = useState<CareerTab>('discovery');
+  const [domainFilter, setDomainFilter] = useState<'All' | CareerDomain>('All');
   const [query, setQuery] = useState('');
   const [selectedRole, setSelectedRole] = useState<CareerRole>(
     CAREER_ROLES.find((r) => r.id === profile.targetCareerId) ?? CAREER_ROLES[0]
@@ -44,9 +45,11 @@ export const CareerScreen: React.FC = () => {
 
   const filteredRoles = CAREER_ROLES.filter(
     (r) =>
-      r.title.toLowerCase().includes(query.toLowerCase()) ||
-      r.category.toLowerCase().includes(query.toLowerCase()) ||
-      r.interestArea.toLowerCase().includes(query.toLowerCase())
+      (domainFilter === 'All' || r.domain === domainFilter) &&
+      (r.title.toLowerCase().includes(query.toLowerCase()) ||
+        r.category.toLowerCase().includes(query.toLowerCase()) ||
+        r.domain.toLowerCase().includes(query.toLowerCase()) ||
+        r.interestArea.toLowerCase().includes(query.toLowerCase()))
   );
 
   const toggleCompare = (id: string) => {
@@ -160,6 +163,24 @@ export const CareerScreen: React.FC = () => {
 
       {studioTab === 'discovery' && (
         <div className="space-y-6">
+          {/* Domain Switcher (CS -> CA -> Medical -> Govt & Competitive Exams) */}
+          <div className="flex flex-wrap items-center gap-2">
+            {(['All', 'CS & Tech', 'CA & Finance', 'Medical', 'Govt & Exams'] as const).map((dom) => (
+              <button
+                key={dom}
+                type="button"
+                onClick={() => setDomainFilter(dom)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                  domainFilter === dom
+                    ? 'bg-[#8B2CF5] text-white border-[#8B2CF5]'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[#8B2CF5]/40'
+                }`}
+              >
+                {dom === 'Govt & Exams' ? 'Govt & Competitive (Bank, GATE, JEE, UPSC)' : dom}
+              </button>
+            ))}
+          </div>
+
           {/* Search & Mode Toggle */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="w-full sm:max-w-md">

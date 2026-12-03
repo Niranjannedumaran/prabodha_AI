@@ -104,6 +104,7 @@ const SCREEN_TITLES: Record<AppScreen, { title: string; subtitle: string }> = {
   portfolio: { title: 'Evidence Portfolio', subtitle: 'Auditable proof and configurable public presentation' },
   roadmap: { title: 'Growth Roadmap', subtitle: 'Sequenced milestones, compliance criteria, and dependencies' },
   analytics: { title: 'Growth Analytics', subtitle: 'Progression benchmarks, verification confidence, and focus cadence' },
+  profile: { title: 'Professional Profile', subtitle: 'Executive bio, credentials, and multi-domain career & exam track switcher' },
   settings: { title: 'Workspace & Identity', subtitle: 'Profile governance, preferences, and accessibility controls' },
 };
 
@@ -221,6 +222,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       icon: item.icon,
       onSelect: () => navigateTo(item.id),
     })),
+    {
+      id: 'nav-profile',
+      label: 'Professional Profile & Career Switch',
+      category: 'Identity',
+      icon: <ShieldCheck className="w-4 h-4" />,
+      onSelect: () => navigateTo('profile'),
+    },
     {
       id: 'nav-settings',
       label: 'Workspace & Identity Settings',
@@ -459,10 +467,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <div className={`flex items-center gap-1.5 ${collapsed ? 'flex-col' : ''}`}>
             <button
               type="button"
-              onClick={() => navigateTo('settings')}
-              title={collapsed ? `${profile.name} — Settings` : undefined}
+              onClick={() => navigateTo('profile')}
+              title={collapsed ? `${profile.name} — Profile` : undefined}
               className={`flex-1 min-w-0 flex items-center gap-2.5 p-2 rounded-[10px] transition-colors ${
-                screen === 'settings'
+                screen === 'profile'
                   ? 'bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/20'
                   : 'hover:bg-[var(--bg-subtle)]'
               } ${collapsed ? 'justify-center w-full' : ''}`}
@@ -748,9 +756,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {/* User Avatar */}
             <button
               type="button"
-              onClick={() => navigateTo('settings')}
+              onClick={() => navigateTo('profile')}
               className="hidden sm:flex items-center gap-2 pl-1"
-              aria-label="Open profile and settings"
+              aria-label="Open professional profile"
             >
               <Avatar name={profile.name} size="sm" />
             </button>
@@ -943,6 +951,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     <span>{item.label}</span>
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigateTo('profile');
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium text-[var(--text-secondary)]"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Professional Profile</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
