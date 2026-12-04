@@ -1,277 +1,330 @@
 # PRABODHA AI V2 — OFFICIAL 15-MODULE FEATURE AUDIT
 
-> **Audit Scope:** Existing codebase at `c:\Users\Niranjan\Documents\Prabodha.AI-Website` (`React 18.3.1 + Vite 5.4.14 + TypeScript 5.7.3`).
-> **Audit Formula:** `Completion % = (Fully Implemented Features / Total Official Features) × 100`.
-> Partial implementations are counted separately and never inflated as complete.
-
----
+> **Scope:** `React 18.3.1 + Vite 5.4 + TypeScript` codebase in `C:\Users\Niranjan\Documents\Prabodha.AI-Website`.
+> **Formula:** `Completion % = Fully Implemented / Total Official Features × 100`. Partial features are never counted as complete.
+> **Basis:** source inspection of routes/screens/context/data plus `npm.cmd run build` (`tsc && vite build`) passing after this cycle's changes.
 
 ## Executive Summary
 
-| Metric | Count / Value |
+| Metric | Value |
 |---|---:|
-| Total Official Features Audited (Modules 01–15) | **226** |
-| Fully Implemented (`IMPLEMENTED`) | **78** |
-| Partially Implemented (`PARTIALLY IMPLEMENTED`) | **64** |
-| Missing (`MISSING`) | **84** |
-| **Strict Completion Percentage** (`78 / 226 × 100`) | **34.5%** |
-| **Weighted Estimate** (counting Partial as 0.5 — *estimate only*) | **48.7%** |
+| Total official features audited | **217** |
+| IMPLEMENTED | **76** |
+| PARTIALLY IMPLEMENTED | **121** |
+| MISSING | **20** |
+| Strict completion | **35.0%** |
+| Weighted estimate (Partial = 0.5, estimate only) | **62.9%** |
 
----
-
-## Module-by-Module Completion Summary
+## Module Summary
 
 | Module | Total | Implemented | Partial | Missing | Strict % |
 |---|---:|---:|---:|---:|---:|
-| 01 — Personal Intelligence Profile | 14 | 8 | 4 | 2 | 57.1% |
-| 02 — Career Discovery Intelligence | 13 | 6 | 4 | 3 | 46.2% |
-| 03 — Skill Intelligence & Assessment | 15 | 7 | 5 | 3 | 46.7% |
-| 04 — Personalized Growth Roadmap | 14 | 7 | 4 | 3 | 50.0% |
-| 05 — AI Learning Assistant | 19 | 6 | 7 | 6 | 31.6% |
-| 06 — Project & Portfolio Intelligence | 16 | 7 | 4 | 5 | 43.8% |
-| 07 — Resume Intelligence | 13 | 5 | 4 | 4 | 38.5% |
-| 08 — Interview Preparation | 13 | 4 | 5 | 4 | 30.8% |
-| 09 — Job & Opportunity Intelligence | 16 | 7 | 5 | 4 | 43.8% |
-| 10 — Personal AI Agent Intelligence | 22 | 2 | 5 | 15 | 9.1% |
-| 11 — Personal Growth Analytics | 14 | 7 | 4 | 3 | 50.0% |
-| 12 — Community & Collaboration | 10 | 0 | 1 | 9 | 0.0% |
-| 13 — Notifications & Productivity | 12 | 4 | 4 | 4 | 33.3% |
-| 14 — Subscription & Monetization | 11 | 8 | 2 | 1 | 72.7% |
-| 15 — Administration & Platform Management | 15 | 0 | 2 | 13 | 0.0% |
+| 01 Personal Intelligence Profile | 14 | 9 | 5 | 0 | 64.3% |
+| 02 Career Discovery Intelligence | 13 | 3 | 8 | 2 | 23.1% |
+| 03 Skill Intelligence & Assessment | 15 | 5 | 8 | 2 | 33.3% |
+| 04 Personalized Growth Roadmap | 14 | 7 | 6 | 1 | 50.0% |
+| 05 AI Learning Assistant | 19 | 7 | 12 | 0 | 36.8% |
+| 06 Project & Portfolio Intelligence | 16 | 6 | 10 | 0 | 37.5% |
+| 07 Resume Intelligence | 13 | 5 | 8 | 0 | 38.5% |
+| 08 Interview Preparation | 13 | 3 | 8 | 2 | 23.1% |
+| 09 Job & Opportunity Intelligence | 16 | 8 | 7 | 1 | 50.0% |
+| 10 Personal AI Agent Intelligence | 22 | 0 | 17 | 5 | 0.0% |
+| 11 Personal Growth Analytics | 14 | 11 | 3 | 0 | 78.6% |
+| 12 Community & Collaboration | 10 | 0 | 8 | 2 | 0.0% |
+| 13 Notifications & Productivity | 12 | 6 | 2 | 4 | 50.0% |
+| 14 Subscription & Monetization | 11 | 5 | 5 | 1 | 45.5% |
+| 15 Administration & Platform Management | 15 | 1 | 14 | 0 | 6.7% |
 
----
+## Detailed Audit
 
-## Detailed Feature Audit
+### MODULE 01 — PERSONAL INTELLIGENCE PROFILE
 
-### MODULE 01 — PERSONAL INTELLIGENCE PROFILE (14 Features · 57.1%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | AI-powered onboarding | PARTIAL | `SignupSplashModal` stream intro + `AuthPage`; scripted, not AI-generated | Backend onboarding generator |
+| 2 | Personal profile management | IMPLEMENTED | `ProfileScreen`, `SettingsScreen`, `updateProfile` | Preserve |
+| 3 | Education and qualification records | PARTIAL | Single `education` string + certifications; no structured multi-record education | Structured education entries |
+| 4 | Skills and competency records | IMPLEMENTED | `SkillsScreen`, `skills` state, verification states | Preserve |
+| 5 | Work experience and internships | IMPLEMENTED | `workExperiences`, `addWorkExperience` in `ProfileScreen` | Preserve |
+| 6 | Certifications and achievements | IMPLEMENTED | `certifications`, badges, evidence types | Preserve |
+| 7 | Career interests and preferences | IMPLEMENTED | `interestAreas`, target career, preferences in profile | Preserve |
+| 8 | Short-term and long-term goals | IMPLEMENTED | `goals`, `addGoal`, `toggleGoal` | Preserve |
+| 9 | Project and portfolio information | IMPLEMENTED | `ProjectsScreen`, `PortfolioScreen`, evidence | Preserve |
+| 10 | Resume and document uploads | PARTIAL | `uploadedDocs` metadata + document study mock; no file content parsing | Real upload/parsing backend |
+| 11 | GitHub and portfolio links | PARTIAL | URLs stored/displayed; GitHub health is mock | GitHub API integration |
+| 12 | Dynamic profile updates | PARTIAL | Local `updateProfile`; not AI-driven refresh | Profile inference service |
+| 13 | Personal Growth Graph | IMPLEMENTED | `GrowthGraphScreen`, `GRAPH_NODES`, context edges | Preserve |
+| 14 | User context and history management | IMPLEMENTED | conversations, assessment/interview history, saved convs, notifications | Preserve |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M01 | 1. AI-powered onboarding | PARTIALLY IMPLEMENTED | `AuthPage.tsx`, `SignupSplashModal.tsx` | 3-step intro splash exists, lacks Academic Stream selection (`CS/CA/Engineering/Medical`) | Add 4-stream selector in onboarding |
-| M01 | 2. Personal profile management | IMPLEMENTED | `#/app/profile` (`ProfileScreen.tsx`) | Editable Name, Headline, Location, Email, Bio | Preserve |
-| M01 | 3. Education and qualification records | IMPLEMENTED | `ProfileScreen.tsx`, `SettingsScreen.tsx` | Education field & display in Profile/Resume | Preserve; add structured entries |
-| M01 | 4. Skills and competency records | IMPLEMENTED | `#/app/skills` (`SkillsScreen.tsx`) | Interactive capability matrix with levels & states | Preserve |
-| M01 | 5. Work experience and internships | PARTIALLY IMPLEMENTED | `ProfileScreen.tsx` | Single text field (`profile.experience`) without timeline | Add Work Experience timeline UI |
-| M01 | 6. Certifications and achievements | PARTIALLY IMPLEMENTED | `ProfileScreen.tsx`, `PortfolioScreen.tsx` | Badges & Evidence Certificate type exist; no dedicated Certifications manager | Add Certifications manager in Profile |
-| M01 | 7. Career interests and preferences | IMPLEMENTED | `ProfileScreen.tsx` | Interactive interest tag add/remove | Preserve |
-| M01 | 8. Short-term and long-term goals | MISSING | — | Only `targetCareerId` + `targetDate` exist | Implement Goal Management panel |
-| M01 | 9. Project and portfolio information | IMPLEMENTED | `#/app/projects`, `#/app/portfolio` | Full project workspace & portfolio showcase | Preserve |
-| M01 | 10. Resume and document uploads | PARTIALLY IMPLEMENTED | `LearnScreen.tsx` (`documents`) | Mock document selector; no user upload queue in Profile | Add Document upload & management UI |
-| M01 | 11. GitHub and portfolio links | IMPLEMENTED | `ProfileScreen.tsx` | Editable `githubUrl`, `linkedinUrl`, `portfolioUrl` | Preserve |
-| M01 | 12. Dynamic profile updates | IMPLEMENTED | `WorkspaceContext.tsx` | `updateProfile` & `setTargetCareer` sync across Resume/Overview | Preserve |
-| M01 | 13. Personal Growth Graph | IMPLEMENTED | `#/app/growth` (`GrowthGraphScreen.tsx`) | Interactive SVG node/edge topology with pan/zoom/filter | Enhance cross-module links |
-| M01 | 14. User context and history management | MISSING | — | No centralized context/history timeline manager in Profile | Add context & history viewer |
+### MODULE 02 — CAREER DISCOVERY INTELLIGENCE
 
-### MODULE 02 — CAREER DISCOVERY INTELLIGENCE (13 Features · 46.2%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | AI career recommendations | PARTIAL | `CAREER_ROLES` + target matching; heuristic not AI | Recommendation model |
+| 2 | Career aptitude assessments | PARTIAL | Stream diagnostics exist; no dedicated aptitude/work-style assessment | Aptitude instrument |
+| 3 | Interest-based career exploration | IMPLEMENTED | interest filters/search in `CareerScreen` | Preserve |
+| 4 | Work-preference assessment | MISSING | No work-style/preference quiz found | Implement assessment |
+| 5 | Career path comparison | IMPLEMENTED | `CareerComparePanel` | Preserve |
+| 6 | Industry exploration | PARTIAL | `domain` groups only; no deep industry pages | Industry content DB |
+| 7 | Job role exploration | IMPLEMENTED | role list/detail in `CareerScreen` | Preserve |
+| 8 | Career transition recommendations | PARTIAL | mentor heuristic "transition plan" | Personalized transition engine |
+| 9 | Emerging career information | MISSING | No emerging-role dataset | Content source |
+| 10 | Qualification requirements | PARTIAL | `requiredCapabilities`; not formal qualifications | Qualification schema |
+| 11 | Salary and market insights | PARTIAL | job compensation strings only | Market data integration |
+| 12 | Career progression pathways | PARTIAL | `roadmapFocus`/roles; no explicit pathway ladder | Pathway model |
+| 13 | Personalized career reports | PARTIAL | readiness CSV + resume; no career report artifact | Career report generator |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M02 | 1. AI career recommendations | PARTIALLY IMPLEMENTED | `#/app/career` (`CareerScreen.tsx`) | Static role cards with domain filter; no dynamic stream/aptitude scoring | Add stream-aware recommendation scores |
-| M02 | 2. Career aptitude assessments | MISSING | — | No aptitude quiz inside Career Discovery | Implement Career Aptitude Mini-Assessment |
-| M02 | 3. Interest-based career exploration | IMPLEMENTED | `CareerScreen.tsx` | Search & `CareerDomain` filter pills | Preserve |
-| M02 | 4. Work-preference assessment | PARTIALLY IMPLEMENTED | `JobsBoardPanel.tsx` | Work type filter (`Remote/Hybrid`) without preference calibration | Connect work preference selector |
-| M02 | 5. Career path comparison | IMPLEMENTED | `CareerScreen.tsx` | `showCompare` side-by-side comparison mode | Preserve |
-| M02 | 6. Industry exploration | PARTIALLY IMPLEMENTED | `CareerScreen.tsx` | Category labels only; no industry outlook panel | Add Industry Exploration cards |
-| M02 | 7. Job role exploration | IMPLEMENTED | `CareerScreen.tsx` | Role detail cards with responsibilities & required capabilities | Preserve |
-| M02 | 8. Career transition recommendations | IMPLEMENTED | `ProfileScreen.tsx`, `CareerScreen.tsx` | Multi-domain pivot (`CS/CA/Medical/Govt`) + AI Transition Plan | Preserve & enhance per stream |
-| M02 | 9. Emerging career information | MISSING | — | No emerging trends/growth outlook metadata | Add emerging demand & outlook tags |
-| M02 | 10. Qualification requirements | IMPLEMENTED | `CareerScreen.tsx` | `requiredCapabilities` & target skill percentages | Preserve |
-| M02 | 11. Salary and market insights | MISSING | — | Only job-level compensation strings; no career-level market bands | Add salary bands & market demand insights |
-| M02 | 12. Career progression pathways | PARTIALLY IMPLEMENTED | `CareerScreen.tsx` | `relatedRoles` listed as chips without progression ladder | Add progression pathway view |
-| M02 | 13. Personalized career reports | IMPLEMENTED | `OverviewScreen.tsx`, `AnalyticsScreen.tsx` | `exportReadinessCSV` + printable view | Add Career Report modal/summary |
+### MODULE 03 — SKILL INTELLIGENCE & ASSESSMENT
 
-### MODULE 03 — SKILL INTELLIGENCE & ASSESSMENT (15 Features · 46.7%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | Technical skill assessments | PARTIAL | React/perf + 4 stream diagnostics; limited coverage | Expand banks |
+| 2 | Non-technical skill assessments | MISSING | No soft-skill test engine | Add instruments |
+| 3 | Programming assessments | PARTIAL | Practice coding exercises; not full assessment | Programming assessment mode |
+| 4 | Coding challenges | PARTIAL | mock sandbox in `PracticeScreen` | Real execution backend |
+| 5 | Logical reasoning tests | MISSING | No reasoning test found | Add test type |
+| 6 | Communication assessments | PARTIAL | interview communication questions only | Dedicated rubric |
+| 7 | Interview-based assessments | PARTIAL | mock interview eval in `InterviewPrepPanel` | Structured assessment |
+| 8 | AI-generated assessments | PARTIAL | pre-authored stream banks; not generated | Generator service |
+| 9 | Skill-gap analysis | IMPLEMENTED | gap matrix, recommended actions, graph | Preserve |
+| 10 | Skill proficiency levels | IMPLEMENTED | `currentLevel/targetLevel` states | Preserve |
+| 11 | Competency mapping | IMPLEMENTED | categories, graph nodes, role requirements | Preserve |
+| 12 | Skill improvement recommendations | IMPLEMENTED | `recommendedAction`, mentor prompts | Preserve |
+| 13 | Domain knowledge tests | PARTIAL | stream diagnostics cover domains but small banks | Expand domain tests |
+| 14 | Practical skill evaluations | PARTIAL | practice/rubric hints; no verified eval | Evaluation backend |
+| 15 | Assessment history and analytics | IMPLEMENTED | `assessmentHistory`, analytics summary | Preserve |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M03 | 1. Technical skill assessments | IMPLEMENTED | `#/app/assessment` (`AssessmentScreen.tsx`) | Multi-question technical diagnostics | Preserve |
-| M03 | 2. Non-technical skill assessments | PARTIALLY IMPLEMENTED | `PracticeScreen.tsx` | Reflection/scenario prompts exist; no formal non-tech diagnostic | Add soft-skill/aptitude assessment |
-| M03 | 3. Programming assessments | PARTIALLY IMPLEMENTED | `PracticeScreen.tsx` | Coding textarea mockup; no test-case runner | Add structured coding rubric check |
-| M03 | 4. Coding challenges | IMPLEMENTED | `PracticeScreen.tsx` | Coding exercise with starter code & evaluation | Preserve |
-| M03 | 5. Logical reasoning tests | MISSING | — | No dedicated logical reasoning diagnostic | Add stream-aware reasoning test |
-| M03 | 6. Communication assessments | PARTIALLY IMPLEMENTED | `InterviewPrepPanel.tsx` | Communication rubric in Interview Prep | Link to Assessment hub |
-| M03 | 7. Interview-based assessments | PARTIALLY IMPLEMENTED | `InterviewPrepPanel.tsx` | Mock interview rubric feedback | Preserve |
-| M03 | 8. AI-generated assessments | MISSING | — | Static `ASSESSMENTS` array only | Add AI-generated quick quiz generator |
-| M03 | 9. Skill-gap analysis | IMPLEMENTED | `SkillsScreen.tsx`, `OverviewScreen.tsx` | Current vs. target gap calculation & critical alerts | Preserve |
-| M03 | 10. Skill proficiency levels | IMPLEMENTED | `SkillsScreen.tsx` | 0–100% levels + 5 verification states | Preserve |
-| M03 | 11. Competency mapping | IMPLEMENTED | `SkillsScreen.tsx`, `GrowthGraphScreen.tsx` | Dependencies, subskills, and graph links | Preserve |
-| M03 | 12. Skill improvement recommendations | IMPLEMENTED | `SkillsScreen.tsx` | `recommendedAction` + direct `Ask AI` / `Learn` / `Practice` | Preserve |
-| M03 | 13. Domain knowledge tests | PARTIALLY IMPLEMENTED | `AssessmentScreen.tsx` | Currently CS-only diagnostics | Add CS/CA/Engineering/Medical tests |
-| M03 | 14. Practical skill evaluations | IMPLEMENTED | `ProjectsScreen.tsx`, `PracticeScreen.tsx` | Project milestone & practice rubric evaluation | Preserve |
-| M03 | 15. Assessment history and analytics | MISSING | `SkillsScreen.tsx` | Per-skill history exists, no unified Assessment History dashboard | Add Assessment History log in AssessmentScreen |
+### MODULE 04 — PERSONALIZED GROWTH ROADMAP
 
-### MODULE 04 — PERSONALIZED GROWTH ROADMAP (14 Features · 50.0%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | AI-generated career roadmaps | PARTIAL | fixed roadmap + mentor plan heuristic | Roadmap generator |
+| 2 | Skill-based learning paths | IMPLEMENTED | `LEARNING_PATHS`, modules/lessons | Preserve |
+| 3 | Daily, weekly and monthly plans | PARTIAL | weekly study blocks only | Daily/monthly planner |
+| 4 | Personalized study schedules | PARTIAL | stream `studyBlocks`; not adaptive | Adaptive scheduler |
+| 5 | Adaptive learning recommendations | PARTIAL | gap-based static recommendations | Adaptive engine |
+| 6 | Learning objectives | IMPLEMENTED | lesson objectives | Preserve |
+| 7 | Practical exercises | IMPLEMENTED | `PracticeScreen`, roadmap task links | Preserve |
+| 8 | Project milestones | IMPLEMENTED | project milestones/tasks | Preserve |
+| 9 | Roadmap completion tracking | IMPLEMENTED | milestone/task states | Preserve |
+| 10 | Goal deadlines | PARTIAL | goal `deadline` strings; no enforcement/alerts | Deadline engine |
+| 11 | Progress checkpoints | IMPLEMENTED | milestones/checkpoints | Preserve |
+| 12 | Revision planning | IMPLEMENTED | stream spaced-revision tab | Preserve |
+| 13 | Resource recommendations | PARTIAL | knowledge base not fully stream-filtered | Stream resource graph |
+| 14 | Automatic roadmap adjustment | MISSING | No performance-based re-planning | Adaptive roadmap service |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M04 | 1. AI-generated career roadmaps | PARTIALLY IMPLEMENTED | `#/app/roadmap` (`RoadmapScreen.tsx`) | Static phases + `Ask AI to Plan`; not dynamically tailored per stream | Add stream-aware roadmap adaptation |
-| M04 | 2. Skill-based learning paths | IMPLEMENTED | `LearnScreen.tsx` (`courses`) | `LEARNING_PATHS` mapped to `skillId` | Preserve |
-| M04 | 3. Daily, weekly and monthly plans | PARTIALLY IMPLEMENTED | `OverviewScreen.tsx` | Daily quests & 15m sprint exist; no weekly/monthly schedule tabs | Add Daily/Weekly/Monthly planner view |
-| M04 | 4. Personalized study schedules | MISSING | — | No study time-block schedule UI | Add Study Schedule planner in Roadmap |
-| M04 | 5. Adaptive learning recommendations | IMPLEMENTED | `LearnScreen.tsx` | Top-gap article recommendation banner | Preserve |
-| M04 | 6. Learning objectives | IMPLEMENTED | `LearnScreen.tsx`, `RoadmapScreen.tsx` | Per-lesson objectives & milestone objectives | Preserve |
-| M04 | 7. Practical exercises | IMPLEMENTED | `PracticeScreen.tsx` | Linked practice drills | Preserve |
-| M04 | 8. Project milestones | IMPLEMENTED | `ProjectsScreen.tsx`, `RoadmapScreen.tsx` | Project tasks & evidence gates | Preserve |
-| M04 | 9. Roadmap completion tracking | IMPLEMENTED | `RoadmapScreen.tsx` | Live % completion & checkbox persistence | Preserve |
-| M04 | 10. Goal deadlines | PARTIALLY IMPLEMENTED | `WorkspaceContext.tsx` | Global `targetDate` only; per-phase deadlines missing | Add milestone target dates |
-| M04 | 11. Progress checkpoints | IMPLEMENTED | `RoadmapScreen.tsx` | `evidenceRequirement` & `completionCriteria` per phase | Preserve |
-| M04 | 12. Revision planning | MISSING | — | No spaced-repetition / revision planner | Add Revision Planner tab/panel |
-| M04 | 13. Resource recommendations | PARTIALLY IMPLEMENTED | `LearnScreen.tsx` | Curated articles/videos; not linked per roadmap phase | Link recommended resources per phase |
-| M04 | 14. Automatic roadmap adjustment | MISSING | — | Roadmap doesn't auto-reprioritize on low diagnostic scores | Add adaptive reprioritize action |
+### MODULE 05 — AI LEARNING ASSISTANT
 
-### MODULE 05 — AI LEARNING ASSISTANT (19 Features · 31.6%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | AI-powered tutor | PARTIAL | rule/template mentor replies | LLM integration |
+| 2 | Context-aware conversations | IMPLEMENTED | context pills, related skills, graph grounding copy | Preserve |
+| 3 | Concept explanations | IMPLEMENTED | lessons/articles/mentor explanations | Preserve |
+| 4 | Step-by-step problem solving | PARTIAL | mentor modes; not always stepwise | Tutor workflow |
+| 5 | PDF and document analysis | PARTIAL | document study mock; no parse | Document AI backend |
+| 6 | Image-based question understanding | PARTIAL | attachment stores filename only | Vision pipeline |
+| 7 | Notes summarization | PARTIAL | local truncation summary | Real summarizer |
+| 8 | Study material generation | PARTIAL | Ask AI text; no persisted material | Material generator |
+| 9 | Practice question generation | PARTIAL | fixed quizzes | Question generator |
+| 10 | Flashcards | IMPLEMENTED | stream flashcards + flip UI | Preserve |
+| 11 | Revision assistance | IMPLEMENTED | flashcards/revision planner | Preserve |
+| 12 | Programming assistance | PARTIAL | mentor + snippets | Code assistant backend |
+| 13 | Code explanations | PARTIAL | snippets/mentor | Code explainer |
+| 14 | Multilingual learning support | PARTIAL | language selector UI only | Translation/localization |
+| 15 | Voice interaction | PARTIAL | simulated/pro-gated voice input | Speech API integration |
+| 16 | Conversation history | IMPLEMENTED | conversations persisted locally | Preserve |
+| 17 | Saved conversations | IMPLEMENTED | `savedConvIds`, bookmark toggle | Preserve |
+| 18 | Personalized explanations by skill level | PARTIAL | uses skills, not level-specific pedagogy | Adaptive tutor |
+| 19 | Interactive quizzes | IMPLEMENTED | lesson knowledge checks | Preserve |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M05 | 1. AI-powered tutor | IMPLEMENTED | `#/app/mentor` (`MentorScreen.tsx`) | 5-mode AI Mentor Copilot | Preserve |
-| M05 | 2. Context-aware conversations | IMPLEMENTED | `WorkspaceContext.tsx`, `LearnScreen.tsx` | Grounded in target role, skills, articles, lessons | Preserve |
-| M05 | 3. Concept explanations | IMPLEMENTED | `MentorScreen.tsx` (`Learn` mode) | First-principles responses | Preserve |
-| M05 | 4. Step-by-step problem solving | PARTIALLY IMPLEMENTED | `MentorScreen.tsx` | Text bullets only; no interactive step reveal | Preserve/enhance |
-| M05 | 5. PDF and document analysis | PARTIALLY IMPLEMENTED | `LearnScreen.tsx` (`documents`) | Mock document Q&A without real file upload UI | Add document upload/dropzone UI |
-| M05 | 6. Image-based question understanding | MISSING | — | Paperclip button in `MentorScreen` is non-functional/visual | Add image attachment preview & prompt |
-| M05 | 7. Notes summarization | MISSING | — | Lesson notes textarea exists without AI Summarize action | Add AI Notes Summarizer |
-| M05 | 8. Study material generation | PARTIALLY IMPLEMENTED | `LearnScreen.tsx` | Pre-authored `aiSummary` on articles | Add on-demand study guide generator |
-| M05 | 9. Practice question generation | PARTIALLY IMPLEMENTED | `LearnScreen.tsx` | Quick quiz chip triggers text reply | Add structured generated quiz cards |
-| M05 | 10. Flashcards | MISSING | — | No flashcard study deck UI | Implement interactive Flashcards deck |
-| M05 | 11. Revision assistance | MISSING | — | No revision mode | Add Revision & Flashcards mode |
-| M05 | 12. Programming assistance | IMPLEMENTED | `MentorScreen.tsx` (`Practice`) | Code refactoring drills | Preserve |
-| M05 | 13. Code explanations | IMPLEMENTED | `LearnScreen.tsx` | Annotated code snippets + `Ask AI` | Preserve |
-| M05 | 14. Multilingual learning support | MISSING | — | English-only UI & AI responses | Add language selector (EN / HI / TA etc.) |
-| M05 | 15. Voice interaction | PARTIALLY IMPLEMENTED | `MentorScreen.tsx` | Simulated mic button inserting sample prompts | Preserve & document Web Speech limits |
-| M05 | 16. Conversation history | IMPLEMENTED | `MentorScreen.tsx` | Persistent conversation list & search | Preserve |
-| M05 | 17. Saved conversations | PARTIALLY IMPLEMENTED | `MentorScreen.tsx` | Conversations exist; no bookmark/filter for saved threads | Add Saved/Starred threads toggle |
-| M05 | 18. Personalized explanations by skill level | PARTIALLY IMPLEMENTED | `WorkspaceContext.tsx` | References skill level in reply template | Add explicit Beginner/Intermediate/Advanced depth toggle |
-| M05 | 19. Interactive quizzes | PARTIALLY IMPLEMENTED | `LearnScreen.tsx` | Single knowledge check per lesson | Add multi-question interactive quiz |
+### MODULE 06 — PROJECT & PORTFOLIO INTELLIGENCE
 
-### MODULE 06 — PROJECT & PORTFOLIO INTELLIGENCE (16 Features · 43.8%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | AI project recommendations | PARTIAL | fixed projects; stream sampleProjects not wired into Projects | Recommendation engine |
+| 2 | Beginner-to-advanced project paths | PARTIAL | difficulty labels only | Project path model |
+| 3 | Project planning | IMPLEMENTED | milestones/tasks UI | Preserve |
+| 4 | Task breakdown | IMPLEMENTED | task lists per milestone | Preserve |
+| 5 | Project milestones | IMPLEMENTED | milestone completion | Preserve |
+| 6 | AI coding assistance | PARTIAL | mentor handoff only | Coding assistant |
+| 7 | Code review support | PARTIAL | static AI review mock | Review service |
+| 8 | GitHub integration | PARTIAL | repo URL + mock health badge | GitHub API |
+| 9 | Repository analysis | PARTIAL | mock badge only | Repo analyzer |
+| 10 | README generation | IMPLEMENTED | local template generator | Preserve |
+| 11 | Project documentation | IMPLEMENTED | notes/brief fields | Preserve |
+| 12 | Portfolio website generation | PARTIAL | public preview mode; no site export | Site generator |
+| 13 | Project showcase | IMPLEMENTED | portfolio evidence/showcase | Preserve |
+| 14 | Practical skill verification | PARTIAL | tasks/evidence; no verification | Verification workflow |
+| 15 | Project-based assessments | PARTIAL | AI review mock | Project eval service |
+| 16 | Achievement generation | PARTIAL | evidence/badges manual | Achievement engine |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M06 | 1. AI project recommendations | IMPLEMENTED | `#/app/projects` (`ProjectsScreen.tsx`) | Curated project list aligned to skills | Preserve; add stream projects |
-| M06 | 2. Beginner-to-advanced project paths | PARTIALLY IMPLEMENTED | `ProjectsScreen.tsx` | Difficulty metadata exists without level filter | Add difficulty filter |
-| M06 | 3. Project planning | IMPLEMENTED | `ProjectsScreen.tsx` | Brief, deliverables, evaluation criteria | Preserve |
-| M06 | 4. Task breakdown | IMPLEMENTED | `ProjectsScreen.tsx` | Interactive milestone checklists | Preserve |
-| M06 | 5. Project milestones | IMPLEMENTED | `ProjectsScreen.tsx` | Milestone completion tracking | Preserve |
-| M06 | 6. AI coding assistance | IMPLEMENTED | `ProjectsScreen.tsx` | `Ask AI Architect` wired to Mentor | Preserve |
-| M06 | 7. Code review support | MISSING | — | No code/ADR review feedback panel | Add AI Code & Deliverable Review panel |
-| M06 | 8. GitHub integration | MISSING | — | No GitHub repo URL connector on projects | Add Repo URL connector UI (mock analysis) |
-| M06 | 9. Repository analysis | MISSING | — | No repo inspection summary | Add mock Repository Health & Stack summary |
-| M06 | 10. README generation | MISSING | — | No README generator from project deliverables | Add 1-click README generator |
-| M06 | 11. Project documentation | PARTIALLY IMPLEMENTED | `ProjectsScreen.tsx` | `notes` textarea for ADRs | Enhance with structured ADR/README export |
-| M06 | 12. Portfolio website generation | PARTIALLY IMPLEMENTED | `PortfolioScreen.tsx` | Public Portfolio Preview modal/mode | Preserve |
-| M06 | 13. Project showcase | IMPLEMENTED | `#/app/portfolio` (`PortfolioScreen.tsx`) | Filterable evidence showcase | Preserve |
-| M06 | 14. Practical skill verification | IMPLEMENTED | `PortfolioScreen.tsx`, `ProjectsScreen.tsx` | Publish deliverable -> `Evidence-supported` | Preserve |
-| M06 | 15. Project-based assessments | PARTIALLY IMPLEMENTED | `ProjectsScreen.tsx` | Review checklist without rubric score | Add self/rubric evaluation score |
-| M06 | 16. Achievement generation | MISSING | — | No auto-generated shareable achievement card from project | Add achievement snippet generator |
+### MODULE 07 — RESUME INTELLIGENCE
 
-### MODULE 07 — RESUME INTELLIGENCE (13 Features · 38.5%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | AI resume builder | PARTIAL | profile→template builder; not AI-generated | Generative builder |
+| 2 | ATS-friendly templates | IMPLEMENTED | 3 templates in `ResumeBuilderPanel` | Preserve |
+| 3 | Resume analysis | IMPLEMENTED | tailor score/heuristic analysis | Preserve |
+| 4 | Resume quality feedback | PARTIAL | missing/gap warnings only | Deeper feedback |
+| 5 | Job-description-based optimization | IMPLEMENTED | select job → match score | Preserve |
+| 6 | Keyword recommendations | IMPLEMENTED | matched/missing skills | Preserve |
+| 7 | Achievement rewriting | PARTIAL | mentor polish/cover letter | Rewriter service |
+| 8 | Project description generation | PARTIAL | uses existing descriptions | Description generator |
+| 9 | Multiple role-specific resumes | PARTIAL | fixed versions; no create/edit | Version manager |
+| 10 | Cover letter generation | PARTIAL | template-based letter | Generative letter |
+| 11 | LinkedIn profile improvement | PARTIAL | headline suggestion only | LinkedIn optimizer |
+| 12 | Resume version management | PARTIAL | fixed 3 versions | Editable versions |
+| 13 | PDF export | IMPLEMENTED | `window.print` export | Preserve |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M07 | 1. AI resume builder | IMPLEMENTED | `ResumeBuilderPanel.tsx` | Grounded live resume builder | Preserve |
-| M07 | 2. ATS-friendly templates | IMPLEMENTED | `ResumeBuilderPanel.tsx` | `ats-clean`, `executive`, `compact` | Preserve |
-| M07 | 3. Resume analysis | PARTIALLY IMPLEMENTED | `ResumeBuilderPanel.tsx` | Match % bar only; no section-by-section ATS audit | Add ATS Audit & Keyword Score breakdown |
-| M07 | 4. Resume quality feedback | PARTIALLY IMPLEMENTED | `ResumeBuilderPanel.tsx` | Missing-skill warning; lacks bullet impact critique | Add Resume Quality Checklist |
-| M07 | 5. Job-description-based optimization | IMPLEMENTED | `ResumeBuilderPanel.tsx` | `tailorJobId` matching | Preserve |
-| M07 | 6. Keyword recommendations | MISSING | — | No missing ATS keyword chips | Add keyword gap recommendations |
-| M07 | 7. Achievement rewriting | PARTIALLY IMPLEMENTED | `ResumeBuilderPanel.tsx` | `Tailor Bullets with AI Mentor` button | Add inline bullet rewriter preview |
-| M07 | 8. Project description generation | PARTIALLY IMPLEMENTED | `ResumeBuilderPanel.tsx` | Pulls static `project.description` | Preserve |
-| M07 | 9. Multiple role-specific resumes | IMPLEMENTED | `ResumeBuilderPanel.tsx` | 3 `VERSIONS` presets | Preserve |
-| M07 | 10. Cover letter generation | MISSING | — | No cover letter generator | Implement Cover Letter Generator tab/drawer |
-| M07 | 11. LinkedIn profile improvement | MISSING | — | No LinkedIn headline/about optimizer | Add LinkedIn Optimizer panel |
-| M07 | 12. Resume version management | PARTIALLY IMPLEMENTED | `ResumeBuilderPanel.tsx` | Static 3 versions; cannot save custom version | Allow cloning/saving custom version |
-| M07 | 13. PDF export | IMPLEMENTED | `ResumeBuilderPanel.tsx` | `window.print()` with `@media print` CSS | Preserve |
+### MODULE 08 — INTERVIEW PREPARATION
 
-### MODULE 08 — INTERVIEW PREPARATION (13 Features · 30.8%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | AI mock interviews | PARTIAL | simulated Q&A + heuristic score | Interview engine |
+| 2 | Technical interview preparation | IMPLEMENTED | technical/coding question sets | Preserve |
+| 3 | HR interview preparation | PARTIAL | HR filter only | HR question bank |
+| 4 | Behavioral interview simulations | PARTIAL | one communication question | Behavioral scenarios |
+| 5 | Coding interview practice | PARTIAL | links to practice lab | Coding interview mode |
+| 6 | Company-specific preparation | MISSING | roleTrack only; no company packs | Company prep content |
+| 7 | Role-specific interview questions | IMPLEMENTED | `INTERVIEW_QUESTIONS` role tracks | Preserve |
+| 8 | AI answer evaluation | PARTIAL | heuristic score | Eval model |
+| 9 | Communication feedback | PARTIAL | rubric/sample outline only | Feedback dimensions |
+| 10 | Confidence and clarity feedback | MISSING | No dedicated confidence/clarity metrics | Add metrics |
+| 11 | Personalized improvement plans | PARTIAL | rubric/outline hints | Improvement planner |
+| 12 | Interview performance reports | PARTIAL | score history only | Report generator |
+| 13 | Interview history | IMPLEMENTED | `interviewHistory`, `recordInterviewAttempt` | Preserve |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M08 | 1. AI mock interviews | PARTIALLY IMPLEMENTED | `InterviewPrepPanel.tsx` | Single question + draft evaluation | Add structured Mock Session flow |
-| M08 | 2. Technical interview preparation | IMPLEMENTED | `InterviewPrepPanel.tsx` | `Role-Specific` questions | Preserve |
-| M08 | 3. HR interview preparation | MISSING | — | No dedicated HR category | Add HR interview category & questions |
-| M08 | 4. Behavioral interview simulations | PARTIALLY IMPLEMENTED | `InterviewPrepPanel.tsx` | `Communication` type exists without STAR simulation | Add STAR Behavioral category |
-| M08 | 5. Coding interview practice | IMPLEMENTED | `InterviewPrepPanel.tsx` | `Coding` questions + rubric | Preserve |
-| M08 | 6. Company-specific preparation | MISSING | — | No company selector / prep notes | Add Company-specific prep filter/tips |
-| M08 | 7. Role-specific interview questions | IMPLEMENTED | `InterviewPrepPanel.tsx` | Filterable question bank | Preserve |
-| M08 | 8. AI answer evaluation | PARTIALLY IMPLEMENTED | `InterviewPrepPanel.tsx` | Shows static rubric checklist regardless of text | Add keyword/structure heuristic scoring |
-| M08 | 9. Communication feedback | PARTIALLY IMPLEMENTED | `InterviewPrepPanel.tsx` | Static `Strong Structure` badge | Add clarity & conciseness feedback |
-| M08 | 10. Confidence and clarity feedback | MISSING | — | No clarity/pacing metrics | Add simulated clarity & STAR score |
-| M08 | 11. Personalized improvement plans | IMPLEMENTED | `InterviewPrepPanel.tsx` | Links to Knowledge Hub & AI Mentor drill | Preserve |
-| M08 | 12. Interview performance reports | MISSING | — | No summary report across sessions | Add Interview Performance summary |
-| M08 | 13. Interview history | MISSING | — | No logged history of completed mock answers | Add Interview History list |
+### MODULE 09 — JOB & OPPORTUNITY INTELLIGENCE
 
-### MODULE 09 — JOB & OPPORTUNITY INTELLIGENCE (16 Features · 43.8%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | Job discovery | IMPLEMENTED | `JOB_OPPORTUNITIES`, filters | Preserve |
+| 2 | Internship discovery | IMPLEMENTED | level filter includes internships | Preserve |
+| 3 | Multi-source job aggregation | PARTIAL | single curated local source | Job source integrations |
+| 4 | AI-powered job matching | IMPLEMENTED | heuristic match %/reasons | Preserve |
+| 5 | Skill-based recommendations | IMPLEMENTED | required skill matching | Preserve |
+| 6 | Resume-to-job matching | PARTIAL | job match uses skills; not resume versions | Resume-aware match |
+| 7 | Job description analysis | PARTIAL | highlights/skills only | JD parser |
+| 8 | Company research | MISSING | No company research panel | Company data |
+| 9 | Salary insights | PARTIAL | compensation strings only | Salary dataset |
+| 10 | Eligibility analysis | PARTIAL | match reasons; no formal eligibility | Eligibility rules |
+| 11 | Application tracking | IMPLEMENTED | applications kanban/stage filter | Preserve |
+| 12 | Application status management | IMPLEMENTED | stage updates + notes | Preserve |
+| 13 | Job alerts | IMPLEMENTED | saved jobs + notification prefs/alerts | Preserve |
+| 14 | Saved opportunities | IMPLEMENTED | `savedJobIds`, saved panel | Preserve |
+| 15 | Application preparation | IMPLEMENTED | resume/interview links | Preserve |
+| 16 | Follow-up reminders | PARTIAL | fields exist; no scheduler | Reminder engine |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M09 | 1. Job discovery | IMPLEMENTED | `JobsBoardPanel.tsx` | Filterable opportunities grid | Preserve |
-| M09 | 2. Internship discovery | IMPLEMENTED | `JobsBoardPanel.tsx` | `Internship` level filter & cards | Preserve |
-| M09 | 3. Multi-source job aggregation | PARTIALLY IMPLEMENTED | `careerStudioData.ts` | Static `JOB_OPPORTUNITIES`; no source tag | Add source labels (`Direct / LinkedIn / AngelList`) |
-| M09 | 4. AI-powered job matching | IMPLEMENTED | `JobsBoardPanel.tsx` | Live `computeMatch` % against user skills | Preserve |
-| M09 | 5. Skill-based recommendations | IMPLEMENTED | `JobsBoardPanel.tsx` | Strong match vs. missing skill gap callouts | Preserve |
-| M09 | 6. Resume-to-job matching | PARTIALLY IMPLEMENTED | `ResumeBuilderPanel.tsx` | Tailoring exists in Resume, not linked inside Job detail | Show resume match link |
-| M09 | 7. Job description analysis | PARTIALLY IMPLEMENTED | `JobsBoardPanel.tsx` | Bullet highlights only; no full JD modal | Add Job Detail modal/drawer |
-| M09 | 8. Company research | MISSING | — | No company overview/culture snippet | Add Company snapshot in Job Detail |
-| M09 | 9. Salary insights | PARTIALLY IMPLEMENTED | `JobsBoardPanel.tsx` | Compensation range string per card | Preserve |
-| M09 | 10. Eligibility analysis | MISSING | — | No explicit eligibility criteria check | Add Eligibility check indicator |
-| M09 | 11. Application tracking | IMPLEMENTED | `ApplicationsPanel.tsx` | Full tracker with stages & notes | Preserve |
-| M09 | 12. Application status management | IMPLEMENTED | `ApplicationsPanel.tsx` | `applied`, `assessment`, `interview`, `offer`, `rejected` | Preserve |
-| M09 | 13. Job alerts | MISSING | — | No job alert toggle/preferences | Add Job Alerts toggle in JobsBoardPanel |
-| M09 | 14. Saved opportunities | IMPLEMENTED | `JobsBoardPanel.tsx` | `savedJobIds` toggle & `Saved` filter | Preserve |
-| M09 | 15. Application preparation | PARTIALLY IMPLEMENTED | `ApplicationsPanel.tsx` | `Prep` & `Ask AI` buttons | Preserve |
-| M09 | 16. Follow-up reminders | IMPLEMENTED | `ApplicationsPanel.tsx` | `followUpReminder` badges & editable notes | Preserve |
+### MODULE 10 — PERSONAL AI AGENT INTELLIGENCE
 
-### MODULE 10 — PERSONAL AI AGENT INTELLIGENCE (22 Features · 9.1%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | Natural-language task understanding | PARTIAL | preset chips + free text routed to mentor | Intent parser |
+| 2 | Personal context awareness | PARTIAL | mentor uses profile/skills context | Deeper context graph |
+| 3 | Long-term memory | MISSING | Session/local state only | Memory store |
+| 4 | Conversation memory | PARTIAL | chat history within runs | Persistent memory |
+| 5 | Goal understanding | PARTIAL | goals exist; not agent-planned | Goal reasoning |
+| 6 | Intelligent task planning | PARTIAL | preset workflow plans | Planner service |
+| 7 | Multi-step task execution | PARTIAL | sequential mock steps | Execution engine |
+| 8 | Specialist agent coordination | PARTIAL | single agent personas | Multi-agent router |
+| 9 | Tool and API integrations | MISSING | No real tool/API calls | Integration layer |
+| 10 | AI model routing | MISSING | No model router | Router service |
+| 11 | Document processing | PARTIAL | document study mock | Document pipeline |
+| 12 | Career research | PARTIAL | career data static | Research service |
+| 13 | Learning task execution | PARTIAL | mentor/learn actions | Task executor |
+| 14 | Resume assistance | PARTIAL | resume panel separate | Agent resume workflow |
+| 15 | Interview preparation workflows | PARTIAL | interview panel separate | Agent interview workflow |
+| 16 | Progress monitoring | PARTIAL | run status UI only | Monitoring backend |
+| 17 | Proactive recommendations | PARTIAL | static notifications | Proactive engine |
+| 18 | Scheduled tasks | MISSING | No scheduler | Scheduler service |
+| 19 | Task history | PARTIAL | session history local | Persistent task log |
+| 20 | Execution status | PARTIAL | step status in runner | Status backend |
+| 21 | Result verification | PARTIAL | mock verification | Verification service |
+| 22 | Approval workflows for sensitive actions | MISSING | No approval gate | Approval workflow |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M10 | 1–2. NL task understanding & context | IMPLEMENTED | `MentorScreen.tsx`, `WorkspaceContext.tsx` | Reads role, skills, roadmap, streak | Preserve |
-| M10 | 3–4. Long-term & conversation memory | PARTIALLY IMPLEMENTED | `WorkspaceContext.tsx` | `conversations` state (in-memory only) | Persist conversations in `localStorage` |
-| M10 | 5. Goal understanding | PARTIALLY IMPLEMENTED | `WorkspaceContext.tsx` | Target role awareness | Preserve |
-| M10 | 6–8. Task planning, multi-step execution & specialist coordination | MISSING | — | Single-turn chat replies only | Implement **AI Agent Mode** with Task Planner & Multi-Step Execution visual |
-| M10 | 9–17. Tool integrations, routing, doc/career/learning/resume/interview workflows & proactive recs | PARTIALLY IMPLEMENTED | `MentorScreen.tsx` | Quick action chips jump to screens | Add Agent Workflow Runner cards |
-| M10 | 18–22. Scheduled tasks, task history, execution status, verification & approval workflows | MISSING | — | No agent task queue or approval dialog | Add Scheduled Tasks, Task History & Approval confirmation |
+### MODULE 11 — PERSONAL GROWTH ANALYTICS
 
-### MODULE 11 — PERSONAL GROWTH ANALYTICS (14 Features · 50.0%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | Personal growth dashboard | IMPLEMENTED | `AnalyticsScreen`, overview KPIs | Preserve |
+| 2 | Skill development analytics | IMPLEMENTED | capability matrix/trends | Preserve |
+| 3 | Learning activity analytics | PARTIAL | weekly focus only | Activity events |
+| 4 | Assessment performance | IMPLEMENTED | assessment history summary | Preserve |
+| 5 | Roadmap completion | IMPLEMENTED | milestone/project completion | Preserve |
+| 6 | Goal progress | PARTIAL | goals not in analytics | Goal analytics |
+| 7 | Project completion tracking | IMPLEMENTED | project status counts | Preserve |
+| 8 | Achievement timeline | IMPLEMENTED | evidence timeline | Preserve |
+| 9 | Learning consistency | IMPLEMENTED | streak/weekly focus SLA | Preserve |
+| 10 | Career readiness indicators | IMPLEMENTED | readiness %, benchmark | Preserve |
+| 11 | Competency improvement history | PARTIAL | skill states/trends; no history series | History model |
+| 12 | Weekly reports | IMPLEMENTED | weekly growth report CSV snapshot | Preserve |
+| 13 | Monthly reports | IMPLEMENTED | monthly growth report CSV snapshot | Preserve |
+| 14 | Personalized next-step recommendations | IMPLEMENTED | top gap/next steps in reports | Preserve |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M11 | 1–2. Growth dashboard & skill analytics | IMPLEMENTED | `#/app/analytics` (`AnalyticsScreen.tsx`) | KPI strip, domain filters, progression chart | Preserve |
-| M11 | 3. Learning activity analytics | IMPLEMENTED | `AnalyticsScreen.tsx` | Weekly focus habit bar chart | Preserve |
-| M11 | 4. Assessment performance | PARTIALLY IMPLEMENTED | `AnalyticsScreen.tsx` | Verification confidence breakdown; no assessment score trend | Add assessment score summary |
-| M11 | 5–7. Roadmap, goal & project tracking | PARTIALLY IMPLEMENTED | `AnalyticsScreen.tsx`, `OverviewScreen.tsx` | Milestone counts shown; no dedicated Project analytics block | Add project completion breakdown |
-| M11 | 8. Achievement timeline | MISSING | — | No chronological achievement timeline | Add Achievement Timeline in Analytics |
-| M11 | 9–11. Consistency, career readiness & competency history | IMPLEMENTED | `AnalyticsScreen.tsx` | Streak, readiness %, 30D/90D/All trend | Preserve |
-| M11 | 12–13. Weekly & monthly reports | PARTIALLY IMPLEMENTED | `AnalyticsScreen.tsx` | CSV export exists; no formatted Weekly/Monthly digest modal | Add Weekly/Monthly Report view |
-| M11 | 14. Personalized next-step recommendations | IMPLEMENTED | `AnalyticsScreen.tsx`, `OverviewScreen.tsx` | Actionable gap recommendations | Preserve |
+### MODULE 12 — COMMUNITY & COLLABORATION
 
-### MODULE 12 — COMMUNITY & COLLABORATION (10 Features · 0.0%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | Learning communities | PARTIAL | `CommunityPreviewPanel` preview | Real community backend |
+| 2 | Study groups | MISSING | No group creation/join | Group service |
+| 3 | Project collaboration | PARTIAL | scoreboard/community preview | Collaboration tools |
+| 4 | Peer learning | PARTIAL | preview only | Peer workflows |
+| 5 | Mentor discovery | PARTIAL | AI mentor only; no mentor directory | Mentor directory |
+| 6 | Mentor sessions | PARTIAL | AI mentor sessions | Human mentor booking |
+| 7 | Expert guidance | PARTIAL | mentor modes | Expert network |
+| 8 | Community discussions | PARTIAL | preview UI | Discussion backend |
+| 9 | Peer project reviews | MISSING | No review exchange | Review workflow |
+| 10 | Group learning challenges | PARTIAL | scoreboard/challenges copy | Challenge engine |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M12 | 1–10. Communities, study groups, project collab, peer learning, mentor sessions, discussions, peer reviews, challenges | MISSING (1 PARTIAL) | `ScoreboardCard.tsx` (cohort presence only) | Future expansion module with no dedicated Community view | Add non-disruptive **Community & Study Groups** preview tab/panel marked as Expansion Preview |
+### MODULE 13 — NOTIFICATIONS & PRODUCTIVITY
 
-### MODULE 13 — NOTIFICATIONS & PRODUCTIVITY (12 Features · 33.3%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | Personalized reminders | IMPLEMENTED | notification center + prefs + event notifications | Preserve |
+| 2 | Learning reminders | IMPLEMENTED | daily priority on 15m SLA | Preserve |
+| 3 | Goal deadline alerts | MISSING | No deadline scheduler | Deadline alerts |
+| 4 | Roadmap milestone notifications | PARTIAL | prefs exist; milestone events not wired | Wire milestone events |
+| 5 | Job alerts | IMPLEMENTED | saved jobs/applications notifications | Preserve |
+| 6 | Interview reminders | IMPLEMENTED | interview attempt notifications | Preserve |
+| 7 | Agent task notifications | PARTIAL | subscription notification only | Agent event wiring |
+| 8 | Daily priorities | IMPLEMENTED | overview priority + notification | Preserve |
+| 9 | Weekly summaries | IMPLEMENTED | weekly growth report export | Preserve |
+| 10 | Calendar integration | MISSING | No `.ics`/calendar sync | Calendar export/sync |
+| 11 | Email notifications | MISSING | No email service | Email provider |
+| 12 | Push notifications | MISSING | No push service | Push provider |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M13 | 1–4. Reminders, learning/deadline/milestone alerts | PARTIALLY IMPLEMENTED | `AppShell.tsx` | Top-bar notifications popover (`notifications`) | Add notification filtering & history |
-| M13 | 5–7. Job alerts, interview reminders, agent notifications | PARTIALLY IMPLEMENTED | `ApplicationsPanel.tsx` | Inline reminders only | Surface in Notification Center |
-| M13 | 8. Daily priorities | IMPLEMENTED | `OverviewScreen.tsx` | Today’s Priority & Daily Quests | Preserve |
-| M13 | 9. Weekly summaries | MISSING | — | No weekly digest card | Add Weekly Summary in Analytics/Notifications |
-| M13 | 10–12. Calendar, email & push notifications | PARTIALLY IMPLEMENTED | `SettingsScreen.tsx` | Notification switches exist; no calendar sync UI | Add calendar export (.ics) / preferences |
+### MODULE 14 — SUBSCRIPTION & MONETIZATION
 
-### MODULE 14 — SUBSCRIPTION & MONETIZATION (11 Features · 72.7%)
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | Free and premium plans | IMPLEMENTED | free/student/pro tiers | Preserve |
+| 2 | Subscription management | PARTIAL | plan switch + settings; no renewal management | Subscription service |
+| 3 | Payment integration | PARTIAL | simulated card/UPI checkout | Payment gateway |
+| 4 | Premium AI access | IMPLEMENTED | `isProAccess`, prompt limits, teasers | Preserve |
+| 5 | Usage and quota management | IMPLEMENTED | `freePromptsRemaining` | Preserve |
+| 6 | Subscription renewal | MISSING | No renewal cycle | Billing renewal |
+| 7 | Payment history | PARTIAL | single local subscription record | Payment ledger |
+| 8 | Upgrade and downgrade | IMPLEMENTED | `setPlanTier`, checkout, settings | Preserve |
+| 9 | Feature access control | IMPLEMENTED | ProFeatureTeaser/gating | Preserve |
+| 10 | Institutional subscriptions | PARTIAL | student discount + admin link | Institution billing |
+| 11 | Student and college plans | PARTIAL | student tier exists | College plan workflow |
 
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M14 | 1–5. Free/Student/Pro plans, checkout, AI quota | IMPLEMENTED | `UpgradeCheckoutModal.tsx`, `SettingsScreen.tsx`, `AppShell.tsx` | 3 tiers, card/UPI modal, `freePromptsRemaining` | Preserve |
-| M14 | 6–8. Renewal, payment history, upgrade/downgrade | PARTIALLY IMPLEMENTED | `SettingsScreen.tsx`, `WorkspaceContext.tsx` | Latest `subscription` shown; no full payment history table | Add Payment History list in Settings |
-| M14 | 9. Feature access control | IMPLEMENTED | `ProFeatureTeaser.tsx` | Blurred teasers on all Pro modules | Preserve |
-| M14 | 10–11. Institutional & Student plans | PARTIALLY IMPLEMENTED | `UpgradeCheckoutModal.tsx` | Student `-30%` live; Institutional plan info missing | Add Institutional/College inquiry card in Settings |
+### MODULE 15 — ADMINISTRATION & PLATFORM MANAGEMENT
 
-### MODULE 15 — ADMINISTRATION & PLATFORM MANAGEMENT (15 Features · 0.0%)
-
-| Module | Feature | Status | Existing Route/Component | Evidence | Required Action |
-|---|---|---|---|---|---|
-| M15 | 1–15. Admin dashboard, user/activity/subscription/payment/AI cost/KB/career/content/assessment/job/agent/feedback/audit logs | MISSING (2 PARTIAL) | `OverviewScreen.tsx` (Org switcher), `SettingsScreen.tsx` | No dedicated Admin Console route | Add scoped `#/app/admin` **Platform Admin Console** (accessible from Settings / Command Palette) with frontend mock telemetry & audit logs |
+| # | Feature | Status | Evidence | Required Action |
+|---:|---|---|---|---|
+| 1 | Admin dashboard | IMPLEMENTED | `AdminScreen` overview metrics | Preserve |
+| 2 | User management | PARTIAL | mock user table | User admin backend |
+| 3 | User activity analytics | PARTIAL | mock activity | Analytics backend |
+| 4 | Subscription management | PARTIAL | session tier/subscription display | Admin billing |
+| 5 | Payment monitoring | PARTIAL | payment history card | Payment monitoring |
+| 6 | AI usage monitoring | PARTIAL | simulated cost bars | Usage telemetry |
+| 7 | Model cost analytics | PARTIAL | static percentages | Cost analytics backend |
+| 8 | Knowledge base management | PARTIAL | article counts only | CMS backend |
+| 9 | Career database management | PARTIAL | role/job counts only | Career DB admin |
+| 10 | Learning content management | PARTIAL | catalog counts only | Content admin |
+| 11 | Assessment management | PARTIAL | assessment counts only | Assessment admin |
+| 12 | Job source management | PARTIAL | job source counts only | Job source admin |
+| 13 | Agent execution monitoring | PARTIAL | simulated health | Agent telemetry |
+| 14 | Feedback management | PARTIAL | feedback queue card | Feedback backend |
+| 15 | Security and audit logs | PARTIAL | static audit log list | Audit log service |

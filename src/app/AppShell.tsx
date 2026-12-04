@@ -45,6 +45,7 @@ import { Avatar, Badge } from '../components/ui/DisplayPrimitives';
 import { Button, IconButton } from '../components/ui/Button';
 import { CommandPalette, CommandItem } from '../components/ui/Overlays';
 import { UpgradeCheckoutModal } from './components/UpgradeCheckoutModal';
+import { GuidedTour } from './components/GuidedTour';
 import { NotificationToast } from '../components/system/NotificationToast';
 import { ConfirmationDialog } from '../components/system/ConfirmationDialog';
 import { EmptyState } from '../components/system/EmptyState';
@@ -72,6 +73,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'portfolio', label: 'Portfolio', icon: <Award className="w-4 h-4" />, group: 'track', proFeature: true },
   { id: 'roadmap', label: 'Roadmap', icon: <Map className="w-4 h-4" />, group: 'track' },
   { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" />, group: 'track', proFeature: true },
+  { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" />, group: 'track' },
 ];
 
 const NAV_GROUPS: { id: NavItem['group']; label: string }[] = [
@@ -117,6 +119,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     profile,
     notifications,
     markAllNotificationsRead,
+    markNotificationRead,
+    dismissNotification,
+    clearNotifications,
     toastMessage,
     toastTone,
     toastUndo,
@@ -347,7 +352,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </div>
 
         {/* Grouped Navigation Links */}
-        <nav className="flex-1 overflow-y-auto px-3 py-2.5 space-y-2.5">
+        <nav data-tour="sidebar-nav" className="flex-1 overflow-y-auto px-3 py-2.5 space-y-2.5">
           {NAV_GROUPS.map((group) => {
             const items = NAV_ITEMS.filter((i) => i.group === group.id);
             return (
@@ -364,6 +369,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       key={item.id}
                       type="button"
                       aria-current={active ? 'page' : undefined}
+                      data-tour={`nav-${item.id}`}
                       title={collapsed ? item.label : undefined}
                       onClick={() => navigateTo(item.id)}
                       className={`w-full flex items-center gap-3 px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition-colors relative ${
@@ -536,7 +542,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
 
           {/* Right Enterprise Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2 relative">
+          <div data-tour="topbar-controls" className="flex items-center gap-1.5 sm:gap-2 relative">
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
@@ -652,37 +658,58 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   >
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-semibold text-[var(--text-primary)]">Telemetry Alerts</span>
-                      <button
-                        type="button"
-                        onClick={markAllNotificationsRead}
-                        className="text-[11px] text-[#8B2CF5] hover:underline"
-                      >
-                        Mark all read
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={markAllNotificationsRead}
+                          className="text-[11px] text-[#8B2CF5] hover:underline"
+                        >
+                          Mark all read
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearNotifications}
+                          className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline"
+                        >
+                          Clear
+                        </button>
+                      </div>
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                       {notifications.length === 0 ? (
                         <EmptyState type="no-notifications" compact />
                       ) : (
                         notifications.map((n) => (
-                          <button
+                          <div
                             key={n.id}
-                            type="button"
-                            onClick={() => {
-                              markAllNotificationsRead();
-                              setNotifOpen(false);
-                              if (n.route) navigateTo(n.route);
-                            }}
-                            className={`w-full text-left p-2.5 rounded-[10px] border text-xs transition-colors hover:border-[#8B2CF5]/50 ${
+                            className={`relative w-full text-left p-2.5 rounded-[10px] border text-xs transition-colors hover:border-[#8B2CF5]/50 ${
                               n.read
                                 ? 'border-[var(--border-subtle)] bg-transparent'
                                 : 'border-[#8B2CF5]/25 bg-[#E8D5FF]/30 dark:bg-[#8B2CF5]/10'
                             }`}
                           >
-                            <div className="font-semibold text-[var(--text-primary)]">{n.title}</div>
-                            <div className="text-[var(--text-muted)] mt-0.5">{n.detail}</div>
-                            <div className="type-data text-[10px] text-[var(--text-muted)] mt-1">{n.time}</div>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                markNotificationRead(n.id);
+                                setNotifOpen(false);
+                                if (n.route) navigateTo(n.route);
+                              }}
+                              className="w-full text-left pr-6"
+                            >
+                              <div className="font-semibold text-[var(--text-primary)]">{n.title}</div>
+                              <div className="text-[var(--text-muted)] mt-0.5">{n.detail}</div>
+                              <div className="type-data text-[10px] text-[var(--text-muted)] mt-1">{n.time}</div>
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Dismiss ${n.title}`}
+                              onClick={() => dismissNotification(n.id)}
+                              className="absolute top-2 right-2 p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
                         ))
                       )}
                     </div>
@@ -765,6 +792,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <button
               type="button"
               onClick={() => navigateTo('profile')}
+              data-tour="profile-avatar"
               className="hidden sm:flex items-center gap-2 pl-1"
               aria-label="Open professional profile"
             >
@@ -785,6 +813,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 key={item.id}
                 type="button"
                 aria-current={active ? 'page' : undefined}
+                data-tour={`nav-${item.id}`}
                 onClick={() => navigateTo(item.id)}
                 className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   active
@@ -802,6 +831,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         {/* Main Content Area */}
         <main
           id="main-content"
+          data-tour="main-content"
           ref={mainRef}
           tabIndex={-1}
           className={
@@ -1024,6 +1054,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         )}
       </AnimatePresence>
+
+      {/* Guided Dashboard Tour */}
+      <GuidedTour />
 
       {/* Command Palette */}
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} />

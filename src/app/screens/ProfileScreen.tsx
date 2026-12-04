@@ -9,6 +9,7 @@ import {
   Compass,
   Edit3,
   Flame,
+  FileText,
   Globe,
   GraduationCap,
   Landmark,
@@ -27,7 +28,7 @@ import {
 } from 'lucide-react';
 import { CAREER_ROLES, CareerDomain } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { Avatar, Badge, Card, ProgressBar } from '../../components/ui/DisplayPrimitives';
+import { Avatar, Badge, Card, ProgressBar, Tabs } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea, Checkbox } from '../../components/ui/FormControls';
 import { StreamSelectorGrid } from '../components/StreamSelectorGrid';
@@ -49,6 +50,8 @@ const DOMAIN_OPTIONS: {
     icon: <Landmark className="w-3.5 h-3.5" />,
   },
 ];
+
+type ProfileTab = 'overview' | 'career' | 'experience' | 'documents';
 
 export const ProfileScreen: React.FC = () => {
   const {
@@ -80,6 +83,7 @@ export const ProfileScreen: React.FC = () => {
   const targetRole = CAREER_ROLES.find((r) => r.id === profile.targetCareerId) ?? CAREER_ROLES[0];
   const [domainFilter, setDomainFilter] = useState<'All' | CareerDomain>('All');
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<ProfileTab>('overview');
   const [newTag, setNewTag] = useState('');
   const [nameErr, setNameErr] = useState('');
   const [newGoalTitle, setNewGoalTitle] = useState('');
@@ -269,6 +273,19 @@ export const ProfileScreen: React.FC = () => {
         </Card>
       </div>
 
+      <Tabs
+        activeId={tab}
+        onChange={(id) => setTab(id as ProfileTab)}
+        items={[
+          { id: 'overview', label: 'Overview', icon: <Award className="w-3.5 h-3.5" /> },
+          { id: 'career', label: 'Career & Stream', icon: <Compass className="w-3.5 h-3.5" /> },
+          { id: 'experience', label: 'Experience & Goals', icon: <Briefcase className="w-3.5 h-3.5" /> },
+          { id: 'documents', label: 'Documents', icon: <FileText className="w-3.5 h-3.5" /> },
+        ]}
+      />
+
+      {tab === 'career' && (
+        <div className="space-y-6">
       {/* 2b. Academic Stream Selector (4 Primary Streams) */}
       <Card padding="lg" className="space-y-4">
         <div>
@@ -400,6 +417,11 @@ export const ProfileScreen: React.FC = () => {
         </div>
       </Card>
 
+        </div>
+      )}
+
+      {tab === 'overview' && (
+        <>
       {/* 4. Editable Professional Details OR Read-Only Executive Resume View */}
       {editing ? (
         <Card padding="lg" className="space-y-5">
@@ -656,8 +678,11 @@ export const ProfileScreen: React.FC = () => {
         </div>
       )}
 
-      {/* 5. Module 01: Goals, Work Experience Timeline, Certifications & Document Uploads */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      </>
+      )}
+
+      {tab === 'experience' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Short-Term & Long-Term Goals */}
         <Card padding="lg" className="space-y-4">
           <div className="flex items-center justify-between">
@@ -797,7 +822,10 @@ export const ProfileScreen: React.FC = () => {
           </form>
         </Card>
 
-        {/* Resume & Document Uploads */}
+      </div>
+      )}
+
+      {tab === 'documents' && (
         <Card padding="lg" className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="type-card-title text-[var(--text-primary)]">Resume & Document Uploads</h3>
@@ -829,7 +857,7 @@ export const ProfileScreen: React.FC = () => {
             />
           </label>
         </Card>
-      </div>
+      )}
     </div>
   );
 };

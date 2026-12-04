@@ -134,7 +134,37 @@ interface NotificationItem {
   time: string;
   read: boolean;
   route?: AppScreen;
+  category?: NotificationCategory;
 }
+
+export type NotificationCategory =
+  | 'dailyPriorities'
+  | 'skillGapAlerts'
+  | 'jobAlerts'
+  | 'interviewReminders'
+  | 'agentTasks'
+  | 'roadmapMilestones'
+  | 'weeklySummary';
+
+export interface NotificationPrefs {
+  dailyPriorities: boolean;
+  skillGapAlerts: boolean;
+  jobAlerts: boolean;
+  interviewReminders: boolean;
+  agentTasks: boolean;
+  roadmapMilestones: boolean;
+  weeklySummary: boolean;
+}
+
+const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  dailyPriorities: true,
+  skillGapAlerts: true,
+  jobAlerts: true,
+  interviewReminders: true,
+  agentTasks: true,
+  roadmapMilestones: true,
+  weeklySummary: true,
+};
 
 export interface DailyFocusEntry {
   day: string;
@@ -183,6 +213,17 @@ interface WorkspaceContextValue {
 
   notifications: NotificationItem[];
   markAllNotificationsRead: () => void;
+  markNotificationRead: (id: string) => void;
+  dismissNotification: (id: string) => void;
+  clearNotifications: () => void;
+  addNotification: (input: {
+    title: string;
+    detail: string;
+    route?: AppScreen;
+    category?: NotificationCategory;
+  }) => void;
+  notificationPrefs: NotificationPrefs;
+  updateNotificationPrefs: (patch: Partial<NotificationPrefs>) => void;
 
   toastMessage: string | null;
   toastTone: ToastTone;
@@ -195,6 +236,10 @@ interface WorkspaceContextValue {
   authSession: AuthSession | null;
   showSignupSplash: boolean;
   dismissSignupSplash: () => void;
+  replayProductTour: () => void;
+  guidedTourOpen: boolean;
+  startGuidedTour: () => void;
+  endGuidedTour: () => void;
   openAuth: (tab?: 'login' | 'signup') => void;
   completeAuth: (opts: { name: string; email: string; isNewSignup: boolean }) => void;
   signOut: () => void;
@@ -318,6 +363,7 @@ function loadSavedState(): {
   assessmentHistory?: AssessmentHistoryItem[];
   interviewHistory?: InterviewHistoryItem[];
   savedConvIds?: string[];
+  notificationPrefs?: NotificationPrefs;
 } | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -414,6 +460,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const saved = loadSavedState();
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => loadValidAuthSession());
   const [showSignupSplash, setShowSignupSplash] = useState(false);
+  const [guidedTourOpen, setGuidedTourOpen] = useState(false);
   const [pendingScreen, setPendingScreen] = useState<AppScreen | null>(initial.pendingScreen);
   const [mode, setModeState] = useState<AppMode>(initial.mode);
   const [screen, setScreenState] = useState<AppScreen>(initial.screen);
@@ -526,6 +573,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       time: 'Just now',
       read: false,
       route: 'learn',
+      category: 'dailyPriorities',
     },
     {
       id: 'not-2',
@@ -534,8 +582,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       time: '2h ago',
       read: false,
       route: 'assessment',
+      category: 'skillGapAlerts',
     },
   ]);
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(
+    saved?.notificationPrefs ?? DEFAULT_NOTIFICATION_PREFS
+  );
 
   useEffect(() => {
     try {
@@ -562,6 +614,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           assessmentHistory,
           interviewHistory,
           savedConvIds,
+          notificationPrefs,
         })
       );
     } catch {
@@ -588,6 +641,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     assessmentHistory,
     interviewHistory,
     savedConvIds,
+    notificationPrefs,
   ]);
 
   const isProAccess = planTier === 'pro' || planTier === 'student';
@@ -620,6 +674,36 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const dismissToast = useCallback(() => {
     setToastMessage(null);
     setToastUndo(undefined);
+  }, []);
+
+  const addNotification = useCallback(
+    (input: {
+      title: string;
+      detail: string;
+      route?: AppScreen;
+      category?: NotificationCategory;
+    }) => {
+      if (input.category && notificationPrefs[input.category] === false) return;
+      setNotifications((prev) =>
+        [
+          {
+            id: `not-${Date.now()}`,
+            title: input.title,
+            detail: input.detail,
+            time: 'Just now',
+            read: false,
+            route: input.route,
+            category: input.category,
+          },
+          ...prev,
+        ].slice(0, 30)
+      );
+    },
+    [notificationPrefs]
+  );
+
+  const updateNotificationPrefs = useCallback((patch: Partial<NotificationPrefs>) => {
+    setNotificationPrefs((prev) => ({ ...prev, ...patch }));
   }, []);
 
   const awardXp = useCallback(
@@ -658,8 +742,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           record.tier === 'student' ? 'Student (30% Off)' : 'Pro Edition'
         } activated (+200 XP).`
       );
+      addNotification({
+        title: 'Subscription Activated',
+        detail: `${record.tier === 'student' ? 'Student (30% Off)' : 'Pro Edition'} is now active (${record.txId}).`,
+        route: 'settings',
+        category: 'agentTasks',
+      });
     },
-    [showToast]
+    [showToast, addNotification]
   );
 
   const addApplication = useCallback(
@@ -668,16 +758,31 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setApplications((prev) => [{ ...app, id }, ...prev]);
       setXp((prev) => prev + 30);
       showToast(`Tracked ${app.roleTitle} at ${app.company} (+30 XP).`);
+      addNotification({
+        title: 'Application Tracked',
+        detail: `${app.roleTitle} at ${app.company} added to your pipeline.`,
+        route: 'career',
+        category: 'jobAlerts',
+      });
     },
-    [showToast]
+    [showToast, addNotification]
   );
 
   const updateApplicationStage = useCallback(
     (id: string, stage: ApplicationStage) => {
+      const target = applications.find((a) => a.id === id);
       setApplications((prev) => prev.map((a) => (a.id === id ? { ...a, stage } : a)));
       showToast(`Application moved to ${stage}.`);
+      if (target) {
+        addNotification({
+          title: 'Application Stage Updated',
+          detail: `${target.roleTitle} at ${target.company} is now ${stage}.`,
+          route: 'career',
+          category: 'jobAlerts',
+        });
+      }
     },
-    [showToast]
+    [showToast, addNotification, applications]
   );
 
   const updateApplicationNote = useCallback((id: string, recruiterNotes: string) => {
@@ -864,6 +969,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const logFocusMinutes = useCallback(
     (minutes: number) => {
+      const previousToday = weeklyFocus[weeklyFocus.length - 1]?.minutes ?? 0;
       setWeeklyFocus((prev) =>
         prev.map((entry, idx) =>
           idx === prev.length - 1 ? { ...entry, minutes: entry.minutes + minutes } : entry
@@ -871,8 +977,16 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       setXp((prev) => prev + minutes * 2);
       showToast(`Logged +${minutes}m focus (+${minutes * 2} XP).`);
+      if (previousToday < 15 && previousToday + minutes >= 15) {
+        addNotification({
+          title: 'Daily Priority Complete',
+          detail: 'You hit today’s 15-minute growth SLA. Keep the streak alive tomorrow.',
+          route: 'overview',
+          category: 'dailyPriorities',
+        });
+      }
     },
-    [showToast]
+    [showToast, addNotification, weeklyFocus]
   );
 
   const resetDemoState = useCallback(() => {
@@ -943,6 +1057,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const dismissSignupSplash = useCallback(() => {
     setShowSignupSplash(false);
+  }, []);
+
+  const startGuidedTour = useCallback(() => setGuidedTourOpen(true), []);
+  const endGuidedTour = useCallback(() => setGuidedTourOpen(false), []);
+
+  const replayProductTour = useCallback(() => {
+    setShowSignupSplash(false);
+    setGuidedTourOpen(true);
   }, []);
 
   const completeAuth = useCallback(
@@ -1352,16 +1474,31 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         { id: `ah-${Date.now()}`, title, score, date: 'Today', stream: academicStream },
         ...prev,
       ]);
+      addNotification({
+        title: 'Assessment Logged',
+        detail: `${title} scored ${score}%. ${score < 75 ? 'Review the linked skill gap before your next sprint.' : 'Strong signal — keep the verified evidence chain growing.'}`,
+        route: 'analytics',
+        category: 'skillGapAlerts',
+      });
     },
-    [academicStream]
+    [academicStream, addNotification]
   );
 
-  const recordInterviewAttempt = useCallback((question: string, type: string, score: number) => {
-    setInterviewHistory((prev) => [
-      { id: `ih-${Date.now()}`, question, type, score, date: 'Today' },
-      ...prev,
-    ]);
-  }, []);
+  const recordInterviewAttempt = useCallback(
+    (question: string, type: string, score: number) => {
+      setInterviewHistory((prev) => [
+        { id: `ih-${Date.now()}`, question, type, score, date: 'Today' },
+        ...prev,
+      ]);
+      addNotification({
+        title: 'Interview Attempt Saved',
+        detail: `${type} response scored ${score}%. ${score < 75 ? 'Schedule a follow-up rehearsal before applications move forward.' : 'Ready to convert this into interview-ready evidence.'}`,
+        route: 'career',
+        category: 'interviewReminders',
+      });
+    },
+    [addNotification]
+  );
 
   const toggleSaveConversation = useCallback((convId: string) => {
     setSavedConvIds((prev) =>
@@ -1371,6 +1508,18 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
+
+  const markNotificationRead = useCallback((id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  }, []);
+
+  const dismissNotification = useCallback((id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  }, []);
+
+  const clearNotifications = useCallback(() => {
+    setNotifications([]);
   }, []);
 
   return (
@@ -1404,6 +1553,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         askMentorAbout,
         notifications,
         markAllNotificationsRead,
+        markNotificationRead,
+        dismissNotification,
+        clearNotifications,
+        addNotification,
+        notificationPrefs,
+        updateNotificationPrefs,
         toastMessage,
         toastTone,
         toastUndo,
@@ -1414,6 +1569,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         authSession,
         showSignupSplash,
         dismissSignupSplash,
+        replayProductTour,
+        guidedTourOpen,
+        startGuidedTour,
+        endGuidedTour,
         openAuth,
         completeAuth,
         signOut,

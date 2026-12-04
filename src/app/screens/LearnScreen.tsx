@@ -48,6 +48,7 @@ type LearnTab =
   | 'courses'
   | 'videos'
   | 'guides'
+  | 'stream'
   | 'flashcards'
   | 'saved'
   | 'lesson'
@@ -268,6 +269,7 @@ export const LearnScreen: React.FC = () => {
             { id: 'courses', label: 'Courses', icon: <BookOpen className="w-3.5 h-3.5" /> },
             { id: 'videos', label: 'Videos', icon: <PlayCircle className="w-3.5 h-3.5" /> },
             { id: 'guides', label: 'Guides', icon: <Compass className="w-3.5 h-3.5" /> },
+            { id: 'stream', label: 'Stream Focus', icon: <Layers className="w-3.5 h-3.5" /> },
             { id: 'flashcards', label: 'Flashcards', icon: <Layers className="w-3.5 h-3.5" /> },
             { id: 'saved', label: `Saved (${totalSaved})`, icon: <Bookmark className="w-3.5 h-3.5" /> },
             { id: 'lesson', label: 'Lesson Reader', icon: <Sparkles className="w-3.5 h-3.5" /> },
@@ -758,6 +760,62 @@ export const LearnScreen: React.FC = () => {
               </Card>
             );
           })}
+        </div>
+      )}
+
+      {/* 4B. STREAM FOCUS TAB */}
+      {tab === 'stream' && (
+        <div className="space-y-6">
+          <Card variant="dark" padding="md" className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <Badge tone="lime">{streamMeta.name}</Badge>
+                <h2 className="type-section-title text-[#FAF8FF] mt-2">{streamMeta.tagline}</h2>
+              </div>
+              <p className="text-xs text-[#C8BEDE] max-w-md">{streamMeta.description}</p>
+            </div>
+          </Card>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <Card padding="md" className="space-y-3">
+              <div className="type-card-title text-[var(--text-primary)]">Recommended Topics</div>
+              {streamMeta.recommendedTopics.map((topic) => (
+                <div key={topic.title} className="p-3 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge tone="violet">{topic.tag}</Badge>
+                    <span className="font-mono text-[10px] text-[var(--text-muted)]">{topic.duration}</span>
+                  </div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">{topic.title}</div>
+                </div>
+              ))}
+            </Card>
+
+            <Card padding="md" className="space-y-3">
+              <div className="type-card-title text-[var(--text-primary)]">Stream Study Blocks</div>
+              {streamMeta.studyBlocks.map((block) => (
+                <div key={block.day} className="flex items-center justify-between gap-3 p-3 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                  <div>
+                    <div className="text-xs font-semibold text-[var(--text-primary)]">{block.day}</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">{block.focus}</div>
+                  </div>
+                  <Badge tone="neutral">{block.minutes}m</Badge>
+                </div>
+              ))}
+            </Card>
+
+            <Card padding="md" className="space-y-3">
+              <div className="type-card-title text-[var(--text-primary)]">Sample Projects</div>
+              {streamMeta.sampleProjects.map((project) => (
+                <div key={project.title} className="p-3 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge tone="lime">{project.level}</Badge>
+                  </div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">{project.title}</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">{project.outcome}</div>
+                </div>
+              ))}
+            </Card>
+          </div>
         </div>
       )}
 

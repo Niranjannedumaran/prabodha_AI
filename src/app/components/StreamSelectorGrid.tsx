@@ -1,8 +1,9 @@
-import React from 'react';
-import { Calculator, CheckCircle2, Code2, Cpu, Stethoscope } from 'lucide-react';
+import React, { useState } from 'react';
+import { Calculator, CheckCircle2, Code2, Cpu, Stethoscope, AlertTriangle } from 'lucide-react';
 import { ACADEMIC_STREAMS, AcademicStream } from '../../data/streamsData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Badge } from '../../components/ui/DisplayPrimitives';
+import { Button } from '../../components/ui/Button';
 
 const STREAM_ICONS: Record<AcademicStream, React.ReactNode> = {
   cs: <Code2 className="w-5 h-5" />,
@@ -11,20 +12,39 @@ const STREAM_ICONS: Record<AcademicStream, React.ReactNode> = {
   medical: <Stethoscope className="w-5 h-5" />,
 };
 
-export const StreamSelectorGrid: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const StreamSelectorGrid: React.FC<{
+  compact?: boolean;
+  confirmOnSwitch?: boolean;
+}> = ({ compact = false, confirmOnSwitch = true }) => {
   const { academicStream, setAcademicStream } = useWorkspace();
+  const [pendingStream, setPendingStream] = useState<AcademicStream | null>(null);
+
+  const currentObj = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
+  const pendingObj = pendingStream
+    ? ACADEMIC_STREAMS.find((s) => s.id === pendingStream) ?? null
+    : null;
+
+  const handleSelect = (id: AcademicStream) => {
+    if (id === academicStream) return;
+    if (confirmOnSwitch) {
+      setPendingStream(id);
+    } else {
+      setAcademicStream(id);
+    }
+  };
 
   return (
-    <div className={`grid grid-cols-1 ${compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2 xl:grid-cols-4'} gap-3`}>
-      {ACADEMIC_STREAMS.map((stream) => {
-        const selected = academicStream === stream.id;
-        return (
-          <button
-            key={stream.id}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => setAcademicStream(stream.id)}
-            className={`text-left p-4 rounded-[16px] border transition-all flex flex-col justify-between gap-3 ${
+    <>
+      <div className={`grid grid-cols-1 ${compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2 xl:grid-cols-4'} gap-3`}>
+        {ACADEMIC_STREAMS.map((stream) => {
+          const selected = academicStream === stream.id;
+          return (
+            <button
+              key={stream.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => handleSelect(stream.id)}
+              className={`min-w-0 text-left p-4 rounded-[16px] border transition-all flex flex-col justify-between gap-3 ${
               selected
                 ? 'border-[#8B2CF5] bg-[#E8D5FF]/35 dark:bg-[#8B2CF5]/20 ring-2 ring-[#8B2CF5]/35 shadow-sm'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 hover:border-[#8B2CF5]/45'
@@ -74,12 +94,60 @@ export const StreamSelectorGrid: React.FC<{ compact?: boolean }> = ({ compact = 
           </button>
         );
       })}
-    </div>
+      </div>
+
+      {pendingObj && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPendingStream(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-stream-title"
+            className="w-full max-w-md rounded-[20px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#8B2CF5]/15 text-[#8B2CF5] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 id="confirm-stream-title" className="type-section-title text-[var(--text-primary)]">
+                  Confirm Academic Stream Change?
+                </h4>
+                <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                  You are switching from <strong>{currentObj.name}</strong> to{' '}
+                  <strong>{pendingObj.name}</strong>. Your dashboard focus, assessments, and
+                  learning tracks will update, while all existing skills, XP, streaks, and
+                  achievements remain preserved.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+              <Button size="sm" variant="ghost" onClick={() => setPendingStream(null)}>
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  setAcademicStream(pendingObj.id);
+                  setPendingStream(null);
+                }}
+              >
+                Confirm Switch
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 
 export const StreamContextBar: React.FC<{ onSwitchClick?: () => void }> = ({ onSwitchClick }) => {
-  const { academicStream, setAcademicStream, navigateTo } = useWorkspace();
+  const { academicStream, navigateTo } = useWorkspace();
   const current = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
 
   return (
@@ -99,28 +167,21 @@ export const StreamContextBar: React.FC<{ onSwitchClick?: () => void }> = ({ onS
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {ACADEMIC_STREAMS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            aria-pressed={academicStream === s.id}
-            onClick={() => setAcademicStream(s.id)}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
-              academicStream === s.id
-                ? 'bg-[#8B2CF5] text-white'
-                : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            {s.shortName}
-          </button>
-        ))}
+      <div className="flex items-center gap-2">
+        <Badge tone="violet">{current.shortName}</Badge>
         <button
           type="button"
           onClick={() => (onSwitchClick ? onSwitchClick() : navigateTo('profile'))}
-          className="text-[11px] font-medium text-[#8B2CF5] hover:underline ml-1"
+          className="px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] hover:bg-[#8B2CF5]/15 border border-[var(--border-subtle)] text-[11px] font-medium text-[#8B2CF5] dark:text-[#C98AFF] transition-colors"
         >
-          Profile
+          Change in Profile
+        </button>
+        <button
+          type="button"
+          onClick={() => navigateTo('settings')}
+          className="px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] transition-colors"
+        >
+          Settings
         </button>
       </div>
     </div>

@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Crown, Download, Flame, GraduationCap, Lock, Plus, ShieldCheck, TrendingUp } from 'lucide-react';
+import { CalendarDays, Crown, Download, FileText, Flame, GraduationCap, Lock, Plus, ShieldCheck, TrendingUp } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { CAREER_ROLES, SkillCategory, SkillVerificationState } from '../../data/prabodhaData';
-import { exportReadinessCSV } from '../../utils/exportReport';
+import { ACADEMIC_STREAMS } from '../../data/streamsData';
+import { exportGrowthReportCSV, exportReadinessCSV } from '../../utils/exportReport';
 import { Card, Tabs, Badge } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { ChartContainer, StatDisplay } from '../../components/ui/DataDisplay';
@@ -60,6 +61,7 @@ export const AnalyticsScreen: React.FC = () => {
     isProAccess,
     openCheckout,
     assessmentHistory,
+    interviewHistory,
     academicStream,
   } = useWorkspace();
   const isPro = isProAccess;
@@ -79,6 +81,46 @@ export const AnalyticsScreen: React.FC = () => {
   const completedProjects = projects.filter((p) => p.status === 'completed').length;
   const completedMilestones = roadmap.filter((m) => m.status === 'completed').length;
   const totalWeeklyMins = weeklyFocus.reduce((acc, d) => acc + d.minutes, 0);
+  const streamName = ACADEMIC_STREAMS.find((s) => s.id === academicStream)?.name ?? academicStream.toUpperCase();
+  const topGap = [...skills].sort((a, b) => b.targetLevel - b.currentLevel - (a.targetLevel - a.currentLevel))[0];
+  const avgAssessment = assessmentHistory.length
+    ? Math.round(assessmentHistory.reduce((acc, item) => acc + item.score, 0) / assessmentHistory.length)
+    : 0;
+  const roadmapPct = roadmap.length
+    ? Math.round((roadmap.filter((m) => m.status === 'completed').length / roadmap.length) * 100)
+    : 0;
+  const projectPct = projects.length
+    ? Math.round((projects.filter((p) => p.status === 'completed').length / projects.length) * 100)
+    : 0;
+
+  const buildReport = (period: 'Weekly' | 'Monthly') => ({
+    period,
+    generatedAt: new Date().toLocaleString(),
+    profileName: profile.name,
+    stream: streamName,
+    metrics: [
+      { label: 'Weekly Focus Minutes', value: `${totalWeeklyMins}m` },
+      { label: 'Current Streak', value: `${streakDays}d` },
+      { label: 'Avg Capability', value: `${avgSkill}%` },
+      { label: 'Avg Assessment Score', value: `${avgAssessment}%` },
+      { label: 'Roadmap Completion', value: `${roadmapPct}%` },
+      { label: 'Project Completion', value: `${projectPct}%` },
+      { label: 'Interview Attempts', value: `${interviewHistory.length}` },
+      { label: 'Evidence Items', value: `${evidence.length}` },
+    ],
+    highlights: [
+      `${streakDays}-day focus streak with ${totalWeeklyMins} weekly minutes logged.`,
+      `${assessmentHistory.length} assessment${assessmentHistory.length === 1 ? '' : 's'} recorded for ${streamName}.`,
+      `${evidence.length} evidence artifact${evidence.length === 1 ? '' : 's'} ready for portfolio proof.`,
+    ],
+    nextSteps: topGap
+      ? [
+          `Close the ${topGap.name} gap (${topGap.currentLevel}% → ${topGap.targetLevel}%) with a diagnostic.`,
+          'Convert the next roadmap milestone into verified evidence.',
+          'Rehearse one interview answer using your strongest recent assessment.',
+        ]
+      : ['Run a stream diagnostic to calibrate your next growth sprint.'],
+  });
 
   const benchmarkTarget = 85;
   const benchmarkY = 142 - ((benchmarkTarget - 35) / 65) * 120;
@@ -262,6 +304,64 @@ export const AnalyticsScreen: React.FC = () => {
           />
         </div>
       </Card>
+
+      {/* Weekly & Monthly Growth Reports (Module 11) */}
+      <ChartContainer
+        title="Weekly & Monthly Growth Reports"
+        question="Exportable local snapshots of focus, readiness, proof, and next actions"
+        action={
+          <div className="flex items-center gap-2">
+            <Badge tone="violet">{streamName}</Badge>
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<FileText className="w-3.5 h-3.5" />}
+              onClick={() => {
+                exportGrowthReportCSV(buildReport('Weekly'));
+                showToast('Exported weekly growth report (.csv).');
+              }}
+            >
+              Weekly CSV
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              leftIcon={<CalendarDays className="w-3.5 h-3.5" />}
+              onClick={() => {
+                exportGrowthReportCSV(buildReport('Monthly'));
+                showToast('Exported monthly growth report (.csv).');
+              }}
+            >
+              Monthly CSV
+            </Button>
+          </div>
+        }
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {(['Weekly', 'Monthly'] as const).map((period) => {
+            const report = buildReport(period);
+            return (
+              <div key={period} className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="type-card-title text-[var(--text-primary)]">{period} Snapshot</div>
+                  <Badge tone={period === 'Weekly' ? 'lime' : 'violet'}>{report.generatedAt}</Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {report.metrics.slice(0, 4).map((m) => (
+                    <div key={m.label} className="rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-2.5">
+                      <div className="text-[var(--text-muted)]">{m.label}</div>
+                      <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">{m.value}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  Next: {report.nextSteps[0]}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </ChartContainer>
 
       {/* Verification Confidence Distribution */}
       <Card padding="md" className="space-y-3">
