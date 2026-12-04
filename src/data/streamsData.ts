@@ -1,4 +1,23 @@
-import { AssessmentItem } from './prabodhaData';
+import {
+  AssessmentItem,
+  DocumentMock,
+  EvidenceItem,
+  LearningPath,
+  PracticeExercise,
+  ProjectItem,
+  RoadmapMilestone,
+  SkillCategory,
+  SkillItem,
+  SkillVerificationState,
+  UserProfile,
+} from './prabodhaData';
+import type {
+  InterviewQuestion,
+  JobOpportunity,
+  KnowledgeArticle,
+  KnowledgeGuide,
+  KnowledgeVideo,
+} from './careerStudioData';
 
 export type AcademicStream = 'cs' | 'ca' | 'engineering' | 'medical';
 
@@ -375,3 +394,655 @@ export const STREAM_ASSESSMENTS: Record<AcademicStream, AssessmentItem> = {
     ],
   },
 };
+
+const STREAM_SKILL_CATEGORY: Record<AcademicStream, SkillCategory> = {
+  cs: 'Technical',
+  ca: 'Domain-specific',
+  engineering: 'Technical',
+  medical: 'Domain-specific',
+};
+
+const STREAM_SKILL_STATES: SkillVerificationState[] = [
+  'Assessment supported',
+  'AI inferred',
+  'Evidence supported',
+  'User declared',
+];
+
+const buildStreamSkills = (stream: StreamMeta): SkillItem[] =>
+  stream.subjects.map((subject, i) => ({
+    id: `stream-skill-${stream.id}-${i}`,
+    name: subject,
+    category: STREAM_SKILL_CATEGORY[stream.id],
+    description: `${subject} capability within the ${stream.name} stream — ${stream.tagline.toLowerCase()}.`,
+    currentLevel: 45 + ((i * 13 + stream.id.length * 7) % 40),
+    targetLevel: 85 + (i % 3) * 5,
+    confidence: 55 + ((i * 11) % 35),
+    state: STREAM_SKILL_STATES[i % STREAM_SKILL_STATES.length],
+    trend: i % 2 === 0 ? '+4% / 30d' : 'Stable',
+    lastAssessed: 'Nov 2026',
+    missingSubskills: [
+      `${subject} applied problem sets`,
+      'Exam-style MCQ drills',
+      'Timed revision cycles',
+    ],
+    dependencies: stream.subjects.filter((_, j) => j !== i).slice(0, 2),
+    whyItMatters: `Core ${stream.shortName} stream subject — directly mapped to ${stream.careerDirections[0]}.`,
+    recommendedAction: `Complete the ${stream.shortName} "${subject}" module and pass its diagnostic assessment.`,
+    relatedLearningIds: [],
+    relatedProjectIds: [],
+    evidenceIds: [],
+    assessmentHistory: [
+      { date: 'Oct 2026', score: 52 + i * 6, label: 'Stream Baseline' },
+      { date: 'Nov 2026', score: 61 + i * 6, label: 'Mid-cycle Check' },
+    ],
+  }));
+
+export const STREAM_SKILLS: Record<AcademicStream, SkillItem[]> = {
+  cs: buildStreamSkills(ACADEMIC_STREAMS[0]),
+  ca: buildStreamSkills(ACADEMIC_STREAMS[1]),
+  engineering: buildStreamSkills(ACADEMIC_STREAMS[2]),
+  medical: buildStreamSkills(ACADEMIC_STREAMS[3]),
+};
+
+export const getStreamPracticeExercises = (streamId: AcademicStream): PracticeExercise[] => {
+  const stream = ACADEMIC_STREAMS.find((s) => s.id === streamId) ?? ACADEMIC_STREAMS[0];
+  const drillExercises: PracticeExercise[] = STREAM_FLASHCARDS.filter(
+    (c) => c.stream === stream.id
+  ).map((card) => ({
+    id: `prac-${card.id}`,
+    title: `${card.topic} Flashcard Drill`,
+    skillId: `stream-${stream.id}`,
+    skillName: card.topic,
+    type: 'reflection',
+    difficulty: 'Intermediate',
+    estimatedMinutes: 4,
+    prompt: card.front,
+    rubricHints: [card.topic, `${stream.shortName} stream drill`],
+    explanation: card.back,
+  }));
+  const topicExercises: PracticeExercise[] = stream.recommendedTopics.map((t, i) => ({
+    id: `prac-${stream.id}-topic-${i}`,
+    title: t.title,
+    skillId: `stream-${stream.id}`,
+    skillName: t.tag,
+    type: 'reflection',
+    difficulty: 'Intermediate',
+    estimatedMinutes: Math.max(5, parseInt(t.duration, 10) || 10),
+    prompt: `Explain "${t.title}" in your own words, then give one applied example relevant to the ${stream.name} stream.`,
+    rubricHints: [t.tag, 'Conceptual clarity', 'Applied example'],
+    explanation: `Focus area: ${t.tag} · recommended study block ${t.duration}.`,
+  }));
+  return [...drillExercises, ...topicExercises];
+};
+
+const buildStreamProjects = (stream: StreamMeta): ProjectItem[] =>
+  [...stream.sampleProjects, {
+    title: `${stream.shortName} Capstone: ${stream.recommendedTopics[0].title}`,
+    level: 'Capstone',
+    outcome: `Portfolio-ready ${stream.shortName} deliverable`,
+  }].map((p, i) => ({
+    id: `proj-${stream.id}-${i}`,
+    title: p.title,
+    description: `${p.outcome} — built for the ${stream.name} stream (${stream.tagline}).`,
+    difficulty: i === 2 ? 'Advanced' : 'Intermediate',
+    estimatedEffort: i === 2 ? '3–4 weeks' : '2 weeks',
+    requiredSkills: stream.subjects.slice(0, 3),
+    problemStatement: `Design and deliver "${p.title}" demonstrating ${stream.shortName} stream mastery for ${stream.careerDirections[0]}.`,
+    learningObjectives: [
+      `Apply ${stream.subjects[0]} in a realistic scenario`,
+      `Produce a measurable outcome: ${p.outcome}`,
+      'Document key decisions in an ADR',
+    ],
+    deliverables: [p.outcome, 'README + evidence notes'],
+    evaluationCriteria: ['Correctness', 'Completeness', 'Documentation quality'],
+    status: 'not-started' as const,
+    milestones: [
+      {
+        id: `pm-${stream.id}-${i}-1`,
+        title: 'Plan & scaffold',
+        tasks: [
+          { id: 't1', label: 'Define scope & rubric', done: false },
+          { id: 't2', label: 'Set up workspace', done: false },
+        ],
+      },
+      {
+        id: `pm-${stream.id}-${i}-2`,
+        title: 'Build core deliverable',
+        tasks: [
+          { id: 't3', label: 'Implement core work', done: false },
+          { id: 't4', label: 'Self-review vs rubric', done: false },
+        ],
+      },
+    ],
+    notes: '',
+  }));
+
+export const STREAM_PROJECTS: Record<AcademicStream, ProjectItem[]> = {
+  cs: buildStreamProjects(ACADEMIC_STREAMS[0]),
+  ca: buildStreamProjects(ACADEMIC_STREAMS[1]),
+  engineering: buildStreamProjects(ACADEMIC_STREAMS[2]),
+  medical: buildStreamProjects(ACADEMIC_STREAMS[3]),
+};
+
+const buildStreamEvidence = (stream: StreamMeta): EvidenceItem[] => [
+  {
+    id: `ev-${stream.id}-1`,
+    title: stream.sampleProjects[0].title,
+    type: 'Project',
+    date: 'Nov 2026',
+    relatedSkill: stream.subjects[0],
+    description: stream.sampleProjects[0].outcome,
+    source: `${stream.shortName} Project Studio`,
+    verificationStatus: 'Evidence-supported',
+    isPublic: false,
+  },
+  {
+    id: `ev-${stream.id}-2`,
+    title: `${stream.shortName} Stream Diagnostic`,
+    type: 'Assessment',
+    date: 'Oct 2026',
+    relatedSkill: stream.subjects[1] ?? stream.subjects[0],
+    description: `Diagnostic score on ${stream.tagline}.`,
+    source: 'Prabodha Assessment',
+    verificationStatus: 'Assessment-supported',
+    isPublic: true,
+  },
+  {
+    id: `ev-${stream.id}-3`,
+    title: `${stream.subjects[0]} Certification Track`,
+    type: 'Certificate',
+    date: 'Sep 2026',
+    relatedSkill: stream.subjects[0],
+    description: `Completed the ${stream.subjects[0]} certification sequence.`,
+    source: 'Prabodha Learn',
+    verificationStatus: 'Self-submitted',
+    isPublic: false,
+  },
+  {
+    id: `ev-${stream.id}-4`,
+    title: `${stream.careerDirections[0]} Readiness Portfolio`,
+    type: 'Work sample',
+    date: 'Nov 2026',
+    relatedSkill: stream.subjects[2] ?? stream.subjects[0],
+    description: `Work samples aligned to ${stream.careerDirections[0]}.`,
+    source: 'Evidence Portfolio',
+    verificationStatus: 'Evidence-supported',
+    isPublic: true,
+  },
+  {
+    id: `ev-${stream.id}-5`,
+    title: `${stream.shortName} Study Cadence`,
+    type: 'Achievement',
+    date: 'Ongoing',
+    relatedSkill: stream.subjects[0],
+    description: `Consistent ${stream.studyBlocks[0].day} ${stream.studyBlocks[0].focus} blocks.`,
+    source: 'Growth Analytics',
+    verificationStatus: 'Verified',
+    isPublic: false,
+  },
+];
+
+export const STREAM_EVIDENCE: Record<AcademicStream, EvidenceItem[]> = {
+  cs: buildStreamEvidence(ACADEMIC_STREAMS[0]),
+  ca: buildStreamEvidence(ACADEMIC_STREAMS[1]),
+  engineering: buildStreamEvidence(ACADEMIC_STREAMS[2]),
+  medical: buildStreamEvidence(ACADEMIC_STREAMS[3]),
+};
+
+const buildStreamRoadmap = (stream: StreamMeta): RoadmapMilestone[] =>
+  [
+    { idx: 0, title: `${stream.shortName} Foundations`, phase: 'Phase 01', block: stream.studyBlocks[0], topic: stream.recommendedTopics[0], status: 'current' as const },
+    { idx: 1, title: `${stream.shortName} Core Mastery`, phase: 'Phase 02', block: stream.studyBlocks[1], topic: stream.recommendedTopics[1] ?? stream.recommendedTopics[0], status: 'upcoming' as const },
+    { idx: 2, title: `${stream.shortName} Capstone & Placement`, phase: 'Phase 03', block: stream.studyBlocks[2], topic: stream.recommendedTopics[2] ?? stream.recommendedTopics[0], status: 'upcoming' as const },
+  ].map((p) => ({
+    id: `rm-${stream.id}-${p.idx + 1}`,
+    title: p.title,
+    phase: p.phase,
+    objective: `Master ${p.block.focus} and ${p.topic.title} for ${stream.careerDirections[0]}.`,
+    status: p.status,
+    estimatedEffort: `${p.block.minutes * 3}m / week`,
+    dependencies: p.idx === 0 ? [] : [`rm-${stream.id}-${p.idx}`],
+    requiredSkills: stream.subjects.slice(0, 3),
+    evidenceRequirement: stream.sampleProjects[p.idx]?.outcome ?? 'Portfolio deliverable',
+    completionCriteria: `Pass the ${stream.shortName} checkpoint diagnostic at 80%+ and publish linked evidence.`,
+    tasks: [
+      { id: 't1', title: `Learn: ${p.topic.title}`, kind: 'Learn' as const, done: false },
+      { id: 't2', title: `Practice: ${p.block.focus} drills`, kind: 'Practice' as const, done: false },
+      { id: 't3', title: `Project: ${stream.sampleProjects[p.idx]?.title ?? 'Capstone build'}`, kind: 'Project' as const, done: false },
+      { id: 't4', title: `Assessment: ${stream.shortName} checkpoint`, kind: 'Assessment' as const, done: false },
+    ],
+  }));
+
+export const STREAM_ROADMAP: Record<AcademicStream, RoadmapMilestone[]> = {
+  cs: buildStreamRoadmap(ACADEMIC_STREAMS[0]),
+  ca: buildStreamRoadmap(ACADEMIC_STREAMS[1]),
+  engineering: buildStreamRoadmap(ACADEMIC_STREAMS[2]),
+  medical: buildStreamRoadmap(ACADEMIC_STREAMS[3]),
+};
+
+const buildStreamJobs = (stream: StreamMeta): JobOpportunity[] => {
+  const careers = stream.careerDirections;
+  const base = {
+    location: 'Remote / Hybrid',
+    workType: 'Hybrid' as const,
+    roleAlignment: `role-${stream.id}`,
+  };
+  return [
+    {
+      ...base,
+      id: `job-${stream.id}-1`,
+      title: careers[0],
+      company: `${stream.shortName}First Labs`,
+      level: 'Mid-Senior',
+      compensation: '₹28L – ₹40L · Equity',
+      posted: '2d ago',
+      requiredSkills: stream.subjects.slice(0, 3),
+      applyUrl: `#apply-${stream.id}-1`,
+      highlights: [
+        `Lead ${stream.subjects[0]} initiatives across product surfaces`,
+        `Own ${stream.careerDirections[0]} outcomes with measurable impact`,
+      ],
+    },
+    {
+      ...base,
+      id: `job-${stream.id}-2`,
+      title: `${stream.shortName} Specialist — Early Career`,
+      company: 'Meridian Partners',
+      level: 'Entry-Level',
+      compensation: '₹12L – ₹18L',
+      posted: '1d ago',
+      requiredSkills: stream.subjects.slice(0, 2),
+      applyUrl: `#apply-${stream.id}-2`,
+      highlights: [
+        `Rotational ownership of ${stream.subjects[0]} deliverables`,
+        `Mentorship path toward ${stream.careerDirections[0]}`,
+      ],
+    },
+    {
+      ...base,
+      workType: 'Remote',
+      id: `job-${stream.id}-3`,
+      title: `${stream.shortName} Intern — Applied Practice`,
+      company: 'NorthGrid Systems',
+      level: 'Internship',
+      compensation: '₹45,000 / mo · PPO Track',
+      posted: '4d ago',
+      requiredSkills: stream.subjects.slice(0, 2),
+      applyUrl: `#apply-${stream.id}-3`,
+      highlights: [
+        `Ship real ${stream.subjects[0]} work with staff mentors`,
+        `Portfolio-ready evidence for ${stream.careerDirections[0]}`,
+      ],
+    },
+    {
+      ...base,
+      id: `job-${stream.id}-4`,
+      title: careers[1] ?? careers[0],
+      company: 'Public Sector / Exam Track',
+      location: 'Pan-India',
+      level: 'Entry-Level',
+      compensation: 'As per notification',
+      posted: '1w ago',
+      requiredSkills: stream.subjects.slice(0, 3),
+      applyUrl: `#apply-${stream.id}-4`,
+      highlights: [
+        `Exam-pattern preparation aligned to ${stream.subjects.join(', ')}`,
+        `Structured revision sprints via Prabodha Roadmap`,
+      ],
+    },
+  ];
+};
+
+export const STREAM_JOBS: Record<AcademicStream, JobOpportunity[]> = {
+  cs: buildStreamJobs(ACADEMIC_STREAMS[0]),
+  ca: buildStreamJobs(ACADEMIC_STREAMS[1]),
+  engineering: buildStreamJobs(ACADEMIC_STREAMS[2]),
+  medical: buildStreamJobs(ACADEMIC_STREAMS[3]),
+};
+
+const STREAM_INTERVIEW_TYPES: Record<AcademicStream, InterviewQuestion['type'][]> = {
+  cs: ['Role-Specific', 'Coding', 'Communication', 'Role-Specific'],
+  ca: ['Role-Specific', 'Communication', 'Role-Specific', 'Communication'],
+  engineering: ['Role-Specific', 'Coding', 'Communication', 'Role-Specific'],
+  medical: ['Role-Specific', 'Communication', 'Role-Specific', 'Communication'],
+};
+
+const buildStreamInterviews = (stream: StreamMeta): InterviewQuestion[] =>
+  STREAM_INTERVIEW_TYPES[stream.id].map((type, i) => {
+    const subject = stream.subjects[i % stream.subjects.length];
+    const topic = stream.recommendedTopics[i % stream.recommendedTopics.length];
+    const career = stream.careerDirections[0];
+    const prompts: Record<InterviewQuestion['type'], string> = {
+      'Role-Specific': `Walk me through how you would apply ${subject} to a real ${career} engagement.`,
+      Coding: `Solve a focused ${subject} problem and explain your reasoning and complexity trade-offs.`,
+      Communication: `Explain ${subject} to a non-specialist stakeholder and justify your recommended approach.`,
+    };
+    return {
+      id: `iv-${stream.id}-${i + 1}`,
+      roleTrack: career,
+      type,
+      difficulty: (['Foundational', 'Intermediate', 'Senior'] as const)[i % 3],
+      question: prompts[type],
+      relatedSkill: subject,
+      rubric: ['Structure & clarity', 'Domain accuracy', 'Applied reasoning'],
+      sampleOutline: [
+        `Frame the ${subject} problem and constraints`,
+        `Reference ${topic.title} as the core concept`,
+        'Give a concrete worked example',
+        `Connect the answer to ${career} outcomes`,
+      ].join(' → '),
+    };
+  });
+
+export const STREAM_INTERVIEWS: Record<AcademicStream, InterviewQuestion[]> = {
+  cs: buildStreamInterviews(ACADEMIC_STREAMS[0]),
+  ca: buildStreamInterviews(ACADEMIC_STREAMS[1]),
+  engineering: buildStreamInterviews(ACADEMIC_STREAMS[2]),
+  medical: buildStreamInterviews(ACADEMIC_STREAMS[3]),
+};
+
+// ---------- Stream profile & knowledge-hub content ----------
+
+export const STREAM_PROFILE_DEFAULTS: Record<AcademicStream, Partial<UserProfile>> = {
+  cs: {
+    roleTitle: 'Frontend Engineer & Systems Builder',
+    intro:
+      'Building resilient web interfaces and transitioning toward Senior Frontend Systems Architecture with verifiable project evidence.',
+    education: 'B.S. in Computer Science — State Technical University',
+    experience: '3 years building React & TypeScript product interfaces',
+    interests: ['Design Systems', 'Frontend Architecture', 'AI Interfaces', 'Performance Engineering'],
+  },
+  ca: {
+    roleTitle: 'Chartered Accountant Aspirant',
+    intro:
+      'Preparing for CA Final with Ind AS financial reporting, GST taxation and audit assurance mastery.',
+    education: 'B.Com — State University',
+    experience: '2 years in statutory audit and taxation',
+    interests: ['Financial Reporting', 'GST', 'Auditing', 'Corporate Law'],
+  },
+  engineering: {
+    roleTitle: 'GATE Engineering Aspirant',
+    intro:
+      'Cracking GATE Core with engineering mathematics, control systems and thermodynamics preparation.',
+    education: 'B.Tech — State Engineering College',
+    experience: 'Final-year GATE preparation track',
+    interests: ['Engineering Mathematics', 'Control Systems', 'Thermodynamics', 'GATE'],
+  },
+  medical: {
+    roleTitle: 'MBBS Graduate · NEET PG Aspirant',
+    intro:
+      'Preparing for NEET PG with clinical pharmacology, physiology and pathology mastery.',
+    education: 'MBBS — State Medical University',
+    experience: 'Clinical rotations and NEET PG preparation',
+    interests: ['Pharmacology', 'Physiology', 'Pathology', 'Clinical Medicine'],
+  },
+};
+
+const streamCardsFor = (stream: AcademicStream) =>
+  STREAM_FLASHCARDS.filter((c) => c.stream === stream);
+
+const buildStreamMcq = (stream: AcademicStream, seed: number) => {
+  const cards = streamCardsFor(stream);
+  const card = cards[seed % Math.max(1, cards.length)] ?? STREAM_FLASHCARDS[0];
+  const pool = cards.filter((c) => c.id !== card.id);
+  const distractors = [0, 1]
+    .map((offset) => pool[(seed + offset) % Math.max(1, pool.length)]?.back)
+    .filter((b): b is string => Boolean(b));
+  const options = [card.back, ...distractors].slice(0, 3);
+  while (options.length < 3) options.push('Review the core concept again');
+  const correctIndex = seed % options.length;
+  const tmp = options[0];
+  options[0] = options[correctIndex];
+  options[correctIndex] = tmp;
+  return {
+    question: card.front,
+    options,
+    correctIndex,
+    explanation: card.back,
+  };
+};
+
+export function getStreamArticles(stream: AcademicStream): KnowledgeArticle[] {
+  const meta = ACADEMIC_STREAMS.find((s) => s.id === stream) ?? ACADEMIC_STREAMS[0];
+  const [primary, secondary, tertiary] = meta.subjects;
+  const topics = meta.recommendedTopics;
+  const career = meta.careerDirections[0];
+  const block = meta.studyBlocks[0];
+  return [
+    {
+      id: `art-${stream}-1`,
+      title: `Mastering ${primary}: A Structured ${meta.shortName} Study Framework`,
+      category: 'Career',
+      readMinutes: 8,
+      progress: 0,
+      relatedSkill: primary,
+      author: `Prabodha Editorial · ${meta.shortName}`,
+      published: 'Updated Nov 2026',
+      excerpt: `A practical framework for ${primary.toLowerCase()} preparation aligned to ${career}.`,
+      aiSummary: [
+        `Anchor daily study inside your ${block.focus} block (${block.day}).`,
+        `Connect every ${primary} concept to a concrete ${career} outcome.`,
+        `Revisit ${secondary.toLowerCase()} weekly to strengthen cross-subject retention.`,
+      ],
+      body: [
+        `${primary} rewards structured repetition. Map each concept to an exam-style question and a career application before moving on.`,
+        `Use the ${block.day} ${block.focus} block for deep work on ${primary}, then reinforce it with ${topics[0].title}.`,
+        `Track mastery against the ${career} benchmark and convert weak areas into focused practice drills.`,
+      ],
+    },
+    {
+      id: `art-${stream}-2`,
+      title: `${secondary} Essentials: From Basics to Exam Readiness`,
+      category: 'Architecture',
+      readMinutes: 7,
+      progress: 0,
+      relatedSkill: secondary,
+      author: `Prabodha Editorial · ${meta.shortName}`,
+      published: 'Updated Nov 2026',
+      excerpt: `Build a reliable ${secondary.toLowerCase()} foundation with high-yield revision checkpoints.`,
+      aiSummary: [
+        `Start with definitions and core mechanisms of ${secondary}.`,
+        `Solve ${topics[1]?.title ?? topics[0].title} style problems under time pressure.`,
+        `Link ${secondary} answers to ${career} scenarios in interviews.`,
+      ],
+      body: [
+        `${secondary} forms the backbone of ${meta.shortName} assessments. Prioritize accuracy over speed until your recall is automatic.`,
+        `Pair each study session with a flashcard drill so ${secondary} terminology stays sharp.`,
+        `When you can explain ${secondary} without notes, you are ready for applied questions.`,
+      ],
+    },
+    {
+      id: `art-${stream}-3`,
+      title: `Exam Strategy for ${meta.shortName}: Timeboxing, Revision & Mock Analysis`,
+      category: 'System Design',
+      readMinutes: 6,
+      progress: 0,
+      relatedSkill: tertiary,
+      author: `Prabodha Editorial · ${meta.shortName}`,
+      published: 'Updated Nov 2026',
+      excerpt: `A repeatable exam-day protocol covering timeboxing, question triage and post-mock review.`,
+      aiSummary: [
+        `Allocate fixed time per section and never let one question stall the paper.`,
+        `Review every wrong answer within 24 hours using your stream flashcards.`,
+        `Simulate real conditions with timed mocks from the Assessment module.`,
+      ],
+      body: [
+        `High scorers win on process, not just knowledge. Decide your triage order before the exam starts.`,
+        `After each mock, log the exact concept that failed and schedule a ${block.focus} revision block for it.`,
+        `Confidence comes from repeated exposure—pace your ${meta.studyBlocks.map((b) => b.focus).join(', ')} blocks consistently.`,
+      ],
+    },
+    {
+      id: `art-${stream}-4`,
+      title: `From Study to Career: Packaging ${meta.shortName} Evidence for ${career}`,
+      category: 'Career',
+      readMinutes: 5,
+      progress: 0,
+      relatedSkill: primary,
+      author: `Prabodha Editorial · ${meta.shortName}`,
+      published: 'Updated Nov 2026',
+      excerpt: `Turn ${primary} and ${secondary} mastery into portfolio evidence recruiters can verify.`,
+      aiSummary: [
+        `Document solved problems and mock scores as portfolio evidence.`,
+        `Tailor your resume summary to ${career} requirements.`,
+        `Prepare STAR-style answers linking ${primary} to real outcomes.`,
+      ],
+      body: [
+        `Employers and examiners reward demonstrated competence. Capture every completed drill and project in your Evidence portfolio.`,
+        `Your ${meta.sampleProjects[0].title} project is a strong talking point—rehearse explaining its decisions.`,
+        `Align your next roadmap phase with the skills ${career} roles actually screen for.`,
+      ],
+    },
+  ];
+}
+
+export function getStreamVideos(stream: AcademicStream): KnowledgeVideo[] {
+  const meta = ACADEMIC_STREAMS.find((s) => s.id === stream) ?? ACADEMIC_STREAMS[0];
+  const [primary, secondary] = meta.subjects;
+  return [
+    {
+      id: `vid-${stream}-1`,
+      title: `${primary} Walkthrough: ${meta.recommendedTopics[0].title} (12m)`,
+      duration: '12:30',
+      watchedPercent: 60,
+      relatedSkill: primary,
+      instructor: `Prabodha ${meta.shortName} Studio`,
+      takeaways: [
+        `Master ${meta.recommendedTopics[0].title} step-by-step`,
+        `Connect ${primary} fundamentals to ${meta.careerDirections[0]} outcomes`,
+      ],
+    },
+    {
+      id: `vid-${stream}-2`,
+      title: `${secondary} Deep Dive: Exam Pattern & High-Yield Shortcuts (15m)`,
+      duration: '15:10',
+      watchedPercent: 20,
+      relatedSkill: secondary,
+      instructor: `Prabodha ${meta.shortName} Lab`,
+      takeaways: [
+        `High-yield ${secondary} shortcuts for timed papers`,
+        `Common traps in ${meta.careerDirections[0]} assessments`,
+      ],
+    },
+    {
+      id: `vid-${stream}-3`,
+      title: `Communicating ${primary} in ${meta.careerDirections[0]} Interviews (11m)`,
+      duration: '11:05',
+      watchedPercent: 0,
+      relatedSkill: primary,
+      instructor: 'Career Readiness Lab',
+      takeaways: [
+        'Structure answers around constraints → options → trade-off',
+        'Anchor claims in project evidence rather than buzzwords',
+      ],
+    },
+  ];
+}
+
+export function getStreamGuides(stream: AcademicStream): KnowledgeGuide[] {
+  const meta = ACADEMIC_STREAMS.find((s) => s.id === stream) ?? ACADEMIC_STREAMS[0];
+  const [primary, secondary] = meta.subjects;
+  return [
+    {
+      id: `guide-${stream}-1`,
+      title: `${meta.shortName} Exam Readiness Checklist`,
+      relatedSkill: primary,
+      stepsCount: 5,
+      summary: `Verify ${meta.subjects.join(', ')} coverage before your next mock assessment.`,
+      checklist: [
+        `Complete one timed drill inside every ${meta.studyBlocks[0].focus} block.`,
+        `Review every missed ${primary} flashcard within 24 hours.`,
+        `Attempt a full ${meta.careerDirections[0]} mock and log weak topics.`,
+        `Update your Evidence portfolio with the latest solved problems.`,
+        `Rehearse one ${meta.careerDirections[0]} interview answer out loud.`,
+      ],
+    },
+    {
+      id: `guide-${stream}-2`,
+      title: `${primary} Revision Protocol`,
+      relatedSkill: primary,
+      stepsCount: 4,
+      summary: `A spaced-repetition protocol for durable ${primary.toLowerCase()} mastery.`,
+      checklist: [
+        `Day 1: learn the concept and solve two exam-style questions.`,
+        `Day 3: redo the questions from memory, then check the flashcard.`,
+        `Day 7: teach the concept aloud and identify gaps.`,
+        `Day 14: mixed-revision drill covering ${secondary} alongside ${primary}.`,
+      ],
+    },
+  ];
+}
+
+export function getStreamDocuments(stream: AcademicStream): DocumentMock[] {
+  const meta = ACADEMIC_STREAMS.find((s) => s.id === stream) ?? ACADEMIC_STREAMS[0];
+  const [primary, secondary] = meta.subjects;
+  return [
+    {
+      id: `doc-${stream}-1`,
+      title: `${meta.shortName}_Exam_Syllabus_Handbook.pdf`,
+      fileType: 'PDF Guide',
+      pages: 12 + meta.subjects.length,
+      overview: `Official-pattern ${meta.shortName} syllabus handbook covering ${meta.subjects.join(', ')} with exam-focused revision maps.`,
+      keyConcepts: meta.subjects.slice(0, 4),
+      relatedSkills: meta.subjects.slice(0, 4),
+      suggestedQuestions: meta.recommendedTopics.slice(0, 3).map((t) => t.title),
+      sampleAnswer: `A strong ${meta.shortName} answer links ${primary} fundamentals to ${meta.careerDirections[0]} outcomes with structured reasoning.`,
+    },
+    {
+      id: `doc-${stream}-2`,
+      title: `${primary}_Rapid_Revision_Notes.pdf`,
+      fileType: 'PDF Notes',
+      pages: 8,
+      overview: `Condensed revision notes for ${primary} with high-yield points and common exam traps.`,
+      keyConcepts: [primary, secondary ?? primary],
+      relatedSkills: [primary],
+      suggestedQuestions: [
+        `Explain ${meta.recommendedTopics[0].title}`,
+        `Compare key ideas in ${primary} and ${secondary ?? primary}`,
+      ],
+      sampleAnswer: `Structure your answer around definition, mechanism, application and a worked example tied to ${meta.careerDirections[0]}.`,
+    },
+  ];
+}
+
+export function getStreamLearningPaths(stream: AcademicStream): LearningPath[] {
+  const meta = ACADEMIC_STREAMS.find((s) => s.id === stream) ?? ACADEMIC_STREAMS[0];
+  const topicCount = meta.recommendedTopics.length;
+  return meta.subjects.slice(0, 2).map((subject, pi) => ({
+    id: `path-${stream}-${pi}`,
+    title: `${meta.shortName} Core: ${subject}`,
+    skillId: `stream-skill-${stream}-${pi}`,
+    objective: `Build verified ${subject.toLowerCase()} capability for ${meta.careerDirections[0]}.`,
+    level: 'Foundational → Intermediate',
+    progress: pi === 0 ? 40 : 15,
+    modules: [
+      {
+        id: `mod-${stream}-${pi}`,
+        title: `${subject} Fundamentals`,
+        lessons: [0, 1].map((li) => {
+          const topic = meta.recommendedTopics[(pi + li) % topicCount];
+          return {
+            id: `les-${stream}-${pi}-${li}`,
+            title: topic.title,
+            duration: topic.duration,
+            completed: pi === 0 && li === 0,
+            objectives: [
+              `Explain the core ideas behind ${topic.title}`,
+              `Apply ${subject} concepts to ${meta.careerDirections[0]} scenarios`,
+            ],
+            explanation: [
+              `${topic.title} is a ${topic.tag.toLowerCase()} focus area within ${subject}.`,
+              `Connect it to your ${meta.studyBlocks[li % meta.studyBlocks.length].focus} practice block and verify with a quick recall check.`,
+            ],
+            takeaways: [
+              `Revisit ${subject} flashcards after each session.`,
+              `Log focus minutes to keep your ${meta.shortName} streak alive.`,
+            ],
+            knowledgeCheck: buildStreamMcq(stream, pi * 2 + li),
+          };
+        }),
+      },
+    ],
+  }));
+}

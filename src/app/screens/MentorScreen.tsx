@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { MentorMode, CAREER_ROLES } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { ACADEMIC_STREAMS } from '../../data/streamsData';
 import { useTheme } from '../../context/ThemeContext';
 import { AgentTaskRunner } from '../components/AgentTaskRunner';
 
@@ -117,8 +118,29 @@ export const MentorScreen: React.FC = () => {
     freePromptsRemaining,
     savedConvIds,
     toggleSaveConversation,
+    academicStream,
   } = useWorkspace();
   const isPro = isProAccess;
+
+  const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
+  const starterCards: { title: string; prompt: string; mode: MentorMode }[] = [
+    STARTER_CARDS[0],
+    {
+      title: `${streamMeta.shortName} practice drill`,
+      prompt: `Give me a 10-minute practice drill on ${streamMeta.recommendedTopics[0].title}.`,
+      mode: 'Practice',
+    },
+    {
+      title: 'Check role readiness',
+      prompt: `Evaluate my readiness for ${streamMeta.careerDirections[0]}.`,
+      mode: 'Evaluate',
+    },
+    {
+      title: `Learn ${streamMeta.subjects[0]}`,
+      prompt: `Explain ${streamMeta.recommendedTopics[1]?.title ?? streamMeta.recommendedTopics[0].title} and how it supports ${streamMeta.careerDirections[0]}.`,
+      mode: 'Learn',
+    },
+  ];
   const { reducedMotion: themeReduced } = useTheme();
   const shouldReduce = themeReduced || Boolean(useReducedMotion());
 
@@ -219,7 +241,12 @@ export const MentorScreen: React.FC = () => {
     setListening(true);
     window.setTimeout(() => {
       setListening(false);
-      const sample = VOICE_SAMPLES[Math.floor(Math.random() * VOICE_SAMPLES.length)];
+      const voicePool = [
+        VOICE_SAMPLES[0],
+        `Give me a focused practice drill on ${streamMeta.recommendedTopics[0].title}.`,
+        `How do I strengthen my ${streamMeta.subjects[0]} for ${streamMeta.careerDirections[0]}?`,
+      ];
+      const sample = voicePool[Math.floor(Math.random() * voicePool.length)];
       setDraft(sample);
       textareaRef.current?.focus();
     }, 1400);
@@ -519,7 +546,7 @@ export const MentorScreen: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left max-w-xl mx-auto pt-2">
-                  {STARTER_CARDS.map((card) => (
+                  {starterCards.map((card) => (
                     <button
                       key={card.title}
                       type="button"

@@ -5,6 +5,7 @@ import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimi
 import { Button } from '../../components/ui/Button';
 import { Checkbox, Textarea } from '../../components/ui/FormControls';
 import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
+import { StreamModulePanel } from '../components/StreamModulePanel';
 
 export const ProjectsScreen: React.FC = () => {
   const { projects, toggleProjectTask, updateProjectNotes, startProject, addEvidence, navigateTo, askMentorAbout, isProAccess, showToast } = useWorkspace();
@@ -20,7 +21,9 @@ export const ProjectsScreen: React.FC = () => {
   const pct = allTasks.length ? Math.round((doneCount / allTasks.length) * 100) : 0;
 
   const content = (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div className="space-y-6">
+      <StreamModulePanel view="projects" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left: Project Discovery */}
       <div className="lg:col-span-4 space-y-3">
         <div className="type-label text-[var(--text-muted)]">Recommended Projects</div>
@@ -253,6 +256,7 @@ export const ProjectsScreen: React.FC = () => {
           </div>
         )}
       </Card>
+      </div>
     </div>
   );
 

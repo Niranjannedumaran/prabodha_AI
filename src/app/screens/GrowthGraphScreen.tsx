@@ -4,6 +4,7 @@ import { GRAPH_NODES, GRAPH_EDGES, GraphCategory, GraphNode } from '../../data/p
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge } from '../../components/ui/DisplayPrimitives';
 import { Button, IconButton } from '../../components/ui/Button';
+import { StreamModulePanel } from '../components/StreamModulePanel';
 
 const CATEGORY_META: Record<
   GraphCategory,
@@ -61,6 +62,8 @@ export const GrowthGraphScreen: React.FC = () => {
 
   return (
     <div className="space-y-5">
+      <StreamModulePanel view="schedule" />
+
       {/* Filter & Legend Strip */}
       <Card padding="sm" className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">

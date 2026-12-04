@@ -1,20 +1,28 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Sparkles, ArrowRight, Mic, MessageSquare } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { INTERVIEW_QUESTIONS, InterviewQuestion } from '../../../data/careerStudioData';
+import { InterviewQuestion } from '../../../data/careerStudioData';
+import { STREAM_INTERVIEWS } from '../../../data/streamsData';
 import { Card, Badge } from '../../../components/ui/DisplayPrimitives';
 import { Button } from '../../../components/ui/Button';
 import { Textarea } from '../../../components/ui/FormControls';
 
 export const InterviewPrepPanel: React.FC = () => {
-  const { navigateTo, logFocusMinutes, showToast, askMentorAbout, interviewHistory, recordInterviewAttempt } = useWorkspace();
+  const { navigateTo, logFocusMinutes, showToast, askMentorAbout, interviewHistory, recordInterviewAttempt, academicStream } = useWorkspace();
+  const questions = STREAM_INTERVIEWS[academicStream];
 
   const [typeFilter, setTypeFilter] = useState<'All' | InterviewQuestion['type'] | 'HR' | 'Company Prep'>('All');
-  const [activeQ, setActiveQ] = useState<InterviewQuestion>(INTERVIEW_QUESTIONS[0]);
+  const [activeQ, setActiveQ] = useState<InterviewQuestion>(questions[0]);
   const [answerDraft, setAnswerDraft] = useState('');
   const [feedbackShown, setFeedbackShown] = useState(false);
 
-  const filtered = INTERVIEW_QUESTIONS.filter((q) => {
+  useEffect(() => {
+    setActiveQ(questions[0]);
+    setAnswerDraft('');
+    setFeedbackShown(false);
+  }, [academicStream]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const filtered = questions.filter((q) => {
     if (typeFilter === 'All') return true;
     if (typeFilter === 'HR') return q.type === 'Communication';
     if (typeFilter === 'Company Prep') return q.type === 'Role-Specific';

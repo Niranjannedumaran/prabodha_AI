@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, FileDown, ShieldCheck, Sparkles, AlertCircle, MessageSquare } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { JOB_OPPORTUNITIES } from '../../../data/careerStudioData';
+import { ACADEMIC_STREAMS, STREAM_JOBS } from '../../../data/streamsData';
 import { Card, Badge, ProgressBar } from '../../../components/ui/DisplayPrimitives';
 import { Button } from '../../../components/ui/Button';
 
@@ -14,38 +14,44 @@ interface ResumeVersion {
   summaryFocus: string;
 }
 
-const VERSIONS: ResumeVersion[] = [
-  {
-    id: 'rv-1',
-    name: 'Senior Frontend Systems v2',
-    targetJobId: 'job-1',
-    summaryFocus: 'Composable React architecture, type-safe UI systems, and evidence-backed delivery.',
-  },
-  {
-    id: 'rv-2',
-    name: 'Design Systems & Accessibility',
-    targetJobId: 'job-4',
-    summaryFocus: 'Semantic multi-theme design tokens, WCAG AA compliance, and reusable primitives.',
-  },
-  {
-    id: 'rv-3',
-    name: 'Internship / Associate Track',
-    targetJobId: 'job-2',
-    summaryFocus: 'Hands-on React + TypeScript project delivery backed by verified portfolio artifacts.',
-  },
-];
-
 export const ResumeBuilderPanel: React.FC = () => {
-  const { profile, skills, projects, evidence, navigateTo, showToast, askMentorAbout } = useWorkspace();
+  const { profile, skills, projects, evidence, navigateTo, showToast, askMentorAbout, academicStream } = useWorkspace();
+  const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
+  const jobs = STREAM_JOBS[academicStream];
+  const versions: ResumeVersion[] = [
+    {
+      id: 'rv-1',
+      name: `${streamMeta.shortName} · ${streamMeta.careerDirections[0]}`,
+      targetJobId: jobs[0].id,
+      summaryFocus: `${streamMeta.subjects[0]} mastery, ${streamMeta.subjects[1]} depth, and evidence-backed ${streamMeta.careerDirections[0]} readiness.`,
+    },
+    {
+      id: 'rv-2',
+      name: `${streamMeta.shortName} · Applied Practice`,
+      targetJobId: jobs[2]?.id ?? jobs[0].id,
+      summaryFocus: `Applied ${streamMeta.subjects[0]} practice backed by verified ${streamMeta.shortName} portfolio artifacts.`,
+    },
+    {
+      id: 'rv-3',
+      name: `${streamMeta.shortName} · Exam & Placement`,
+      targetJobId: jobs[3]?.id ?? jobs[0].id,
+      summaryFocus: `Exam-pattern preparation across ${streamMeta.subjects.slice(0, 3).join(', ')}.`,
+    },
+  ];
 
-  const [versionId, setVersionId] = useState<string>(VERSIONS[0].id);
+  const [versionId, setVersionId] = useState<string>(versions[0].id);
   const [template, setTemplate] = useState<ResumeTemplate>('ats-clean');
-  const [tailorJobId, setTailorJobId] = useState<string>(JOB_OPPORTUNITIES[0].id);
+  const [tailorJobId, setTailorJobId] = useState<string>(jobs[0].id);
   const [includeUnverified, setIncludeUnverified] = useState(false);
   const [showCoverLetter, setShowCoverLetter] = useState(false);
 
-  const activeVersion = VERSIONS.find((v) => v.id === versionId) ?? VERSIONS[0];
-  const tailoredJob = JOB_OPPORTUNITIES.find((j) => j.id === tailorJobId) ?? JOB_OPPORTUNITIES[0];
+  useEffect(() => {
+    setVersionId(versions[0].id);
+    setTailorJobId(jobs[0].id);
+  }, [academicStream]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const activeVersion = versions.find((v) => v.id === versionId) ?? versions[0];
+  const tailoredJob = jobs.find((j) => j.id === tailorJobId) ?? jobs[0];
 
   // Strictly pull real skills from WorkspaceContext — never invent unmapped skills
   const verifiedOrAssessedSkills = useMemo(
@@ -84,7 +90,7 @@ export const ResumeBuilderPanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            {VERSIONS.map((v) => (
+            {versions.map((v) => (
               <button
                 key={v.id}
                 type="button"
@@ -141,7 +147,7 @@ export const ResumeBuilderPanel: React.FC = () => {
               onChange={(e) => setTailorJobId(e.target.value)}
               className="w-full h-9 px-2.5 rounded-[9px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none"
             >
-              {JOB_OPPORTUNITIES.map((job) => (
+              {jobs.map((job) => (
                 <option key={job.id} value={job.id}>
                   {job.title} · {job.company}
                 </option>
@@ -205,7 +211,7 @@ export const ResumeBuilderPanel: React.FC = () => {
               onClick={() =>
                 askMentorAbout({
                   title: `Resume: ${tailoredJob.title}`,
-                  relatedSkill: tailoredJob.requiredSkills[0] ?? 'React Component Architecture',
+                  relatedSkill: tailoredJob.requiredSkills[0] ?? skills[0]?.name ?? streamMeta.subjects[0],
                   question: `Tailor my verified resume bullets (${tailorScore}% match) for "${tailoredJob.title}" at ${tailoredJob.company} without inventing unverified skills.`,
                   mode: 'Evaluate',
                 })

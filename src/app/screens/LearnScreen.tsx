@@ -27,7 +27,14 @@ import {
   LearningPath,
   MentorMode,
 } from '../../data/prabodhaData';
-import { ACADEMIC_STREAMS, STREAM_FLASHCARDS } from '../../data/streamsData';
+import {
+  ACADEMIC_STREAMS,
+  STREAM_FLASHCARDS,
+  getStreamArticles,
+  getStreamDocuments,
+  getStreamGuides,
+  getStreamVideos,
+} from '../../data/streamsData';
 import {
   KNOWLEDGE_ARTICLES,
   KNOWLEDGE_GUIDES,
@@ -40,7 +47,6 @@ import { Button } from '../../components/ui/Button';
 import { Checkbox, Textarea } from '../../components/ui/FormControls';
 import { LearningConceptConnectionsSVG } from '../../components/svg/PrabodhaMotionSVGs';
 import { EmptyState } from '../../components/system/EmptyState';
-import { StreamContextBar } from '../components/StreamSelectorGrid';
 import { CommunityPreviewPanel } from '../components/CommunityPreviewPanel';
 
 type LearnTab =
@@ -115,6 +121,25 @@ export const LearnScreen: React.FC = () => {
   const streamCards = STREAM_FLASHCARDS.filter((c) => c.stream === academicStream);
   const activeCard = streamCards[flashIdx % Math.max(1, streamCards.length)] ?? STREAM_FLASHCARDS[0];
 
+  const knowledgeArticles = useMemo(
+    () => (academicStream === 'cs' ? KNOWLEDGE_ARTICLES : getStreamArticles(academicStream)),
+    [academicStream]
+  );
+  const knowledgeVideos = useMemo(
+    () => (academicStream === 'cs' ? KNOWLEDGE_VIDEOS : getStreamVideos(academicStream)),
+    [academicStream]
+  );
+  const knowledgeGuides = useMemo(
+    () => (academicStream === 'cs' ? KNOWLEDGE_GUIDES : getStreamGuides(academicStream)),
+    [academicStream]
+  );
+  const knowledgeDocs = useMemo(
+    () => (academicStream === 'cs' ? DOCUMENT_MOCKS : getStreamDocuments(academicStream)),
+    [academicStream]
+  );
+  const activeDoc = knowledgeDocs.find((d) => d.id === selectedDoc.id) ?? knowledgeDocs[0];
+  const articleCats = ['All', ...Array.from(new Set(knowledgeArticles.map((a) => a.category)))];
+
   const askAiMentor = (
     opts: {
       title: string;
@@ -170,13 +195,13 @@ export const LearnScreen: React.FC = () => {
   };
 
   const filteredArticles = useMemo(() => {
-    if (articleCat === 'All') return KNOWLEDGE_ARTICLES;
-    return KNOWLEDGE_ARTICLES.filter((a) => a.category === articleCat);
-  }, [articleCat]);
+    if (articleCat === 'All') return knowledgeArticles;
+    return knowledgeArticles.filter((a) => a.category === articleCat);
+  }, [articleCat, knowledgeArticles]);
 
-  const savedArticles = KNOWLEDGE_ARTICLES.filter((a) => savedResourceIds.includes(a.id));
-  const savedVideos = KNOWLEDGE_VIDEOS.filter((v) => savedResourceIds.includes(v.id));
-  const savedGuides = KNOWLEDGE_GUIDES.filter((g) => savedResourceIds.includes(g.id));
+  const savedArticles = knowledgeArticles.filter((a) => savedResourceIds.includes(a.id));
+  const savedVideos = knowledgeVideos.filter((v) => savedResourceIds.includes(v.id));
+  const savedGuides = knowledgeGuides.filter((g) => savedResourceIds.includes(g.id));
   const savedLessons = learningPaths.flatMap((p) =>
     p.modules.flatMap((m) =>
       m.lessons
@@ -188,8 +213,6 @@ export const LearnScreen: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <StreamContextBar />
-
       {/* Personalized Recommendation Banner */}
       <Card variant="dark" padding="md" className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -209,8 +232,9 @@ export const LearnScreen: React.FC = () => {
           rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
           onClick={() => {
             const match =
-              KNOWLEDGE_ARTICLES.find((a) => a.relatedSkill === biggestGap.name) ??
-              KNOWLEDGE_ARTICLES[1];
+              knowledgeArticles.find((a) => a.relatedSkill === biggestGap.name) ??
+              knowledgeArticles[1] ??
+              knowledgeArticles[0];
             setActiveArticle(match);
             setTab('articles');
           }}
@@ -433,7 +457,7 @@ export const LearnScreen: React.FC = () => {
         ) : (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-2">
-              {['All', 'Architecture', 'Performance', 'TypeScript', 'System Design'].map((cat) => (
+              {articleCats.map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -629,7 +653,7 @@ export const LearnScreen: React.FC = () => {
       {/* 3. VIDEOS TAB */}
       {tab === 'videos' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {KNOWLEDGE_VIDEOS.map((vid) => {
+          {knowledgeVideos.map((vid) => {
             const isSaved = savedResourceIds.includes(vid.id);
             return (
               <Card key={vid.id} padding="md" className="flex flex-col justify-between space-y-4">
@@ -699,7 +723,7 @@ export const LearnScreen: React.FC = () => {
       {/* 4. GUIDES TAB */}
       {tab === 'guides' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {KNOWLEDGE_GUIDES.map((guide) => {
+          {knowledgeGuides.map((guide) => {
             const isSaved = savedResourceIds.includes(guide.id);
             const doneCount = guide.checklist.filter((_, idx) => guideChecks[`${guide.id}-${idx}`]).length;
             const pct = Math.round((doneCount / guide.checklist.length) * 100);
@@ -1139,7 +1163,7 @@ export const LearnScreen: React.FC = () => {
               <div className="text-sm font-semibold text-[var(--text-primary)]">Select Study Document</div>
               <p className="text-xs text-[var(--text-muted)]">Mock document study workspace (local demo only)</p>
             </Card>
-            {DOCUMENT_MOCKS.map((doc) => (
+            {knowledgeDocs.map((doc) => (
               <Card
                 key={doc.id}
                 interactive
@@ -1147,7 +1171,7 @@ export const LearnScreen: React.FC = () => {
                   setSelectedDoc(doc);
                   setDocAnswer(null);
                 }}
-                className={selectedDoc.id === doc.id ? 'border-[#8B2CF5] ring-1 ring-[#8B2CF5]' : ''}
+                className={activeDoc.id === doc.id ? 'border-[#8B2CF5] ring-1 ring-[#8B2CF5]' : ''}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-[var(--text-primary)] truncate">{doc.title}</span>
@@ -1161,15 +1185,15 @@ export const LearnScreen: React.FC = () => {
           <Card padding="lg" className="lg:col-span-8 space-y-5">
             <div>
               <Badge tone="violet">Document Overview</Badge>
-              <h2 className="type-section-title text-[var(--text-primary)] mt-2">{selectedDoc.title}</h2>
-              <p className="text-sm text-[var(--text-secondary)] mt-1">{selectedDoc.overview}</p>
+              <h2 className="type-section-title text-[var(--text-primary)] mt-2">{activeDoc.title}</h2>
+              <p className="text-sm text-[var(--text-secondary)] mt-1">{activeDoc.overview}</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <div className="type-label text-[var(--text-muted)] mb-2">Key Concepts</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {selectedDoc.keyConcepts.map((c) => (
+                  {activeDoc.keyConcepts.map((c) => (
                     <Badge key={c} tone="neutral">{c}</Badge>
                   ))}
                 </div>
@@ -1177,7 +1201,7 @@ export const LearnScreen: React.FC = () => {
               <div>
                 <div className="type-label text-[var(--text-muted)] mb-2">Related Skills</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {selectedDoc.relatedSkills.map((s) => (
+                  {activeDoc.relatedSkills.map((s) => (
                     <Badge key={s} tone="violet">{s}</Badge>
                   ))}
                 </div>
@@ -1187,8 +1211,8 @@ export const LearnScreen: React.FC = () => {
             <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
               <div className="type-label text-[var(--text-muted)]">Suggested Questions & AI Mentor</div>
               <div className="flex flex-wrap gap-2">
-                {selectedDoc.suggestedQuestions.map((q) => (
-                  <Button key={q} size="sm" variant="outline" onClick={() => setDocAnswer(selectedDoc.sampleAnswer)}>
+                {activeDoc.suggestedQuestions.map((q) => (
+                  <Button key={q} size="sm" variant="outline" onClick={() => setDocAnswer(activeDoc.sampleAnswer)}>
                     {q}
                   </Button>
                 ))}
@@ -1198,9 +1222,9 @@ export const LearnScreen: React.FC = () => {
                   e.preventDefault();
                   if (!docAskInput.trim()) return;
                   askAiMentor({
-                    title: `Doc: ${selectedDoc.title}`,
-                    relatedSkill: selectedDoc.relatedSkills[0] ?? 'React Component Architecture',
-                    question: `Regarding study document "${selectedDoc.title}": ${docAskInput.trim()}`,
+                    title: `Doc: ${activeDoc.title}`,
+                    relatedSkill: activeDoc.relatedSkills[0] ?? streamMeta.subjects[0],
+                    question: `Regarding study document "${activeDoc.title}": ${docAskInput.trim()}`,
                     mode: 'Learn',
                     openMentor: true,
                   });
@@ -1212,7 +1236,7 @@ export const LearnScreen: React.FC = () => {
                   type="text"
                   value={docAskInput}
                   onChange={(e) => setDocAskInput(e.target.value)}
-                  placeholder={`Ask AI Mentor about "${selectedDoc.title}"...`}
+                  placeholder={`Ask AI Mentor about "${activeDoc.title}"...`}
                   className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
                 />
                 <Button type="submit" size="sm" leftIcon={<MessageSquare className="w-3.5 h-3.5" />}>
@@ -1229,9 +1253,9 @@ export const LearnScreen: React.FC = () => {
                       rightIcon={<ArrowRight className="w-3 h-3" />}
                       onClick={() =>
                         askAiMentor({
-                          title: `Doc: ${selectedDoc.title}`,
-                          relatedSkill: selectedDoc.relatedSkills[0] ?? 'React Component Architecture',
-                          question: `Deep-dive on "${selectedDoc.title}": ${docAnswer}`,
+                          title: `Doc: ${activeDoc.title}`,
+                          relatedSkill: activeDoc.relatedSkills[0] ?? streamMeta.subjects[0],
+                          question: `Deep-dive on "${activeDoc.title}": ${docAnswer}`,
                           mode: 'Learn',
                           openMentor: true,
                         })

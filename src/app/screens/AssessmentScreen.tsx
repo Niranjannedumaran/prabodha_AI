@@ -6,7 +6,6 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
-import { StreamContextBar } from '../components/StreamSelectorGrid';
 
 type Phase = 'home' | 'instructions' | 'active' | 'results';
 
@@ -17,6 +16,7 @@ export const AssessmentScreen: React.FC = () => {
     askMentorAbout,
     isProAccess,
     academicStream,
+    skills,
     assessmentHistory,
     recordAssessmentResult,
   } = useWorkspace();
@@ -25,6 +25,11 @@ export const AssessmentScreen: React.FC = () => {
   const [qIndex, setQIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [markedReview, setMarkedReview] = useState<string[]>([]);
+
+  const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
+  const streamAssessment = STREAM_ASSESSMENTS[academicStream];
+  const allAssessments =
+    academicStream === 'cs' ? [streamAssessment, ...ASSESSMENTS] : [streamAssessment];
 
   const startInstructions = (item: AssessmentItem) => {
     setSelectedAssessment(item);
@@ -43,10 +48,18 @@ export const AssessmentScreen: React.FC = () => {
       (q) => answers[q.id] === q.correctIndex
     ).length;
     const score = Math.round((correctCount / selectedAssessment.questions.length) * 100);
-    if (selectedAssessment.id === 'assess-perf-diag') {
-      updateSkillLevel('web-perf', Math.max(54, score), 'Assessment supported');
+    if (academicStream === 'cs') {
+      if (selectedAssessment.id === 'assess-perf-diag') {
+        updateSkillLevel('web-perf', Math.max(54, score), 'Assessment supported');
+      } else {
+        updateSkillLevel('react-arch', Math.max(72, score), 'Assessment supported');
+      }
     } else {
-      updateSkillLevel('react-arch', Math.max(72, score), 'Assessment supported');
+      const assessedName = selectedAssessment.questions[0]?.skill;
+      const target = skills.find((s) => s.name === assessedName) ?? skills[0];
+      if (target) {
+        updateSkillLevel(target.id, Math.max(target.currentLevel, score), 'Assessment supported');
+      }
     }
     recordAssessmentResult(selectedAssessment.title, score);
     setPhase('results');
@@ -233,7 +246,7 @@ export const AssessmentScreen: React.FC = () => {
                 onClick={() =>
                   askMentorAbout({
                     title: `Diagnostic: ${selectedAssessment.title}`,
-                    relatedSkill: selectedAssessment.questions[0]?.skill ?? 'React Component Architecture',
+                    relatedSkill: selectedAssessment.questions[0]?.skill ?? streamMeta.subjects[0],
                     question: `I scored ${score}% (${correctCount}/${selectedAssessment.questions.length}) on "${selectedAssessment.title}". Build me a targeted study plan for the missed topics.`,
                     mode: 'Evaluate',
                   })
@@ -251,14 +264,8 @@ export const AssessmentScreen: React.FC = () => {
     );
   }
 
-  const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
-  const streamAssessment = STREAM_ASSESSMENTS[academicStream];
-  const allAssessments = [streamAssessment, ...ASSESSMENTS];
-
   const homeGrid = (
     <div className="space-y-6">
-      <StreamContextBar />
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {allAssessments.map((item) => (
           <Card key={item.id} padding="lg" className="flex flex-col justify-between space-y-4">
@@ -326,7 +333,7 @@ export const AssessmentScreen: React.FC = () => {
       <ProFeatureTeaser
         title="Calibrated Skill Diagnostics & Verification"
         badge="Student / Pro · Assessment Engine"
-        description="See how your AI-inferred skills upgrade into verified capabilities through timed engineering diagnostics."
+        description={`See how your AI-inferred skills upgrade into verified capabilities through timed ${streamMeta.shortName} diagnostics.`}
         highlights={[
           '6-minute targeted diagnostics calibrated to Senior benchmarks',
           'Replaces AI-inferred estimates with measured verification scores',

@@ -24,7 +24,16 @@ import {
 } from '../data/careerStudioData';
 import type { HttpErrorCode } from '../components/system/ErrorPage';
 import type { ToastTone } from '../components/system/NotificationToast';
-import { ACADEMIC_STREAMS, AcademicStream } from '../data/streamsData';
+import {
+  ACADEMIC_STREAMS,
+  AcademicStream,
+  STREAM_EVIDENCE,
+  STREAM_PROFILE_DEFAULTS,
+  STREAM_PROJECTS,
+  STREAM_ROADMAP,
+  STREAM_SKILLS,
+  getStreamLearningPaths,
+} from '../data/streamsData';
 
 export type AppScreen =
   | 'overview'
@@ -990,10 +999,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const resetDemoState = useCallback(() => {
-    setSkills(INITIAL_SKILLS);
-    setRoadmap(INITIAL_ROADMAP);
+    setSkills(STREAM_SKILLS[academicStream]);
+    setRoadmap(STREAM_ROADMAP[academicStream]);
     setWeeklyFocus(DEFAULT_WEEKLY_FOCUS);
-    setProfile(INITIAL_PROFILE);
+    setProfile({ ...INITIAL_PROFILE, ...STREAM_PROFILE_DEFAULTS[academicStream] });
+    setLearningPaths(getStreamLearningPaths(academicStream));
     setCompletedPracticeIds([]);
     setDailyBonusClaimed(false);
     try {
@@ -1002,7 +1012,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       // Ignore
     }
     showToast('Workspace reset to baseline demo state.');
-  }, [showToast]);
+  }, [showToast, academicStream]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -1417,9 +1427,18 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setAcademicStreamState(stream);
       const meta = ACADEMIC_STREAMS.find((s) => s.id === stream);
       if (meta) {
-        setProfile((prev) => ({ ...prev, targetCareerId: meta.defaultCareerId }));
+        setProfile((prev) => ({
+          ...prev,
+          targetCareerId: meta.defaultCareerId,
+          ...STREAM_PROFILE_DEFAULTS[stream],
+        }));
+        setSkills(STREAM_SKILLS[stream]);
+        setProjects(STREAM_PROJECTS[stream]);
+        setEvidence(STREAM_EVIDENCE[stream]);
+        setRoadmap(STREAM_ROADMAP[stream]);
+        setLearningPaths(getStreamLearningPaths(stream));
         showToast(
-          `Switched academic stream to ${meta.name}. Existing skills & progress preserved.`,
+          `Switched academic stream to ${meta.name}. Dashboard content refreshed for your stream.`,
           'success'
         );
       }

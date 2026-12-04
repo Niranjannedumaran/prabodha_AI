@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   CheckCircle2,
@@ -20,8 +20,16 @@ import { JobsBoardPanel } from './career/JobsBoardPanel';
 import { ApplicationsPanel } from './career/ApplicationsPanel';
 import { InterviewPrepPanel } from './career/InterviewPrepPanel';
 import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
+import { StreamModulePanel } from '../components/StreamModulePanel';
 
 type CareerTab = 'discovery' | 'resume' | 'jobs' | 'applications' | 'interview';
+
+const STREAM_DOMAIN: Record<string, CareerDomain> = {
+  cs: 'CS & Tech',
+  ca: 'CA & Finance',
+  medical: 'Medical',
+  engineering: 'Govt & Exams',
+};
 
 const OUTCOME_LOOP: { label: string; route?: AppScreen; studioTab?: CareerTab }[] = [
   { label: '1. Career Goal', studioTab: 'discovery' },
@@ -33,7 +41,7 @@ const OUTCOME_LOOP: { label: string; route?: AppScreen; studioTab?: CareerTab }[
 ];
 
 export const CareerScreen: React.FC = () => {
-  const { profile, setTargetCareer, skills, applications, navigateTo, isProAccess } = useWorkspace();
+  const { profile, setTargetCareer, skills, applications, navigateTo, isProAccess, academicStream } = useWorkspace();
   const [studioTab, setStudioTab] = useState<CareerTab>('discovery');
   const [domainFilter, setDomainFilter] = useState<'All' | CareerDomain>('All');
   const [query, setQuery] = useState('');
@@ -42,6 +50,18 @@ export const CareerScreen: React.FC = () => {
   );
   const [compareIds, setCompareIds] = useState<string[]>([CAREER_ROLES[0].id, CAREER_ROLES[1].id]);
   const [showCompare, setShowCompare] = useState(false);
+
+  useEffect(() => {
+    const domain = STREAM_DOMAIN[academicStream] ?? 'All';
+    setDomainFilter(domain);
+    const domainRoles = CAREER_ROLES.filter((r) => r.domain === domain);
+    const target =
+      CAREER_ROLES.find((r) => r.id === profile.targetCareerId && r.domain === domain) ??
+      domainRoles[0] ??
+      CAREER_ROLES[0];
+    setSelectedRole(target);
+    setCompareIds(domainRoles.slice(0, 2).map((r) => r.id));
+  }, [academicStream, profile.targetCareerId]);
 
   const filteredRoles = CAREER_ROLES.filter(
     (r) =>
@@ -62,6 +82,8 @@ export const CareerScreen: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <StreamModulePanel view="careers" />
+
       {/* Connected Career Outcome Loop Bar */}
       <Card padding="sm" className="bg-[var(--bg-subtle)]/70">
         <div className="flex flex-wrap items-center justify-between gap-2">

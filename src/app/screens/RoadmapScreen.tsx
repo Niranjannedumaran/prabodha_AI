@@ -7,7 +7,6 @@ import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimi
 import { Button } from '../../components/ui/Button';
 import { Checkbox, Select } from '../../components/ui/FormControls';
 import { RoadmapRouteSVG } from '../../components/svg/PrabodhaMotionSVGs';
-import { StreamContextBar } from '../components/StreamSelectorGrid';
 
 type RoadmapView = 'timeline' | 'list' | 'grouped' | 'skills' | 'schedule';
 
@@ -28,8 +27,6 @@ export const RoadmapScreen: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <StreamContextBar />
-
       {/* Overview Header */}
       <Card padding="lg" className="space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

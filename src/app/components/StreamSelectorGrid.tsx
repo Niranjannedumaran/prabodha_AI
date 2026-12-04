@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calculator, CheckCircle2, Code2, Cpu, Stethoscope, AlertTriangle } from 'lucide-react';
 import { ACADEMIC_STREAMS, AcademicStream } from '../../data/streamsData';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -118,9 +118,9 @@ export const StreamSelectorGrid: React.FC<{
                 </h4>
                 <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
                   You are switching from <strong>{currentObj.name}</strong> to{' '}
-                  <strong>{pendingObj.name}</strong>. Your dashboard focus, assessments, and
-                  learning tracks will update, while all existing skills, XP, streaks, and
-                  achievements remain preserved.
+                  <strong>{pendingObj.name}</strong>. Your dashboard, skills, projects, roadmap,
+                  assessments and content will refresh for the new stream, while XP, streaks, level
+                  and achievements remain preserved.
                 </p>
               </div>
             </div>
@@ -146,12 +146,91 @@ export const StreamSelectorGrid: React.FC<{
   );
 };
 
+export const StreamFocusStrip: React.FC = () => {
+  const { academicStream } = useWorkspace();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const current = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
+
+  useEffect(() => {
+    setPickerOpen(false);
+  }, [academicStream]);
+
+  return (
+    <div className="mb-3 sm:mb-4 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 sm:px-4 sm:py-2.5 shadow-card flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <div className="flex items-center gap-2 min-w-0">
+        <span
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0"
+          style={{ backgroundColor: current.accentHex }}
+        >
+          {STREAM_ICONS[current.id]}
+        </span>
+        <span className="font-display font-bold text-xs sm:text-sm text-[var(--text-primary)] whitespace-nowrap">
+          {current.shortName} Stream
+        </span>
+        <Badge tone={current.badgeTone}>{current.tagline}</Badge>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        {current.subjects.slice(0, 2).map((s) => (
+          <span
+            key={s}
+            className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-secondary)] whitespace-nowrap"
+          >
+            {s}
+          </span>
+        ))}
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          className="px-2.5 py-1 rounded-full bg-[#8B2CF5] hover:bg-[#9D4BFF] text-white text-[11px] font-semibold transition-colors whitespace-nowrap"
+        >
+          Change Stream
+        </button>
+      </div>
+
+      {pickerOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPickerOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stream-picker-title"
+            className="w-full max-w-2xl rounded-[20px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] p-5 sm:p-6 shadow-2xl max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h4 id="stream-picker-title" className="type-section-title text-[var(--text-primary)]">
+                  Choose Academic Stream
+                </h4>
+                <p className="text-xs text-[var(--text-secondary)] mt-1">
+                  Your dashboard, assessments and content will update to match.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(false)}
+                className="px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] transition-colors shrink-0"
+              >
+                Close
+              </button>
+            </div>
+            <StreamSelectorGrid compact />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const StreamContextBar: React.FC<{ onSwitchClick?: () => void }> = ({ onSwitchClick }) => {
   const { academicStream, navigateTo } = useWorkspace();
   const current = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
 
   return (
-    <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
       <div className="flex items-center gap-2.5 min-w-0">
         <span
           className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0"

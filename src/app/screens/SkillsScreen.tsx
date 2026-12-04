@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, ArrowRight, MessageSquare, ShieldCheck } from 'lucide-react';
 import { SkillCategory, SkillItem } from '../../data/prabodhaData';
+import { STREAM_SKILLS } from '../../data/streamsData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { SkillGapVisualizationSVG } from '../../components/svg/PrabodhaMotionSVGs';
+import { StreamModulePanel } from '../components/StreamModulePanel';
 
 const CATEGORIES: ('All' | SkillCategory)[] = [
   'All',
@@ -17,20 +19,23 @@ const CATEGORIES: ('All' | SkillCategory)[] = [
 ];
 
 export const SkillsScreen: React.FC = () => {
-  const { skills, selectedContextId, navigateTo, askMentorAbout } = useWorkspace();
+  const { selectedContextId, navigateTo, askMentorAbout, academicStream } = useWorkspace();
+  const streamSkills = STREAM_SKILLS[academicStream] ?? STREAM_SKILLS.cs;
   const [category, setCategory] = useState<'All' | SkillCategory>('All');
-  const [selectedSkill, setSelectedSkill] = useState<SkillItem>(
-    skills.find((s) => s.id === selectedContextId) ?? skills[0]
-  );
+  const [selectedSkill, setSelectedSkill] = useState<SkillItem>(streamSkills[0]);
+
+  useEffect(() => {
+    setSelectedSkill(streamSkills[0]);
+  }, [academicStream, streamSkills]);
 
   useEffect(() => {
     if (selectedContextId) {
-      const match = skills.find((s) => s.id === selectedContextId);
+      const match = streamSkills.find((s) => s.id === selectedContextId);
       if (match) setSelectedSkill(match);
     }
-  }, [selectedContextId, skills]);
+  }, [selectedContextId, streamSkills]);
 
-  const filtered = skills.filter((s) => category === 'All' || s.category === category);
+  const filtered = streamSkills.filter((s) => category === 'All' || s.category === category);
 
   const stateTone = (state: SkillItem['state']) => {
     if (state === 'Independently verified' || state === 'Evidence supported') return 'success';
@@ -41,6 +46,8 @@ export const SkillsScreen: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <StreamModulePanel view="subjects" />
+
       {/* Category Filter Pills */}
       <div className="flex flex-wrap items-center gap-2">
         {CATEGORIES.map((cat) => (

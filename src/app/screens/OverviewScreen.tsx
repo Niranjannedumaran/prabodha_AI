@@ -30,13 +30,14 @@ import {
 import { AppScreen, useWorkspace } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
 import { CAREER_ROLES, ACTIVITY_FEED, SkillItem } from '../../data/prabodhaData';
+import { ACADEMIC_STREAMS } from '../../data/streamsData';
 import { exportReadinessCSV } from '../../utils/exportReport';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/FormControls';
 import { ActivityItem } from '../../components/ui/DataDisplay';
 import { ScoreboardCard } from '../components/ScoreboardCard';
-import { StreamContextBar } from '../components/StreamSelectorGrid';
+import { StreamModulePanel } from '../components/StreamModulePanel';
 
 type GraphPreviewNodeId = 'center' | 'skills' | 'gap' | 'career' | 'evidence';
 type SortKey = 'gap' | 'current' | 'confidence';
@@ -65,7 +66,7 @@ const GRAPH_PREVIEW_NODES: Record<
   },
   career: {
     label: 'Role Benchmark',
-    detail: 'Live competency calibration against target engineering standards.',
+    detail: 'Live competency calibration against target role benchmarks.',
     route: 'career',
     cta: 'Compare Roles',
   },
@@ -121,6 +122,7 @@ export const OverviewScreen: React.FC = () => {
   const {
     profile,
     setTargetCareer,
+    academicStream,
     skills,
     roadmap,
     evidence,
@@ -155,6 +157,14 @@ export const OverviewScreen: React.FC = () => {
 
   const targetRole = CAREER_ROLES.find((r) => r.id === profile.targetCareerId) ?? CAREER_ROLES[0];
   const currentMilestone = roadmap.find((m) => m.status === 'current') ?? roadmap[0];
+  const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
+  const focusTopic = streamMeta.recommendedTopics[0];
+  const currentMilestoneIdx = roadmap.indexOf(currentMilestone);
+  const nextPhase = roadmap[currentMilestoneIdx + 1]?.phase ?? currentMilestone.phase;
+  const aiInferredSkill = skills.find((s) => s.state === 'AI inferred');
+  const biggestGapSkill = [...skills].sort(
+    (a, b) => b.targetLevel - b.currentLevel - (a.targetLevel - a.currentLevel)
+  )[0];
 
   const allTasks = roadmap.flatMap((m) => m.tasks);
   const completedTasks = allTasks.filter((t) => t.done).length;
@@ -252,10 +262,29 @@ export const OverviewScreen: React.FC = () => {
   const handleQuickMentorSubmit = (promptText: string) => {
     const trimmed = promptText.trim();
     if (!trimmed) return;
-    const convId = createConversation(trimmed.slice(0, 36), 'React Component Architecture');
+    const convId = createConversation(
+      trimmed.slice(0, 36),
+      skills[0]?.name ?? streamMeta.subjects[0]
+    );
     sendMentorMessage(convId, trimmed, 'Plan');
     setMentorPrompt('');
     navigateTo('mentor');
+  };
+
+  const graphNodeDetail = (id: GraphPreviewNodeId): string => {
+    if (id === 'skills') {
+      const top = skills
+        .slice(0, 3)
+        .map((s) => `${s.name} (${s.currentLevel}%)`)
+        .join(', ');
+      return `Track ${top || `${streamMeta.subjects[0]} readiness`}.`;
+    }
+    if (id === 'gap') {
+      if (!biggestGapSkill) return 'Run a diagnostic to surface priority gaps.';
+      const delta = biggestGapSkill.targetLevel - biggestGapSkill.currentLevel;
+      return `${biggestGapSkill.name} is ${biggestGapSkill.state === 'AI inferred' ? 'AI-inferred' : 'verified'} at ${biggestGapSkill.currentLevel}% (-${delta}% vs target). Verify baseline now.`;
+    }
+    return GRAPH_PREVIEW_NODES[id].detail;
   };
 
   const stateTone = (state: SkillItem['state']) => {
@@ -423,7 +452,7 @@ export const OverviewScreen: React.FC = () => {
 
     return (
       <div className="space-y-6 tabular-nums">
-        <StreamContextBar />
+        <StreamModulePanel view="topics" />
 
         {/* 1. Calm Apple-Inspired Hero Focus Banner */}
         <section className="relative overflow-hidden rounded-[22px] border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--bg-elevated)] via-[var(--bg-elevated)] to-[#8B2CF5]/[0.08] p-5 sm:p-7 shadow-card">
@@ -601,15 +630,15 @@ export const OverviewScreen: React.FC = () => {
                 </span>
               </div>
               <h3 className="text-xl sm:text-2xl font-display font-bold text-[#FAF8FF] leading-snug">
-                Strengthen your React component architecture.
+                Strengthen your {streamMeta.subjects[0]} foundation.
               </h3>
               <p className="text-sm text-[#C8BEDE] leading-relaxed">
-                Finish Lesson 2 on predictable state boundaries to advance {currentMilestone.phase} and keep your streak alive.
+                Complete “{focusTopic.title}” to advance {currentMilestone.phase} and keep your streak alive.
               </p>
 
               <div className="flex flex-wrap gap-2.5 pt-2">
                 <Button variant="lime" rightIcon={<ArrowRight className="w-4 h-4" />} onClick={() => navigateTo('learn')}>
-                  Start Lesson 2
+                  Start Focus Block
                 </Button>
                 <Button
                   variant="ghost"
@@ -750,7 +779,7 @@ export const OverviewScreen: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <StreamContextBar />
+      <StreamModulePanel view="topics" />
 
       {/* 1. Executive Control Bar */}
       <section className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 sm:p-5 rounded-[16px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-card">
@@ -1202,12 +1231,12 @@ export const OverviewScreen: React.FC = () => {
             </div>
 
             <h3 className="text-2xl sm:text-[26px] font-display font-bold text-[#FAF8FF] leading-snug">
-              Strengthen your React component architecture.
+              Strengthen your {streamMeta.subjects[0]} foundation.
             </h3>
 
             <p className="text-sm text-[#C8BEDE] leading-relaxed max-w-xl">
               <strong className="text-[#FAF8FF] font-semibold">Impact:</strong>{' '}
-              Completing Lesson 2 on predictable state boundaries unlocks Phase 02 compliance and raises alignment with {targetRole.title}.
+              Completing {focusTopic.title} unlocks {nextPhase} evidence and raises alignment with {targetRole.title}.
             </p>
 
             {timerOpen && (
@@ -1262,18 +1291,20 @@ export const OverviewScreen: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div className="rounded-[10px] bg-white/5 border border-white/10 px-3.5 py-2.5">
                 <div className="text-[11px] text-[#C98AFF] uppercase tracking-wider font-semibold">Linked Skill</div>
-                <div className="text-sm font-medium text-[#FAF8FF] mt-0.5">React Component Architecture (72%)</div>
+                <div className="text-sm font-medium text-[#FAF8FF] mt-0.5">
+                  {skills[0]?.name ?? streamMeta.subjects[0]} ({skills[0]?.currentLevel ?? 0}%)
+                </div>
               </div>
               <div className="rounded-[10px] bg-white/5 border border-white/10 px-3.5 py-2.5">
                 <div className="text-[11px] text-[#C98AFF] uppercase tracking-wider font-semibold">Milestone Gate</div>
-                <div className="text-sm font-medium text-[#FAF8FF] mt-0.5">Phase 02 Evidence Unlock</div>
+                <div className="text-sm font-medium text-[#FAF8FF] mt-0.5">{nextPhase} Evidence Unlock</div>
               </div>
             </div>
           </div>
 
           <div className="relative z-10 flex flex-wrap items-center gap-3 mt-6 pt-5 border-t border-white/10">
             <Button variant="lime" rightIcon={<ArrowRight className="w-4 h-4" />} onClick={() => navigateTo('learn')}>
-              Start Lesson 2
+              Start Focus Block
             </Button>
             <Button
               variant="ghost"
@@ -1412,7 +1443,7 @@ export const OverviewScreen: React.FC = () => {
                 {GRAPH_PREVIEW_NODES[activeGraphNode].label}
               </div>
               <div className="text-[11px] text-[var(--text-muted)] truncate">
-                {GRAPH_PREVIEW_NODES[activeGraphNode].detail}
+                {graphNodeDetail(activeGraphNode)}
               </div>
             </div>
             <Button
@@ -1457,11 +1488,16 @@ export const OverviewScreen: React.FC = () => {
             </div>
             <h3 className="type-card-title text-[var(--text-primary)]">Convert inferred gaps into verified proof</h3>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Web Performance (54%) is currently AI-inferred. Run the 6-minute diagnostic or ask the copilot to sequence your sprint.
+              {aiInferredSkill
+                ? `${aiInferredSkill.name} (${aiInferredSkill.currentLevel}%) is currently AI-inferred. Run a diagnostic or ask the copilot to sequence your sprint.`
+                : `Your ${streamMeta.shortName} skill map is live. Ask the copilot to sequence your next sprint.`}
             </p>
 
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {['Prioritize Q4 gaps', 'Close Web Perf gap'].map((chip) => (
+              {[
+                `Prioritize ${streamMeta.shortName} gaps`,
+                `Close ${aiInferredSkill?.name ?? biggestGapSkill?.name ?? streamMeta.subjects[0]} gap`,
+              ].map((chip) => (
                 <button
                   key={chip}
                   type="button"

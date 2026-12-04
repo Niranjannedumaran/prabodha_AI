@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Code2, Clock, RotateCcw, ArrowRight, Flame, Sparkles, Trophy, MessageSquare } from 'lucide-react';
-import { PRACTICE_EXERCISES, PracticeExercise } from '../../data/prabodhaData';
+import { PracticeExercise } from '../../data/prabodhaData';
+import { getStreamPracticeExercises } from '../../data/streamsData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Textarea } from '../../components/ui/FormControls';
+import { StreamModulePanel } from '../components/StreamModulePanel';
 
 export const PracticeScreen: React.FC = () => {
   const {
@@ -20,7 +22,10 @@ export const PracticeScreen: React.FC = () => {
     freePromptsRemaining,
     openCheckout,
     showToast,
+    academicStream,
   } = useWorkspace();
+
+  const exercises = getStreamPracticeExercises(academicStream);
 
   const askMentorOnExercise = (promptText: string) => {
     if (!isProAccess && freePromptsRemaining <= 0) {
@@ -32,10 +37,17 @@ export const PracticeScreen: React.FC = () => {
     sendMentorMessage(convId, promptText, 'Practice');
     navigateTo('mentor', convId);
   };
-  const [selectedEx, setSelectedEx] = useState<PracticeExercise>(PRACTICE_EXERCISES[0]);
+  const [selectedEx, setSelectedEx] = useState<PracticeExercise>(exercises[0]);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [textResponse, setTextResponse] = useState('');
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    setSelectedEx(exercises[0]);
+    setSelectedOpt(null);
+    setTextResponse(exercises[0]?.starterCode ?? '');
+    setSubmitted(false);
+  }, [academicStream]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selectExercise = (ex: PracticeExercise) => {
     setSelectedEx(ex);
@@ -57,12 +69,14 @@ export const PracticeScreen: React.FC = () => {
     completePracticeExercise(selectedEx.id, earnsBonus);
   };
 
-  const solvedCount = completedPracticeIds.length;
-  const totalCount = PRACTICE_EXERCISES.length;
+  const solvedCount = exercises.filter((e) => completedPracticeIds.includes(e.id)).length;
+  const totalCount = exercises.length;
   const pct = Math.round((solvedCount / Math.max(1, totalCount)) * 100);
 
   return (
     <div className="space-y-6">
+      <StreamModulePanel view="drills" />
+
       {/* Gamified Practice Momentum Strip */}
       <Card variant="dark" padding="md" className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -99,7 +113,7 @@ export const PracticeScreen: React.FC = () => {
       {/* Left: Recommended & Skill Practice List */}
       <div className="lg:col-span-4 space-y-3">
         <div className="type-label text-[var(--text-muted)]">Recommended Exercises</div>
-        {PRACTICE_EXERCISES.map((ex) => {
+        {exercises.map((ex) => {
           const active = selectedEx.id === ex.id;
           const solved = completedPracticeIds.includes(ex.id);
           return (
@@ -185,7 +199,7 @@ export const PracticeScreen: React.FC = () => {
         {selectedEx.type === 'coding' && (
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs font-mono text-[#8B2CF5]">
-              <Code2 className="w-4 h-4" /> TypeScript Sandbox (Mockup)
+              <Code2 className="w-4 h-4" /> Code Sandbox (Mockup)
             </div>
             <textarea
               value={textResponse}

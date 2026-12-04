@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   Briefcase,
@@ -11,7 +11,8 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { JOB_OPPORTUNITIES, JobOpportunity } from '../../../data/careerStudioData';
+import { JobOpportunity } from '../../../data/careerStudioData';
+import { STREAM_JOBS } from '../../../data/streamsData';
 import { Card, Badge, ProgressBar } from '../../../components/ui/DisplayPrimitives';
 import { Button } from '../../../components/ui/Button';
 
@@ -26,14 +27,21 @@ export const JobsBoardPanel: React.FC<{
     addApplication,
     navigateTo,
     askMentorAbout,
+    academicStream,
   } = useWorkspace();
+
+  const jobs = STREAM_JOBS[academicStream];
 
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<'All' | JobOpportunity['level'] | 'Saved'>('All');
   const [workFilter, setWorkFilter] = useState<'All' | 'Remote' | 'Hybrid'>('All');
   const [alertsEnabled, setAlertsEnabled] = useState(true);
   const [detailJobId, setDetailJobId] = useState<string | null>(null);
-  const detailJob = JOB_OPPORTUNITIES.find((j) => j.id === detailJobId) ?? null;
+  const detailJob = jobs.find((j) => j.id === detailJobId) ?? null;
+
+  useEffect(() => {
+    setDetailJobId(null);
+  }, [academicStream]);
 
   const computeMatch = (job: JobOpportunity) => {
     const matched: { name: string; score: number }[] = [];
@@ -58,7 +66,7 @@ export const JobsBoardPanel: React.FC<{
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return JOB_OPPORTUNITIES.filter((job) => {
+    return jobs.filter((job) => {
       if (
         q &&
         !job.title.toLowerCase().includes(q) &&
@@ -72,7 +80,7 @@ export const JobsBoardPanel: React.FC<{
       if (workFilter !== 'All' && job.workType !== workFilter) return false;
       return true;
     });
-  }, [query, levelFilter, workFilter, savedJobIds]);
+  }, [query, levelFilter, workFilter, savedJobIds, jobs]);
 
   return (
     <div className="space-y-5">

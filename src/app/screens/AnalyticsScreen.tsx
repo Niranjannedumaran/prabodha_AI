@@ -3,6 +3,7 @@ import { CalendarDays, Crown, Download, FileText, Flame, GraduationCap, Lock, Pl
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { CAREER_ROLES, SkillCategory, SkillVerificationState } from '../../data/prabodhaData';
 import { ACADEMIC_STREAMS } from '../../data/streamsData';
+import { StreamModulePanel } from '../components/StreamModulePanel';
 import { exportGrowthReportCSV, exportReadinessCSV } from '../../utils/exportReport';
 import { Card, Tabs, Badge } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
@@ -247,6 +248,7 @@ export const AnalyticsScreen: React.FC = () => {
 
   return (
     <div className="space-y-6 tabular-nums">
+      <StreamModulePanel view="subjects" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Tabs
           activeId={range}

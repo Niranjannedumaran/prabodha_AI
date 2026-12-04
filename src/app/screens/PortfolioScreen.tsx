@@ -6,6 +6,7 @@ import { Card, Badge, Avatar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Switch } from '../../components/ui/FormControls';
 import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
+import { StreamModulePanel } from '../components/StreamModulePanel';
 
 const TYPES: ('All' | EvidenceType)[] = [
   'All',
@@ -81,6 +82,7 @@ export const PortfolioScreen: React.FC = () => {
 
   const portfolioBody = (
     <div className="space-y-6">
+      <StreamModulePanel view="projects" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-1.5">
           {TYPES.map((t) => (

@@ -46,6 +46,7 @@ import { Button, IconButton } from '../components/ui/Button';
 import { CommandPalette, CommandItem } from '../components/ui/Overlays';
 import { UpgradeCheckoutModal } from './components/UpgradeCheckoutModal';
 import { GuidedTour } from './components/GuidedTour';
+import { StreamFocusStrip } from './components/StreamSelectorGrid';
 import { NotificationToast } from '../components/system/NotificationToast';
 import { ConfirmationDialog } from '../components/system/ConfirmationDialog';
 import { EmptyState } from '../components/system/EmptyState';
@@ -886,6 +887,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </div>
             </div>
           )}
+
+          {(screen === 'profile' || screen === 'settings') && <StreamFocusStrip />}
 
           <AnimatePresence mode="wait">
             <motion.div
