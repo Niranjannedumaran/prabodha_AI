@@ -2,6 +2,8 @@ import {
   AssessmentItem,
   DocumentMock,
   EvidenceItem,
+  GraphEdge,
+  GraphNode,
   LearningPath,
   PracticeExercise,
   ProjectItem,
@@ -1045,4 +1047,213 @@ export function getStreamLearningPaths(stream: AcademicStream): LearningPath[] {
       },
     ],
   }));
+}
+
+export interface StreamGraphData {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+const STREAM_GRAPH_POSITIONS = [
+  { x: 240, y: 140 },
+  { x: 200, y: 290 },
+  { x: 260, y: 420 },
+];
+
+export function getStreamGraph(
+  stream: AcademicStream,
+  identity: { name: string; careerTitle: string; experience?: string }
+): StreamGraphData {
+  const meta = ACADEMIC_STREAMS.find((s) => s.id === stream) ?? ACADEMIC_STREAMS[0];
+  const skills = STREAM_SKILLS[stream];
+  const projects = STREAM_PROJECTS[stream];
+  const evidence = STREAM_EVIDENCE[stream];
+  const roadmap = STREAM_ROADMAP[stream];
+  const assessment = STREAM_ASSESSMENTS[stream];
+  const path = getStreamLearningPaths(stream)[0];
+  const currentMs = roadmap.find((m) => m.status === 'current') ?? roadmap[0];
+  const biggestGap = [...skills].sort(
+    (a, b) => b.targetLevel - b.currentLevel - (a.targetLevel - a.currentLevel)
+  )[0];
+
+  const skillNodes: GraphNode[] = skills.slice(0, 3).map((s, i) => ({
+    id: `n-skill-${stream}-${i}`,
+    label: s.name,
+    category: 'SKILLS',
+    x: STREAM_GRAPH_POSITIONS[i].x,
+    y: STREAM_GRAPH_POSITIONS[i].y,
+    subtitle: `${s.currentLevel} / ${s.targetLevel} Target`,
+    status: s.state,
+    details: s.missingSubskills.length
+      ? `${s.description} Next gap: ${s.missingSubskills[0]}.`
+      : s.description,
+    linkedId: s.id,
+  }));
+  const gapNodeId =
+    skillNodes.find((n) => n.label === biggestGap?.name)?.id ?? skillNodes[2]?.id;
+
+  const nodes: GraphNode[] = [
+    {
+      id: 'n-identity',
+      label: identity.name,
+      category: 'IDENTITY',
+      x: 450,
+      y: 260,
+      subtitle: `${meta.shortName} Learner`,
+      status: 'Active Workspace',
+      details: `${identity.experience ?? 'Focused study'} · ${meta.name} track · ${meta.subjects
+        .slice(0, 3)
+        .join(', ')}.`,
+    },
+    {
+      id: 'n-career',
+      label: identity.careerTitle,
+      category: 'CAREER',
+      x: 730,
+      y: 170,
+      subtitle: 'Target Role',
+      status: biggestGap
+        ? `${Math.max(0, 100 - (biggestGap.targetLevel - biggestGap.currentLevel))}% Aligned`
+        : '50% Aligned',
+      details: `Target role requiring ${skills[0]?.name ?? meta.subjects[0]}, ${
+        skills[1]?.name ?? meta.subjects[1]
+      }, and ${skills[2]?.name ?? meta.subjects[2]} mastery.`,
+      linkedId: meta.defaultCareerId,
+    },
+    ...skillNodes,
+    {
+      id: 'n-knowledge',
+      label: path.title,
+      category: 'KNOWLEDGE',
+      x: 450,
+      y: 80,
+      subtitle: `${path.progress}% Complete`,
+      status: 'In Progress',
+      details: path.modules[0]?.title ?? `${meta.shortName} learning path.`,
+      linkedId: path.id,
+    },
+    {
+      id: 'n-exp',
+      label: projects[0]?.title ?? meta.sampleProjects[0].title,
+      category: 'EXPERIENCE',
+      x: 660,
+      y: 350,
+      subtitle: 'Active Project',
+      status: projects[0]?.status ?? 'In Progress',
+      details: projects[0]?.description ?? meta.sampleProjects[0].outcome,
+      linkedId: projects[0]?.id,
+    },
+    {
+      id: 'n-assess',
+      label: assessment.title,
+      category: 'ASSESSMENT',
+      x: 450,
+      y: 440,
+      subtitle: 'Stream Diagnostic',
+      status: 'Available',
+      details: assessment.objective,
+      linkedId: assessment.id,
+    },
+    {
+      id: 'n-evidence',
+      label: evidence[0]?.title ?? meta.sampleProjects[0].title,
+      category: 'EVIDENCE',
+      x: 740,
+      y: 460,
+      subtitle: 'Portfolio Evidence',
+      status: evidence[0] ? (evidence[0].isPublic ? 'Public Portfolio' : 'Private') : 'Private',
+      details: evidence[0]?.description ?? meta.sampleProjects[0].outcome,
+      linkedId: evidence[0]?.id,
+    },
+    {
+      id: 'n-outcome',
+      label: `${currentMs.phase} Milestone`,
+      category: 'OUTCOMES',
+      x: 720,
+      y: 70,
+      subtitle: 'Current Milestone',
+      status:
+        currentMs.status === 'current'
+          ? 'In Progress'
+          : currentMs.status === 'completed'
+            ? 'Completed'
+            : 'Upcoming',
+      details: currentMs.title,
+      linkedId: currentMs.id,
+    },
+  ];
+
+  const edges: GraphEdge[] = [
+    { from: 'n-identity', to: 'n-career', strength: 'strong', label: 'Target' },
+    ...skillNodes.map((n) => ({
+      from: 'n-identity',
+      to: n.id,
+      strength: (n.id === gapNodeId ? 'gap' : 'strong') as GraphEdge['strength'],
+      ...(n.id === gapNodeId ? { label: 'Priority Gap' } : {}),
+    })),
+    { from: 'n-knowledge', to: skillNodes[0]?.id ?? 'n-career', strength: 'strong' },
+    ...skillNodes.map((n) => ({
+      from: n.id,
+      to: 'n-career',
+      strength: (n.id === gapNodeId ? 'gap' : 'strong') as GraphEdge['strength'],
+      ...(n.id === gapNodeId && biggestGap
+        ? { label: `Needs +${biggestGap.targetLevel - biggestGap.currentLevel}%` }
+        : {}),
+    })),
+    { from: 'n-exp', to: skillNodes[0]?.id ?? 'n-career', strength: 'moderate' },
+    { from: 'n-exp', to: 'n-evidence', strength: 'strong' },
+    { from: 'n-assess', to: skillNodes[0]?.id ?? 'n-career', strength: 'strong' },
+    { from: 'n-assess', to: skillNodes[1]?.id ?? 'n-career', strength: 'moderate' },
+    { from: 'n-career', to: 'n-outcome', strength: 'strong' },
+    { from: 'n-exp', to: 'n-outcome', strength: 'moderate' },
+  ];
+
+  return { nodes, edges };
+}
+
+export interface StreamActivityItem {
+  id: string;
+  title: string;
+  meta: string;
+  time: string;
+  route: 'portfolio' | 'assessment' | 'learn' | 'projects';
+}
+
+export function getStreamActivityFeed(stream: AcademicStream): StreamActivityItem[] {
+  const meta = ACADEMIC_STREAMS.find((s) => s.id === stream) ?? ACADEMIC_STREAMS[0];
+  const projects = STREAM_PROJECTS[stream];
+  const evidence = STREAM_EVIDENCE[stream];
+  const assessment = STREAM_ASSESSMENTS[stream];
+  const path = getStreamLearningPaths(stream)[0];
+  const lesson = path.modules[0]?.lessons[0];
+  return [
+    {
+      id: `act-${stream}-1`,
+      title: `Portfolio Evidence: ${evidence[0]?.title ?? projects[0].title}`,
+      meta: `Evidence Portfolio · ${meta.subjects[0]}`,
+      time: '2d ago',
+      route: 'portfolio',
+    },
+    {
+      id: `act-${stream}-2`,
+      title: `Completed ${meta.shortName} Diagnostic`,
+      meta: `Assessment · ${assessment.title}`,
+      time: '4d ago',
+      route: 'assessment',
+    },
+    {
+      id: `act-${stream}-3`,
+      title: `Lesson: ${lesson?.title ?? meta.recommendedTopics[0].title}`,
+      meta: `Personalized Learning · ${path.title}`,
+      time: '5d ago',
+      route: 'learn',
+    },
+    {
+      id: `act-${stream}-4`,
+      title: `Project Studio: ${projects[0]?.title ?? meta.sampleProjects[0].title}`,
+      meta: `Project Studio · ${meta.shortName} Capstone Track`,
+      time: '1w ago',
+      route: 'projects',
+    },
+  ];
 }

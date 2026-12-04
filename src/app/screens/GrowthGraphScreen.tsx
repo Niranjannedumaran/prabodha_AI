@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ZoomIn, ZoomOut, RotateCcw, ArrowRight, Info, MessageSquare } from 'lucide-react';
-import { GRAPH_NODES, GRAPH_EDGES, GraphCategory, GraphNode } from '../../data/prabodhaData';
+import { GraphCategory, GraphNode } from '../../data/prabodhaData';
+import { CAREER_ROLES } from '../../data/prabodhaData';
+import { getStreamGraph } from '../../data/streamsData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge } from '../../components/ui/DisplayPrimitives';
 import { Button, IconButton } from '../../components/ui/Button';
@@ -21,8 +23,20 @@ const CATEGORY_META: Record<
 };
 
 export const GrowthGraphScreen: React.FC = () => {
-  const { navigateTo, askMentorAbout } = useWorkspace();
-  const [selectedNode, setSelectedNode] = useState<GraphNode>(GRAPH_NODES[0]);
+  const { navigateTo, askMentorAbout, profile, academicStream } = useWorkspace();
+  const targetRole = CAREER_ROLES.find((r) => r.id === profile.targetCareerId) ?? CAREER_ROLES[0];
+  const { nodes: graphNodes, edges: graphEdges } = useMemo(
+    () =>
+      getStreamGraph(academicStream, {
+        name: profile.name,
+        careerTitle: targetRole.title,
+        experience: profile.experience,
+      }),
+    [academicStream, profile.name, profile.experience, targetRole.title]
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedNode: GraphNode =
+    graphNodes.find((n) => n.id === selectedId) ?? graphNodes[0];
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [activeCategories, setActiveCategories] = useState<GraphCategory[]>(
     Object.keys(CATEGORY_META) as GraphCategory[]
@@ -37,9 +51,9 @@ export const GrowthGraphScreen: React.FC = () => {
     );
   };
 
-  const visibleNodes = GRAPH_NODES.filter((n) => activeCategories.includes(n.category));
+  const visibleNodes = graphNodes.filter((n) => activeCategories.includes(n.category));
   const visibleIds = new Set(visibleNodes.map((n) => n.id));
-  const visibleEdges = GRAPH_EDGES.filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to));
+  const visibleEdges = graphEdges.filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to));
 
   const isConnectedToHover = (nodeId: string) => {
     if (!hoveredId) return true;
@@ -141,8 +155,8 @@ export const GrowthGraphScreen: React.FC = () => {
             <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`} style={{ transformOrigin: '450px 270px' }}>
               {/* Edges */}
               {visibleEdges.map((edge, idx) => {
-                const from = GRAPH_NODES.find((n) => n.id === edge.from);
-                const to = GRAPH_NODES.find((n) => n.id === edge.to);
+                const from = graphNodes.find((n) => n.id === edge.from);
+                const to = graphNodes.find((n) => n.id === edge.to);
                 if (!from || !to) return null;
                 const highlighted =
                   !hoveredId || hoveredId === edge.from || hoveredId === edge.to;
@@ -188,7 +202,7 @@ export const GrowthGraphScreen: React.FC = () => {
                     onMouseLeave={() => setHoveredId(null)}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedNode(node);
+                      setSelectedId(node.id);
                     }}
                   >
                     {isSelected && (
@@ -238,7 +252,7 @@ export const GrowthGraphScreen: React.FC = () => {
               key={node.id}
               padding="sm"
               interactive
-              onClick={() => setSelectedNode(node)}
+              onClick={() => setSelectedId(node.id)}
               className={selectedNode.id === node.id ? 'border-[#8B2CF5] ring-1 ring-[#8B2CF5]' : ''}
             >
               <div className="flex items-center justify-between gap-2">
@@ -270,15 +284,15 @@ export const GrowthGraphScreen: React.FC = () => {
             <div className="pt-3 border-t border-[var(--border-subtle)]">
               <div className="type-label text-[var(--text-muted)] mb-2">Connected Nodes</div>
               <div className="flex flex-wrap gap-1.5">
-                {GRAPH_EDGES.filter((e) => e.from === selectedNode.id || e.to === selectedNode.id).map((e, i) => {
+                {graphEdges.filter((e) => e.from === selectedNode.id || e.to === selectedNode.id).map((e, i) => {
                   const otherId = e.from === selectedNode.id ? e.to : e.from;
-                  const other = GRAPH_NODES.find((n) => n.id === otherId);
+                  const other = graphNodes.find((n) => n.id === otherId);
                   if (!other) return null;
                   return (
                     <button
                       key={i}
                       type="button"
-                      onClick={() => setSelectedNode(other)}
+                      onClick={() => setSelectedId(other.id)}
                       className="text-xs px-2.5 py-1 rounded-[8px] bg-[var(--bg-subtle)] hover:bg-[#E8D5FF]/60 dark:hover:bg-[#8B2CF5]/25 text-[var(--text-primary)] transition-colors"
                     >
                       {other.label}

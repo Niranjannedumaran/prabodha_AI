@@ -29,8 +29,8 @@ import {
 } from 'lucide-react';
 import { AppScreen, useWorkspace } from '../../context/WorkspaceContext';
 import { useTheme } from '../../context/ThemeContext';
-import { CAREER_ROLES, ACTIVITY_FEED, SkillItem } from '../../data/prabodhaData';
-import { ACADEMIC_STREAMS } from '../../data/streamsData';
+import { CAREER_ROLES, SkillItem } from '../../data/prabodhaData';
+import { ACADEMIC_STREAMS, getStreamActivityFeed } from '../../data/streamsData';
 import { exportReadinessCSV } from '../../utils/exportReport';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
@@ -162,6 +162,7 @@ export const OverviewScreen: React.FC = () => {
   const currentMilestoneIdx = roadmap.indexOf(currentMilestone);
   const nextPhase = roadmap[currentMilestoneIdx + 1]?.phase ?? currentMilestone.phase;
   const aiInferredSkill = skills.find((s) => s.state === 'AI inferred');
+  const activityFeed = getStreamActivityFeed(academicStream);
   const biggestGapSkill = [...skills].sort(
     (a, b) => b.targetLevel - b.currentLevel - (a.targetLevel - a.currentLevel)
   )[0];
@@ -1463,7 +1464,7 @@ export const OverviewScreen: React.FC = () => {
             <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Last 7d</span>
           </div>
           <div>
-            {ACTIVITY_FEED.map((act, idx) => (
+            {activityFeed.map((act, idx) => (
               <ActivityItem
                 key={act.id}
                 icon={activityIcons[idx % activityIcons.length]}

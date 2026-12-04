@@ -873,11 +873,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     (s) => s.state === 'Independently verified' || s.state === 'Evidence supported'
   ).length;
 
+  const activeStreamShortName =
+    ACADEMIC_STREAMS.find((s) => s.id === academicStream)?.shortName ?? 'CS';
+
   const dailyQuests: DailyQuest[] = [
     {
       id: 'q-article',
       title: 'Read 1 New Knowledge Article',
-      description: 'Open any curated engineering article in Learn Hub and mark it read.',
+      description: `Open any curated ${activeStreamShortName} article in Learn Hub and mark it read.`,
       xpReward: 25,
       done: readArticleIds.length >= 2,
       route: 'learn',
@@ -886,7 +889,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     {
       id: 'q-practice',
       title: 'Complete 1 Practice Challenge',
-      description: 'Submit an architecture, coding, or scenario challenge in Practice.',
+      description: `Submit a ${activeStreamShortName} drill or scenario challenge in Practice.`,
       xpReward: 35,
       done: completedPracticeIds.length >= 1,
       route: 'practice',
