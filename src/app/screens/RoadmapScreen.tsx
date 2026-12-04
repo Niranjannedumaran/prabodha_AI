@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, MessageSquare } from 'lucide-react';
 import { CAREER_ROLES } from '../../data/prabodhaData';
+import { ACADEMIC_STREAMS } from '../../data/streamsData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Checkbox, Select } from '../../components/ui/FormControls';
 import { RoadmapRouteSVG } from '../../components/svg/PrabodhaMotionSVGs';
+import { StreamContextBar } from '../components/StreamSelectorGrid';
 
-type RoadmapView = 'timeline' | 'list' | 'grouped' | 'skills';
+type RoadmapView = 'timeline' | 'list' | 'grouped' | 'skills' | 'schedule';
 
 export const RoadmapScreen: React.FC = () => {
-  const { roadmap, toggleRoadmapTask, profile, setTargetCareer, askMentorAbout } = useWorkspace();
+  const { roadmap, toggleRoadmapTask, profile, setTargetCareer, askMentorAbout, academicStream } = useWorkspace();
+  const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
   const [view, setView] = useState<RoadmapView>('timeline');
   const [expandedIds, setExpandedIds] = useState<string[]>(['ms-2']);
 
@@ -25,6 +28,8 @@ export const RoadmapScreen: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <StreamContextBar />
+
       {/* Overview Header */}
       <Card padding="lg" className="space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -58,6 +63,7 @@ export const RoadmapScreen: React.FC = () => {
           { id: 'list', label: 'Milestone List' },
           { id: 'grouped', label: 'Grouped Tasks' },
           { id: 'skills', label: 'Skill-Based View' },
+          { id: 'schedule', label: 'Study Schedule & Revision' },
         ]}
       />
 
@@ -194,6 +200,56 @@ export const RoadmapScreen: React.FC = () => {
               )}
             </Card>
           ))}
+        </div>
+      )}
+
+      {view === 'schedule' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card padding="lg" className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="type-card-title text-[var(--text-primary)]">
+                Weekly Study Schedule ({streamMeta.shortName})
+              </h3>
+              <Badge tone="lime">{streamMeta.name}</Badge>
+            </div>
+            <div className="space-y-2.5">
+              {streamMeta.studyBlocks.map((blk) => (
+                <div
+                  key={blk.day}
+                  className="p-3 rounded-[10px] bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs"
+                >
+                  <div>
+                    <div className="font-semibold text-[var(--text-primary)]">{blk.focus}</div>
+                    <div className="text-[var(--text-muted)]">{blk.day}</div>
+                  </div>
+                  <Badge tone="violet">{blk.minutes}m / session</Badge>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card padding="lg" className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="type-card-title text-[var(--text-primary)]">Spaced Revision Planner</h3>
+              <Badge tone="info">Active Recall</Badge>
+            </div>
+            <div className="space-y-2.5">
+              {streamMeta.recommendedTopics.map((topic, idx) => (
+                <div
+                  key={topic.title}
+                  className="p-3 rounded-[10px] border border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs"
+                >
+                  <div>
+                    <div className="font-semibold text-[var(--text-primary)]">{topic.title}</div>
+                    <div className="text-[var(--text-muted)]">
+                      Cycle {idx + 1}: Day 1 · Day 3 · Day 7 · {topic.tag}
+                    </div>
+                  </div>
+                  <span className="font-mono text-[11px] text-[#8B2CF5] shrink-0">{topic.duration}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
         </div>
       )}
     </div>

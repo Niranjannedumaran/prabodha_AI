@@ -29,7 +29,8 @@ import { CAREER_ROLES, CareerDomain } from '../../data/prabodhaData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Avatar, Badge, Card, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
-import { Input, Textarea } from '../../components/ui/FormControls';
+import { Input, Textarea, Checkbox } from '../../components/ui/FormControls';
+import { StreamSelectorGrid } from '../components/StreamSelectorGrid';
 
 const DOMAIN_OPTIONS: {
   id: 'All' | CareerDomain;
@@ -65,6 +66,15 @@ export const ProfileScreen: React.FC = () => {
     navigateTo,
     askMentorAbout,
     showToast,
+    goals,
+    addGoal,
+    toggleGoal,
+    workExperiences,
+    addWorkExperience,
+    certifications,
+    addCertification,
+    uploadedDocs,
+    addUploadedDoc,
   } = useWorkspace();
 
   const targetRole = CAREER_ROLES.find((r) => r.id === profile.targetCareerId) ?? CAREER_ROLES[0];
@@ -72,6 +82,11 @@ export const ProfileScreen: React.FC = () => {
   const [editing, setEditing] = useState(false);
   const [newTag, setNewTag] = useState('');
   const [nameErr, setNameErr] = useState('');
+  const [newGoalTitle, setNewGoalTitle] = useState('');
+  const [newGoalHorizon, setNewGoalHorizon] = useState<'Short-Term' | 'Long-Term'>('Short-Term');
+  const [newExpRole, setNewExpRole] = useState('');
+  const [newExpOrg, setNewExpOrg] = useState('');
+  const [newCertTitle, setNewCertTitle] = useState('');
 
   const [draft, setDraft] = useState({
     name: profile.name,
@@ -253,6 +268,20 @@ export const ProfileScreen: React.FC = () => {
           <div className="text-[11px] text-[var(--text-muted)]">Achievements unlocked</div>
         </Card>
       </div>
+
+      {/* 2b. Academic Stream Selector (4 Primary Streams) */}
+      <Card padding="lg" className="space-y-4">
+        <div>
+          <Badge tone="violet">Academic Stream Personalization</Badge>
+          <h3 className="type-section-title text-[var(--text-primary)] mt-1.5">
+            Primary Academic Stream (CS · CA · Engineering · Medical)
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            Changing your stream updates dashboard focus, learning topics, and diagnostics while preserving all existing skills, XP, and achievements.
+          </p>
+        </div>
+        <StreamSelectorGrid />
+      </Card>
 
       {/* 3. Career & Competitive Exam Track Switcher (CS -> CA -> Medical -> Govt Exams) */}
       <Card padding="lg" className="space-y-5">
@@ -626,6 +655,181 @@ export const ProfileScreen: React.FC = () => {
           </Card>
         </div>
       )}
+
+      {/* 5. Module 01: Goals, Work Experience Timeline, Certifications & Document Uploads */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Short-Term & Long-Term Goals */}
+        <Card padding="lg" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="type-card-title text-[var(--text-primary)]">Short & Long-Term Goals</h3>
+            <Badge tone="violet">{goals.filter((g) => g.done).length}/{goals.length} Done</Badge>
+          </div>
+          <div className="space-y-2">
+            {goals.map((g) => (
+              <div key={g.id} className="p-3 rounded-[10px] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                <Checkbox checked={g.done} onChange={() => toggleGoal(g.id)} label={g.title} />
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Badge tone={g.horizon === 'Short-Term' ? 'lime' : 'neutral'}>{g.horizon}</Badge>
+                  <span className="font-mono text-[10px] text-[var(--text-muted)]">{g.deadline}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newGoalTitle.trim()) return;
+              addGoal(newGoalTitle.trim(), newGoalHorizon, newGoalHorizon === 'Short-Term' ? '30 Days' : '6 Months');
+              setNewGoalTitle('');
+            }}
+            className="flex flex-wrap sm:flex-nowrap gap-2 pt-2 border-t border-[var(--border-subtle)]"
+          >
+            <input
+              type="text"
+              value={newGoalTitle}
+              onChange={(e) => setNewGoalTitle(e.target.value)}
+              placeholder="Add a learning or career goal..."
+              className="flex-1 h-9 px-3 rounded-[9px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs outline-none focus:border-[#8B2CF5]"
+            />
+            <select
+              value={newGoalHorizon}
+              onChange={(e) => setNewGoalHorizon(e.target.value as 'Short-Term' | 'Long-Term')}
+              aria-label="Goal horizon"
+              className="h-9 px-2.5 rounded-[9px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs"
+            >
+              <option value="Short-Term">Short-Term</option>
+              <option value="Long-Term">Long-Term</option>
+            </select>
+            <Button type="submit" size="sm" leftIcon={<Plus className="w-3.5 h-3.5" />}>
+              Add Goal
+            </Button>
+          </form>
+        </Card>
+
+        {/* Work Experience & Internship Timeline */}
+        <Card padding="lg" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="type-card-title text-[var(--text-primary)]">Experience & Internships Timeline</h3>
+            <Badge tone="neutral">{workExperiences.length} Entries</Badge>
+          </div>
+          <div className="space-y-2.5">
+            {workExperiences.map((wx) => (
+              <div key={wx.id} className="p-3 rounded-[10px] bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)] space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">{wx.role} · {wx.org}</span>
+                  <span className="font-mono text-[10px] text-[var(--text-muted)]">{wx.period}</span>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)]">{wx.summary}</p>
+              </div>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newExpRole.trim() || !newExpOrg.trim()) return;
+              addWorkExperience({
+                role: newExpRole.trim(),
+                org: newExpOrg.trim(),
+                period: '2026',
+                summary: 'Added via Personal Intelligence Profile.',
+              });
+              setNewExpRole('');
+              setNewExpOrg('');
+            }}
+            className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[var(--border-subtle)]"
+          >
+            <input
+              type="text"
+              value={newExpRole}
+              onChange={(e) => setNewExpRole(e.target.value)}
+              placeholder="Role / Internship"
+              className="h-9 px-3 rounded-[9px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs outline-none focus:border-[#8B2CF5]"
+            />
+            <input
+              type="text"
+              value={newExpOrg}
+              onChange={(e) => setNewExpOrg(e.target.value)}
+              placeholder="Organization"
+              className="h-9 px-3 rounded-[9px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs outline-none focus:border-[#8B2CF5]"
+            />
+            <Button type="submit" size="sm" variant="secondary" leftIcon={<Plus className="w-3.5 h-3.5" />}>
+              Add Entry
+            </Button>
+          </form>
+        </Card>
+
+        {/* Certifications & Credentials */}
+        <Card padding="lg" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="type-card-title text-[var(--text-primary)]">Certifications & Credentials</h3>
+            <Badge tone="success">{certifications.length} Saved</Badge>
+          </div>
+          <div className="space-y-2">
+            {certifications.map((c) => (
+              <div key={c.id} className="p-3 rounded-[10px] border border-[var(--border-subtle)] flex items-center justify-between text-xs">
+                <div>
+                  <div className="font-semibold text-[var(--text-primary)]">{c.title}</div>
+                  <div className="text-[var(--text-muted)]">{c.issuer}</div>
+                </div>
+                <Badge tone="neutral">{c.year}</Badge>
+              </div>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newCertTitle.trim()) return;
+              addCertification({ title: newCertTitle.trim(), issuer: 'Self / Verified Upload', year: '2026' });
+              setNewCertTitle('');
+            }}
+            className="flex gap-2 pt-2 border-t border-[var(--border-subtle)]"
+          >
+            <input
+              type="text"
+              value={newCertTitle}
+              onChange={(e) => setNewCertTitle(e.target.value)}
+              placeholder="Add certification title..."
+              className="flex-1 h-9 px-3 rounded-[9px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs outline-none focus:border-[#8B2CF5]"
+            />
+            <Button type="submit" size="sm" variant="secondary" leftIcon={<Plus className="w-3.5 h-3.5" />}>
+              Add Cert
+            </Button>
+          </form>
+        </Card>
+
+        {/* Resume & Document Uploads */}
+        <Card padding="lg" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="type-card-title text-[var(--text-primary)]">Resume & Document Uploads</h3>
+            <Badge tone="info">{uploadedDocs.length} Files</Badge>
+          </div>
+          <div className="space-y-2">
+            {uploadedDocs.map((d) => (
+              <div key={d.id} className="p-3 rounded-[10px] bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
+                <span className="font-medium text-[var(--text-primary)] truncate">{d.name}</span>
+                <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">
+                  {d.size} · {d.uploadedAt}
+                </span>
+              </div>
+            ))}
+          </div>
+          <label className="block">
+            <span className="sr-only">Upload PDF or document</span>
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx,.txt"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const kb = `${Math.max(1, Math.round(file.size / 1024))} KB`;
+                addUploadedDoc(file.name, kb);
+                e.target.value = '';
+              }}
+              className="block w-full text-xs text-[var(--text-muted)] file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#8B2CF5]/15 file:text-[#8B2CF5] hover:file:bg-[#8B2CF5]/25 cursor-pointer"
+            />
+          </label>
+        </Card>
+      </div>
     </div>
   );
 };

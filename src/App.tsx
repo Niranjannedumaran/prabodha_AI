@@ -61,6 +61,9 @@ const SettingsScreen = lazy(() =>
 const ProfileScreen = lazy(() =>
   import('./app/screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen }))
 );
+const AdminScreen = lazy(() =>
+  import('./app/screens/AdminScreen').then((m) => ({ default: m.AdminScreen }))
+);
 
 const isKnownPath = (pathname: string): boolean => {
   const normalized = pathname.replace(/\/+$/, '') || '/';
@@ -207,6 +210,8 @@ const AppRouter: React.FC = () => {
         return <AnalyticsScreen />;
       case 'profile':
         return <ProfileScreen />;
+      case 'admin':
+        return <AdminScreen />;
       case 'settings':
         return <SettingsScreen />;
       default:

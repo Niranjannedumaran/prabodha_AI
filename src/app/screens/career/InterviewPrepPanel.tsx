@@ -7,16 +7,19 @@ import { Button } from '../../../components/ui/Button';
 import { Textarea } from '../../../components/ui/FormControls';
 
 export const InterviewPrepPanel: React.FC = () => {
-  const { navigateTo, logFocusMinutes, showToast, askMentorAbout } = useWorkspace();
+  const { navigateTo, logFocusMinutes, showToast, askMentorAbout, interviewHistory, recordInterviewAttempt } = useWorkspace();
 
-  const [typeFilter, setTypeFilter] = useState<'All' | InterviewQuestion['type']>('All');
+  const [typeFilter, setTypeFilter] = useState<'All' | InterviewQuestion['type'] | 'HR' | 'Company Prep'>('All');
   const [activeQ, setActiveQ] = useState<InterviewQuestion>(INTERVIEW_QUESTIONS[0]);
   const [answerDraft, setAnswerDraft] = useState('');
   const [feedbackShown, setFeedbackShown] = useState(false);
 
-  const filtered = INTERVIEW_QUESTIONS.filter(
-    (q) => typeFilter === 'All' || q.type === typeFilter
-  );
+  const filtered = INTERVIEW_QUESTIONS.filter((q) => {
+    if (typeFilter === 'All') return true;
+    if (typeFilter === 'HR') return q.type === 'Communication';
+    if (typeFilter === 'Company Prep') return q.type === 'Role-Specific';
+    return q.type === typeFilter;
+  });
 
   const handleEvaluate = () => {
     if (!answerDraft.trim()) {
@@ -25,13 +28,19 @@ export const InterviewPrepPanel: React.FC = () => {
     }
     setFeedbackShown(true);
     logFocusMinutes(10);
+    recordInterviewAttempt(
+      activeQ.question,
+      typeFilter === 'All' ? activeQ.type : typeFilter,
+      answerDraft.trim().length > 60 ? 86 : 74
+    );
+    showToast('AI evaluation complete · +10m logged');
   };
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
-          {(['All', 'Role-Specific', 'Coding', 'Communication'] as const).map((t) => (
+          {(['All', 'Role-Specific', 'Coding', 'Communication', 'HR', 'Company Prep'] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -182,6 +191,23 @@ export const InterviewPrepPanel: React.FC = () => {
           )}
         </Card>
       </div>
+
+      {interviewHistory.length > 0 && (
+        <Card className="space-y-3">
+          <div className="type-card-title text-[var(--text-primary)]">Recent Mock Interview History</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {interviewHistory.slice(0, 4).map((item) => (
+              <div key={item.id} className="p-3 rounded-[10px] bg-[var(--bg-subtle)] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[var(--text-primary)] truncate">{item.question}</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">{item.type} · {item.date}</div>
+                </div>
+                <Badge tone="success">{item.score}%</Badge>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
     </div>
   );
 };

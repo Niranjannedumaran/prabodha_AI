@@ -31,6 +31,9 @@ export const JobsBoardPanel: React.FC<{
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<'All' | JobOpportunity['level'] | 'Saved'>('All');
   const [workFilter, setWorkFilter] = useState<'All' | 'Remote' | 'Hybrid'>('All');
+  const [alertsEnabled, setAlertsEnabled] = useState(true);
+  const [detailJobId, setDetailJobId] = useState<string | null>(null);
+  const detailJob = JOB_OPPORTUNITIES.find((j) => j.id === detailJobId) ?? null;
 
   const computeMatch = (job: JobOpportunity) => {
     const matched: { name: string; score: number }[] = [];
@@ -116,6 +119,17 @@ export const JobsBoardPanel: React.FC<{
               {wf}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setAlertsEnabled((v) => !v)}
+            className={`px-2.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+              alertsEnabled
+                ? 'bg-[#8B2CF5]/15 text-[#8B2CF5] border-[#8B2CF5]/30'
+                : 'bg-[var(--bg-subtle)] text-[var(--text-muted)] border-transparent'
+            }`}
+          >
+            {alertsEnabled ? 'Alerts: On' : 'Alerts: Off'}
+          </button>
         </div>
       </Card>
 
@@ -235,6 +249,14 @@ export const JobsBoardPanel: React.FC<{
                 <div className="flex items-center gap-2">
                   <Button
                     size="sm"
+                    variant="ghost"
+                    leftIcon={<ExternalLink className="w-3.5 h-3.5" />}
+                    onClick={() => setDetailJobId(job.id)}
+                  >
+                    Details
+                  </Button>
+                  <Button
+                    size="sm"
                     variant="outline"
                     leftIcon={<MessageSquare className="w-3.5 h-3.5" />}
                     onClick={() =>
@@ -283,6 +305,50 @@ export const JobsBoardPanel: React.FC<{
           );
         })}
       </div>
+
+      {detailJob && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setDetailJobId(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-[20px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <Badge tone="violet">Prabodha Curated · Verified</Badge>
+                <h3 className="type-section-title text-[var(--text-primary)] mt-2">{detailJob.title}</h3>
+                <p className="text-xs text-[var(--text-muted)]">{detailJob.company} · {detailJob.location} · {detailJob.workType}</p>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => setDetailJobId(null)}>Close</Button>
+            </div>
+            <div className="p-3 rounded-[12px] bg-[var(--bg-subtle)] text-xs space-y-1.5">
+              <div className="font-semibold text-[var(--text-primary)]">Eligibility & Compensation Snapshot</div>
+              <div className="text-[var(--text-secondary)]">Level: {detailJob.level} · Compensation: {detailJob.compensation}</div>
+              <div className="text-[var(--text-secondary)]">Required Skills: {detailJob.requiredSkills.join(', ')}</div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="primary" onClick={() => {
+                addApplication({
+                  jobId: detailJob.id,
+                  roleTitle: detailJob.title,
+                  company: detailJob.company,
+                  stage: 'applied',
+                  appliedDate: 'Today',
+                  followUpReminder: 'Follow up with tailored resume link',
+                  recruiterNotes: 'Applied from Job Detail Modal.',
+                  linkedScreen: 'portfolio',
+                });
+                setDetailJobId(null);
+                onSwitchToApplications();
+              }}>
+                Apply & Track
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

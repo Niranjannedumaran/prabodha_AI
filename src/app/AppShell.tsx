@@ -105,6 +105,7 @@ const SCREEN_TITLES: Record<AppScreen, { title: string; subtitle: string }> = {
   roadmap: { title: 'Growth Roadmap', subtitle: 'Sequenced milestones, compliance criteria, and dependencies' },
   analytics: { title: 'Growth Analytics', subtitle: 'Progression benchmarks, verification confidence, and focus cadence' },
   profile: { title: 'Professional Profile', subtitle: 'Executive bio, credentials, and multi-domain career & exam track switcher' },
+  admin: { title: 'Platform Admin Console', subtitle: 'User activity, AI cost telemetry, content catalog, and security audit logs' },
   settings: { title: 'Workspace & Identity', subtitle: 'Profile governance, preferences, and accessibility controls' },
 };
 
@@ -228,6 +229,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       category: 'Identity',
       icon: <ShieldCheck className="w-4 h-4" />,
       onSelect: () => navigateTo('profile'),
+    },
+    {
+      id: 'nav-admin',
+      label: 'Platform Admin Console',
+      category: 'Governance',
+      icon: <Building2 className="w-4 h-4" />,
+      onSelect: () => navigateTo('admin'),
     },
     {
       id: 'nav-settings',

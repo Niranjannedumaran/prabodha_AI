@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, Compass, Flame, Sparkles, Trophy, X } from 'l
 import { useTheme } from '../../context/ThemeContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Button } from '../../components/ui/Button';
+import { StreamSelectorGrid } from './StreamSelectorGrid';
 
 const SPLASH_STEPS = [
   {
@@ -100,53 +101,74 @@ export const SignupSplashModal: React.FC = () => {
           </div>
 
           {/* Slide Body */}
-          <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-6 p-6 sm:p-8">
-            <div className="md:col-span-5 rounded-[18px] bg-[#090511] border border-[#8B2CF5]/25 p-5 flex items-center justify-center min-h-[220px] relative overflow-hidden">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-4 rounded-full bg-[#8B2CF5]/25 blur-2xl"
-              />
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={current.id}
-                  src={current.image}
-                  alt={current.alt}
-                  initial={shouldReduce ? false : { opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={shouldReduce ? undefined : { opacity: 0, scale: 0.94 }}
-                  transition={{ duration: 0.25 }}
-                  className="relative z-10 w-52 h-44 object-contain drop-shadow-[0_18px_36px_rgba(139,44,245,0.45)]"
-                />
-              </AnimatePresence>
+          {stepIdx === 0 ? (
+            <div className="p-6 sm:p-8 space-y-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/20 text-[#5B19C9] dark:text-[#E8D5FF] font-mono text-[11px] font-semibold">
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Step 1 of 3 · Choose Your Academic Stream</span>
+                </div>
+                <h2
+                  id="signup-splash-title"
+                  className="font-display font-bold text-2xl tracking-tight text-[var(--text-primary)]"
+                >
+                  Personalize Prabodha AI for your discipline
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+                  Select your stream below. You can switch anytime in Profile or Settings without losing progress.
+                </p>
+              </div>
+              <StreamSelectorGrid compact />
             </div>
-
-            <div className="md:col-span-7 space-y-4">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/20 text-[#5B19C9] dark:text-[#E8D5FF] font-mono text-[11px] font-semibold">
-                <IconComp className="w-3.5 h-3.5" />
-                <span>{current.badge}</span>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-6 p-6 sm:p-8">
+              <div className="md:col-span-5 rounded-[18px] bg-[#090511] border border-[#8B2CF5]/25 p-5 flex items-center justify-center min-h-[220px] relative overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-4 rounded-full bg-[#8B2CF5]/25 blur-2xl"
+                />
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={current.id}
+                    src={current.image}
+                    alt={current.alt}
+                    initial={shouldReduce ? false : { opacity: 0, scale: 0.94 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={shouldReduce ? undefined : { opacity: 0, scale: 0.94 }}
+                    transition={{ duration: 0.25 }}
+                    className="relative z-10 w-52 h-44 object-contain drop-shadow-[0_18px_36px_rgba(139,44,245,0.45)]"
+                  />
+                </AnimatePresence>
               </div>
 
-              <h2
-                id="signup-splash-title"
-                className="font-display font-bold text-2xl tracking-tight text-[var(--text-primary)]"
-              >
-                {current.title}
-              </h2>
+              <div className="md:col-span-7 space-y-4">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/20 text-[#5B19C9] dark:text-[#E8D5FF] font-mono text-[11px] font-semibold">
+                  <IconComp className="w-3.5 h-3.5" />
+                  <span>{current.badge}</span>
+                </div>
 
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                {current.description}
-              </p>
+                <h2
+                  id="signup-splash-title"
+                  className="font-display font-bold text-2xl tracking-tight text-[var(--text-primary)]"
+                >
+                  {current.title}
+                </h2>
 
-              <ul className="space-y-2 pt-1">
-                {current.highlights.map((item) => (
-                  <li key={item} className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
-                    <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                  {current.description}
+                </p>
+
+                <ul className="space-y-2 pt-1">
+                  {current.highlights.map((item) => (
+                    <li key={item} className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+                      <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Footer Navigation */}
           <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 flex items-center justify-between gap-4">

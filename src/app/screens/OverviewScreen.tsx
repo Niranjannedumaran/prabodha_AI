@@ -36,6 +36,7 @@ import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/FormControls';
 import { ActivityItem } from '../../components/ui/DataDisplay';
 import { ScoreboardCard } from '../components/ScoreboardCard';
+import { StreamContextBar } from '../components/StreamSelectorGrid';
 
 type GraphPreviewNodeId = 'center' | 'skills' | 'gap' | 'career' | 'evidence';
 type SortKey = 'gap' | 'current' | 'confidence';
@@ -422,6 +423,8 @@ export const OverviewScreen: React.FC = () => {
 
     return (
       <div className="space-y-6 tabular-nums">
+        <StreamContextBar />
+
         {/* 1. Calm Apple-Inspired Hero Focus Banner */}
         <section className="relative overflow-hidden rounded-[22px] border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--bg-elevated)] via-[var(--bg-elevated)] to-[#8B2CF5]/[0.08] p-5 sm:p-7 shadow-card">
           <div
@@ -747,6 +750,8 @@ export const OverviewScreen: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <StreamContextBar />
+
       {/* 1. Executive Control Bar */}
       <section className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 sm:p-5 rounded-[16px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-card">
         <div className="space-y-1">

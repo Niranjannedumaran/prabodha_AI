@@ -17,6 +17,8 @@ import {
   Trophy,
   MessageSquare,
   Send,
+  Layers,
+  Users,
 } from 'lucide-react';
 import {
   DOCUMENT_MOCKS,
@@ -25,6 +27,7 @@ import {
   LearningPath,
   MentorMode,
 } from '../../data/prabodhaData';
+import { ACADEMIC_STREAMS, STREAM_FLASHCARDS } from '../../data/streamsData';
 import {
   KNOWLEDGE_ARTICLES,
   KNOWLEDGE_GUIDES,
@@ -37,15 +40,19 @@ import { Button } from '../../components/ui/Button';
 import { Checkbox, Textarea } from '../../components/ui/FormControls';
 import { LearningConceptConnectionsSVG } from '../../components/svg/PrabodhaMotionSVGs';
 import { EmptyState } from '../../components/system/EmptyState';
+import { StreamContextBar } from '../components/StreamSelectorGrid';
+import { CommunityPreviewPanel } from '../components/CommunityPreviewPanel';
 
 type LearnTab =
   | 'articles'
   | 'courses'
   | 'videos'
   | 'guides'
+  | 'flashcards'
   | 'saved'
   | 'lesson'
-  | 'documents';
+  | 'documents'
+  | 'community';
 
 export const LearnScreen: React.FC = () => {
   const {
@@ -72,6 +79,7 @@ export const LearnScreen: React.FC = () => {
     isProAccess,
     freePromptsRemaining,
     openCheckout,
+    academicStream,
     showToast,
   } = useWorkspace();
 
@@ -98,6 +106,13 @@ export const LearnScreen: React.FC = () => {
   const [lessonAskInput, setLessonAskInput] = useState('');
   const [docAskInput, setDocAskInput] = useState('');
   const [activeInlineConvId, setActiveInlineConvId] = useState<string | null>(null);
+  const [flashIdx, setFlashIdx] = useState(0);
+  const [flashFlipped, setFlashFlipped] = useState(false);
+  const [notesSummary, setNotesSummary] = useState<string | null>(null);
+
+  const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
+  const streamCards = STREAM_FLASHCARDS.filter((c) => c.stream === academicStream);
+  const activeCard = streamCards[flashIdx % Math.max(1, streamCards.length)] ?? STREAM_FLASHCARDS[0];
 
   const askAiMentor = (
     opts: {
@@ -172,6 +187,8 @@ export const LearnScreen: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <StreamContextBar />
+
       {/* Personalized Recommendation Banner */}
       <Card variant="dark" padding="md" className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -251,9 +268,11 @@ export const LearnScreen: React.FC = () => {
             { id: 'courses', label: 'Courses', icon: <BookOpen className="w-3.5 h-3.5" /> },
             { id: 'videos', label: 'Videos', icon: <PlayCircle className="w-3.5 h-3.5" /> },
             { id: 'guides', label: 'Guides', icon: <Compass className="w-3.5 h-3.5" /> },
+            { id: 'flashcards', label: 'Flashcards', icon: <Layers className="w-3.5 h-3.5" /> },
             { id: 'saved', label: `Saved (${totalSaved})`, icon: <Bookmark className="w-3.5 h-3.5" /> },
             { id: 'lesson', label: 'Lesson Reader', icon: <Sparkles className="w-3.5 h-3.5" /> },
             { id: 'documents', label: 'Document Study', icon: <FileText className="w-3.5 h-3.5" /> },
+            { id: 'community', label: 'Community', icon: <Users className="w-3.5 h-3.5" /> },
           ]}
         />
       </div>
@@ -979,6 +998,27 @@ export const LearnScreen: React.FC = () => {
               onChange={(e) => setNotes(e.target.value)}
               hint="Saved locally in your session."
             />
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
+              leftIcon={<Sparkles className="w-3.5 h-3.5 text-[#8B2CF5]" />}
+              onClick={() => {
+                setNotesSummary(
+                  `Key Summary (${currentLessonState.title}): ${notes.slice(0, 120)}${
+                    notes.length > 120 ? '…' : ''
+                  } · Aligned to ${streamMeta.shortName} study goals.`
+                );
+                awardXp(10, 'Notes summarized');
+              }}
+            >
+              AI Summarize Notes (+10 XP)
+            </Button>
+            {notesSummary && (
+              <div className="p-3 rounded-[10px] bg-[#E8D5FF]/30 dark:bg-[#8B2CF5]/15 border border-[#8B2CF5]/25 text-xs text-[var(--text-primary)]">
+                {notesSummary}
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1149,6 +1189,60 @@ export const LearnScreen: React.FC = () => {
           </Card>
         </div>
       )}
+
+      {/* 8. FLASHCARDS & REVISION TAB */}
+      {tab === 'flashcards' && activeCard && (
+        <div className="max-w-2xl mx-auto space-y-5">
+          <div className="flex items-center justify-between">
+            <Badge tone="violet">{streamMeta.name} Flashcards</Badge>
+            <span className="font-mono text-xs text-[var(--text-muted)]">
+              Card {(flashIdx % streamCards.length) + 1} of {streamCards.length}
+            </span>
+          </div>
+
+          <Card
+            interactive
+            padding="lg"
+            onClick={() => setFlashFlipped((f) => !f)}
+            className="min-h-[220px] flex flex-col items-center justify-center text-center space-y-3 border-[#8B2CF5]/30"
+          >
+            <Badge tone={flashFlipped ? 'lime' : 'neutral'}>
+              {flashFlipped ? 'Answer' : `Question · ${activeCard.topic}`}
+            </Badge>
+            <p className="font-display font-semibold text-lg text-[var(--text-primary)] max-w-lg">
+              {flashFlipped ? activeCard.back : activeCard.front}
+            </p>
+            <span className="text-[11px] text-[var(--text-muted)]">Click card to flip</span>
+          </Card>
+
+          <div className="flex items-center justify-between">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setFlashIdx((i) => (i - 1 + streamCards.length) % streamCards.length);
+                setFlashFlipped(false);
+              }}
+            >
+              Previous Card
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                setFlashIdx((i) => (i + 1) % streamCards.length);
+                setFlashFlipped(false);
+                awardXp(5, 'Flashcard reviewed');
+              }}
+            >
+              Next Card (+5 XP)
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* 9. COMMUNITY & STUDY GROUPS (MODULE 12 EXPANSION PREVIEW) */}
+      {tab === 'community' && <CommunityPreviewPanel />}
     </div>
   );
 };

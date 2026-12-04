@@ -5,6 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { Card, Badge, Avatar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea, Switch, Select } from '../../components/ui/FormControls';
+import { StreamSelectorGrid } from '../components/StreamSelectorGrid';
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -17,6 +18,7 @@ export const SettingsScreen: React.FC = () => {
     openCheckout,
     authSession,
     signOut,
+    navigateTo,
   } = useWorkspace();
   const { theme, setTheme, reducedMotion, setReducedMotion } = useTheme();
 
@@ -198,6 +200,38 @@ export const SettingsScreen: React.FC = () => {
               {subscription ? 'Change Card / UPI' : 'Open Payment Checkout'}
             </Button>
           </div>
+
+          <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2 text-xs">
+            <div className="font-semibold text-[var(--text-primary)]">Payment History & Institutional Plans</div>
+            {subscription ? (
+              <div className="p-2.5 rounded-[9px] border border-[var(--border-subtle)] flex items-center justify-between">
+                <span>{subscription.tier === 'student' ? 'Student Pro (-30%)' : 'Pro Edition'} · {subscription.detail}</span>
+                <span className="font-mono text-[#10B981]">₹{subscription.amountPaid} · {subscription.date}</span>
+              </div>
+            ) : (
+              <div className="text-[var(--text-muted)]">No paid invoices recorded in this local session yet.</div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span className="text-[var(--text-muted)]">College & Institutional Cohort Licensing available on request.</span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigateTo('admin')}
+              >
+                Open Admin Console
+              </Button>
+            </div>
+          </div>
+        </Card>
+
+        <Card padding="lg" className="lg:col-span-2 space-y-4">
+          <div>
+            <h3 className="type-section-title text-[var(--text-primary)]">Academic Stream Switcher</h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Switch between CS, CA, Engineering, and Medical without losing skills, XP, or history.
+            </p>
+          </div>
+          <StreamSelectorGrid />
         </Card>
 
         <Card padding="lg" className="space-y-4">

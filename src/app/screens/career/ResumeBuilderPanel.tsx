@@ -42,6 +42,7 @@ export const ResumeBuilderPanel: React.FC = () => {
   const [template, setTemplate] = useState<ResumeTemplate>('ats-clean');
   const [tailorJobId, setTailorJobId] = useState<string>(JOB_OPPORTUNITIES[0].id);
   const [includeUnverified, setIncludeUnverified] = useState(false);
+  const [showCoverLetter, setShowCoverLetter] = useState(false);
 
   const activeVersion = VERSIONS.find((v) => v.id === versionId) ?? VERSIONS[0];
   const tailoredJob = JOB_OPPORTUNITIES.find((j) => j.id === tailorJobId) ?? JOB_OPPORTUNITIES[0];
@@ -191,6 +192,13 @@ export const ResumeBuilderPanel: React.FC = () => {
               Export ATS PDF
             </Button>
             <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() => setShowCoverLetter((v) => !v)}
+            >
+              {showCoverLetter ? 'Hide Cover Letter Draft' : 'Generate Cover Letter'}
+            </Button>
+            <Button
               variant="outline"
               className="w-full"
               leftIcon={<MessageSquare className="w-4 h-4" />}
@@ -312,6 +320,27 @@ export const ResumeBuilderPanel: React.FC = () => {
             ))}
           </div>
         </div>
+
+        <div className="p-3 rounded-lg bg-[#F8F8FA] border border-black/10 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-[#090511]">
+            <span>ATS Keyword Match & LinkedIn Headline Optimizer</span>
+            <span className="font-mono text-[#5B19C9]">{tailorScore}% ATS Fit</span>
+          </div>
+          <p className="text-[11px] text-[#3F3F46]">
+            Suggested LinkedIn Headline: <span className="font-semibold text-[#090511]">{profile.roleTitle} | {verifiedOrAssessedSkills.slice(0, 3).map((s) => s.name).join(' · ')}</span>
+          </p>
+        </div>
+
+        {showCoverLetter && (
+          <div className="p-3 rounded-lg bg-[#F3EEFF]/60 border border-[#8B2CF5]/25 space-y-1.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#5B19C9]">
+              Tailored Cover Letter ({tailoredJob.company})
+            </div>
+            <p className="text-xs text-[#27272A] leading-relaxed">
+              Dear {tailoredJob.company} Hiring Team, I am applying for the {tailoredJob.title} role. With {profile.experience} and verified capabilities in {tailoredJob.requiredSkills.slice(0, 3).join(', ')}, I have delivered {projects[0]?.title ?? 'production projects'} and am ready to contribute immediately. — {profile.name}
+            </p>
+          </div>
+        )}
 
         <div className="pt-3 border-t border-black/10 flex items-center justify-between text-[11px] text-[#666]">
           <span className="inline-flex items-center gap-1">

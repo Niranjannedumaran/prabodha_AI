@@ -1,15 +1,25 @@
 import React, { useState } from 'react';
 import { ClipboardCheck, Flag, CheckCircle2, AlertCircle, ArrowRight, MessageSquare } from 'lucide-react';
 import { ASSESSMENTS, AssessmentItem } from '../../data/prabodhaData';
+import { ACADEMIC_STREAMS, STREAM_ASSESSMENTS } from '../../data/streamsData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { ProFeatureTeaser } from '../components/ProFeatureTeaser';
+import { StreamContextBar } from '../components/StreamSelectorGrid';
 
 type Phase = 'home' | 'instructions' | 'active' | 'results';
 
 export const AssessmentScreen: React.FC = () => {
-  const { updateSkillLevel, navigateTo, askMentorAbout, isProAccess } = useWorkspace();
+  const {
+    updateSkillLevel,
+    navigateTo,
+    askMentorAbout,
+    isProAccess,
+    academicStream,
+    assessmentHistory,
+    recordAssessmentResult,
+  } = useWorkspace();
   const [phase, setPhase] = useState<Phase>('home');
   const [selectedAssessment, setSelectedAssessment] = useState<AssessmentItem>(ASSESSMENTS[0]);
   const [qIndex, setQIndex] = useState(0);
@@ -38,6 +48,7 @@ export const AssessmentScreen: React.FC = () => {
     } else {
       updateSkillLevel('react-arch', Math.max(72, score), 'Assessment supported');
     }
+    recordAssessmentResult(selectedAssessment.title, score);
     setPhase('results');
   };
 
@@ -240,15 +251,25 @@ export const AssessmentScreen: React.FC = () => {
     );
   }
 
+  const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
+  const streamAssessment = STREAM_ASSESSMENTS[academicStream];
+  const allAssessments = [streamAssessment, ...ASSESSMENTS];
+
   const homeGrid = (
     <div className="space-y-6">
+      <StreamContextBar />
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {ASSESSMENTS.map((item) => (
+        {allAssessments.map((item) => (
           <Card key={item.id} padding="lg" className="flex flex-col justify-between space-y-4">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Badge tone={item.status === 'recommended' ? 'lime' : 'violet'}>
-                  {item.status === 'recommended' ? 'Recommended Diagnostic' : 'Available'}
+                  {item.id === streamAssessment.id
+                    ? `${streamMeta.shortName} Stream Diagnostic`
+                    : item.status === 'recommended'
+                    ? 'Recommended Diagnostic'
+                    : 'Available'}
                 </Badge>
                 <span className="type-data text-xs text-[var(--text-muted)]">{item.illustrativeDuration}</span>
               </div>
@@ -272,6 +293,31 @@ export const AssessmentScreen: React.FC = () => {
           </Card>
         ))}
       </div>
+
+      {/* Assessment History */}
+      <Card padding="md" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="type-card-title text-[var(--text-primary)]">Assessment History & Analytics</h3>
+          <Badge tone="neutral">{assessmentHistory.length} Recorded</Badge>
+        </div>
+        <div className="space-y-2">
+          {assessmentHistory.map((h) => (
+            <div
+              key={h.id}
+              className="p-3 rounded-[10px] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs"
+            >
+              <div>
+                <span className="font-semibold text-[var(--text-primary)]">{h.title}</span>
+                <span className="text-[var(--text-muted)] ml-2 uppercase font-mono text-[10px]">{h.stream}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge tone={h.score >= 70 ? 'success' : 'warning'}>{h.score}%</Badge>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">{h.date}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 

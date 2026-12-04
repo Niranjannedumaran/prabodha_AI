@@ -24,6 +24,7 @@ import {
 } from '../data/careerStudioData';
 import type { HttpErrorCode } from '../components/system/ErrorPage';
 import type { ToastTone } from '../components/system/NotificationToast';
+import { ACADEMIC_STREAMS, AcademicStream } from '../data/streamsData';
 
 export type AppScreen =
   | 'overview'
@@ -39,10 +40,57 @@ export type AppScreen =
   | 'roadmap'
   | 'analytics'
   | 'profile'
+  | 'admin'
   | 'settings';
 
 export type AppMode = 'marketing' | 'auth' | 'app';
 export type PlanTier = 'free' | 'student' | 'pro';
+
+export interface GoalItem {
+  id: string;
+  title: string;
+  horizon: 'Short-Term' | 'Long-Term';
+  deadline: string;
+  done: boolean;
+}
+
+export interface WorkExperienceItem {
+  id: string;
+  role: string;
+  org: string;
+  period: string;
+  summary: string;
+}
+
+export interface CertificationItem {
+  id: string;
+  title: string;
+  issuer: string;
+  year: string;
+}
+
+export interface UploadedDocItem {
+  id: string;
+  name: string;
+  size: string;
+  uploadedAt: string;
+}
+
+export interface AssessmentHistoryItem {
+  id: string;
+  title: string;
+  score: number;
+  date: string;
+  stream: AcademicStream;
+}
+
+export interface InterviewHistoryItem {
+  id: string;
+  question: string;
+  type: string;
+  score: number;
+  date: string;
+}
 
 export interface AuthSession {
   name: string;
@@ -196,6 +244,25 @@ interface WorkspaceContextValue {
   toggleSaveResource: (resourceId: string) => void;
   readArticleIds: string[];
   markArticleRead: (articleId: string) => void;
+
+  academicStream: AcademicStream;
+  setAcademicStream: (stream: AcademicStream) => void;
+
+  goals: GoalItem[];
+  addGoal: (title: string, horizon: 'Short-Term' | 'Long-Term', deadline: string) => void;
+  toggleGoal: (id: string) => void;
+  workExperiences: WorkExperienceItem[];
+  addWorkExperience: (item: Omit<WorkExperienceItem, 'id'>) => void;
+  certifications: CertificationItem[];
+  addCertification: (item: Omit<CertificationItem, 'id'>) => void;
+  uploadedDocs: UploadedDocItem[];
+  addUploadedDoc: (name: string, size: string) => void;
+  assessmentHistory: AssessmentHistoryItem[];
+  recordAssessmentResult: (title: string, score: number) => void;
+  interviewHistory: InterviewHistoryItem[];
+  recordInterviewAttempt: (question: string, type: string, score: number) => void;
+  savedConvIds: string[];
+  toggleSaveConversation: (convId: string) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(undefined);
@@ -243,6 +310,14 @@ function loadSavedState(): {
   readArticleIds?: string[];
   completedPracticeIds?: string[];
   dailyBonusClaimed?: boolean;
+  academicStream?: AcademicStream;
+  goals?: GoalItem[];
+  workExperiences?: WorkExperienceItem[];
+  certifications?: CertificationItem[];
+  uploadedDocs?: UploadedDocItem[];
+  assessmentHistory?: AssessmentHistoryItem[];
+  interviewHistory?: InterviewHistoryItem[];
+  savedConvIds?: string[];
 } | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -318,6 +393,7 @@ function parseHashRoute(): {
       'roadmap',
       'analytics',
       'profile',
+      'admin',
       'settings',
     ];
     const targetScreen = valid.includes(seg) ? seg : 'overview';
@@ -379,6 +455,64 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [dailyBonusClaimed, setDailyBonusClaimed] = useState<boolean>(
     saved?.dailyBonusClaimed ?? false
   );
+  const [academicStream, setAcademicStreamState] = useState<AcademicStream>(
+    saved?.academicStream ?? 'cs'
+  );
+  const [goals, setGoals] = useState<GoalItem[]>(
+    saved?.goals ?? [
+      {
+        id: 'g-1',
+        title: 'Raise weakest capability above 75% via verified diagnostic',
+        horizon: 'Short-Term',
+        deadline: 'This Month',
+        done: false,
+      },
+      {
+        id: 'g-2',
+        title: 'Publish 3 evidence-backed deliverables in Portfolio & Resume',
+        horizon: 'Long-Term',
+        deadline: 'Q3 2027',
+        done: false,
+      },
+    ]
+  );
+  const [workExperiences, setWorkExperiences] = useState<WorkExperienceItem[]>(
+    saved?.workExperiences ?? [
+      {
+        id: 'wx-1',
+        role: 'Frontend Product Engineer',
+        org: 'TechFlow Systems',
+        period: '2024 – Present',
+        summary: 'Built accessible React & TypeScript product modules and design token systems.',
+      },
+      {
+        id: 'wx-2',
+        role: 'Engineering Intern',
+        org: 'CloudScale Labs',
+        period: '2023 (6 mos)',
+        summary: 'Delivered telemetry UI dashboards and reduced bundle load time by 22%.',
+      },
+    ]
+  );
+  const [certifications, setCertifications] = useState<CertificationItem[]>(
+    saved?.certifications ?? [
+      { id: 'cert-1', title: 'TypeScript & Web Accessibility Specialist', issuer: 'Prabodha Verified', year: '2026' },
+    ]
+  );
+  const [uploadedDocs, setUploadedDocs] = useState<UploadedDocItem[]>(
+    saved?.uploadedDocs ?? [
+      { id: 'doc-up-1', name: 'Alex_Rivera_Base_CV.pdf', size: '412 KB', uploadedAt: '2d ago' },
+    ]
+  );
+  const [assessmentHistory, setAssessmentHistory] = useState<AssessmentHistoryItem[]>(
+    saved?.assessmentHistory ?? [
+      { id: 'ah-1', title: 'React Component Architecture Baseline', score: 72, date: 'Nov 18', stream: 'cs' },
+    ]
+  );
+  const [interviewHistory, setInterviewHistory] = useState<InterviewHistoryItem[]>(
+    saved?.interviewHistory ?? []
+  );
+  const [savedConvIds, setSavedConvIds] = useState<string[]>(saved?.savedConvIds ?? []);
   const [conversations, setConversations] = useState<MentorConversation[]>(INITIAL_CONVERSATIONS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<ToastTone>('success');
@@ -420,6 +554,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           readArticleIds,
           completedPracticeIds,
           dailyBonusClaimed,
+          academicStream,
+          goals,
+          workExperiences,
+          certifications,
+          uploadedDocs,
+          assessmentHistory,
+          interviewHistory,
+          savedConvIds,
         })
       );
     } catch {
@@ -438,6 +580,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     readArticleIds,
     completedPracticeIds,
     dailyBonusClaimed,
+    academicStream,
+    goals,
+    workExperiences,
+    certifications,
+    uploadedDocs,
+    assessmentHistory,
+    interviewHistory,
+    savedConvIds,
   ]);
 
   const isProAccess = planTier === 'pro' || planTier === 'student';
@@ -1140,6 +1290,85 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     ]
   );
 
+  const setAcademicStream = useCallback(
+    (stream: AcademicStream) => {
+      setAcademicStreamState(stream);
+      const meta = ACADEMIC_STREAMS.find((s) => s.id === stream);
+      if (meta) {
+        setProfile((prev) => ({ ...prev, targetCareerId: meta.defaultCareerId }));
+        showToast(
+          `Switched academic stream to ${meta.name}. Existing skills & progress preserved.`,
+          'success'
+        );
+      }
+    },
+    [showToast]
+  );
+
+  const addGoal = useCallback(
+    (title: string, horizon: 'Short-Term' | 'Long-Term', deadline: string) => {
+      setGoals((prev) => [{ id: `g-${Date.now()}`, title, horizon, deadline, done: false }, ...prev]);
+      showToast('Goal added to your growth plan (+15 XP).', 'success');
+      setXp((x) => x + 15);
+    },
+    [showToast]
+  );
+
+  const toggleGoal = useCallback((id: string) => {
+    setGoals((prev) => prev.map((g) => (g.id === id ? { ...g, done: !g.done } : g)));
+  }, []);
+
+  const addWorkExperience = useCallback(
+    (item: Omit<WorkExperienceItem, 'id'>) => {
+      setWorkExperiences((prev) => [{ ...item, id: `wx-${Date.now()}` }, ...prev]);
+      showToast('Experience entry added to timeline.', 'success');
+    },
+    [showToast]
+  );
+
+  const addCertification = useCallback(
+    (item: Omit<CertificationItem, 'id'>) => {
+      setCertifications((prev) => [{ ...item, id: `cert-${Date.now()}` }, ...prev]);
+      showToast('Certification saved to profile (+25 XP).', 'success');
+      setXp((x) => x + 25);
+    },
+    [showToast]
+  );
+
+  const addUploadedDoc = useCallback(
+    (name: string, size: string) => {
+      setUploadedDocs((prev) => [
+        { id: `doc-up-${Date.now()}`, name, size, uploadedAt: 'Just now' },
+        ...prev,
+      ]);
+      showToast(`Uploaded ${name} locally.`, 'success');
+    },
+    [showToast]
+  );
+
+  const recordAssessmentResult = useCallback(
+    (title: string, score: number) => {
+      setAssessmentHistory((prev) => [
+        { id: `ah-${Date.now()}`, title, score, date: 'Today', stream: academicStream },
+        ...prev,
+      ]);
+    },
+    [academicStream]
+  );
+
+  const recordInterviewAttempt = useCallback((question: string, type: string, score: number) => {
+    setInterviewHistory((prev) => [
+      { id: `ih-${Date.now()}`, question, type, score, date: 'Today' },
+      ...prev,
+    ]);
+  }, []);
+
+  const toggleSaveConversation = useCallback((convId: string) => {
+    setSavedConvIds((prev) =>
+      prev.includes(convId) ? prev.filter((id) => id !== convId) : [...prev, convId]
+    );
+  }, []);
+
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   }, []);
@@ -1228,6 +1457,23 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         toggleSaveResource,
         readArticleIds,
         markArticleRead,
+        academicStream,
+        setAcademicStream,
+        goals,
+        addGoal,
+        toggleGoal,
+        workExperiences,
+        addWorkExperience,
+        certifications,
+        addCertification,
+        uploadedDocs,
+        addUploadedDoc,
+        assessmentHistory,
+        recordAssessmentResult,
+        interviewHistory,
+        recordInterviewAttempt,
+        savedConvIds,
+        toggleSaveConversation,
       }}
     >
       {children}

@@ -59,6 +59,8 @@ export const AnalyticsScreen: React.FC = () => {
     showToast,
     isProAccess,
     openCheckout,
+    assessmentHistory,
+    academicStream,
   } = useWorkspace();
   const isPro = isProAccess;
 
@@ -574,6 +576,46 @@ export const AnalyticsScreen: React.FC = () => {
           })}
         </div>
       </ChartContainer>
+
+      {/* Assessment Performance & Achievement Timeline (Module 11) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <ChartContainer
+          title="Assessment Performance Summary"
+          question="Recent stream-aware assessments and readiness scores"
+        >
+          <div className="space-y-2.5">
+            {assessmentHistory.map((item) => (
+              <div key={item.id} className="p-3 rounded-[10px] bg-[var(--bg-subtle)] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[var(--text-primary)] truncate">{item.title}</div>
+                  <div className="text-[11px] text-[var(--text-muted)] uppercase">{item.stream} · {item.date}</div>
+                </div>
+                <Badge tone={item.score >= 80 ? 'success' : 'violet'}>{item.score}%</Badge>
+              </div>
+            ))}
+          </div>
+        </ChartContainer>
+
+        <ChartContainer
+          title="Chronological Achievement Timeline"
+          question={`Verified growth milestones across ${academicStream.toUpperCase()} & career track`}
+        >
+          <div className="space-y-3">
+            {evidence.slice(0, 4).map((ev) => (
+              <div key={ev.id} className="flex items-start gap-3 pb-2.5 border-b border-[var(--border-subtle)] last:border-0">
+                <span className="w-2 h-2 rounded-full bg-[#8B2CF5] mt-1.5 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--text-primary)] truncate">{ev.title}</span>
+                    <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">{ev.date}</span>
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">{ev.type} · {ev.relatedSkill}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </ChartContainer>
+      </div>
     </div>
   );
 };
