@@ -17,7 +17,7 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { Button } from '../../components/ui/Button';
 import { DpdpNoticeModal, DPDP_NOTICE_VERSION, DATA_FIDUCIARY } from '../components/DpdpNoticeModal';
-import { Switch } from '../../components/ui/FormControls';
+import { TermsOfUseModal } from '../components/TermsOfUseModal';
 
 interface AuthSlide {
   id: string;
@@ -97,12 +97,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   }>({});
   const [dob, setDob] = useState('');
   const [consentService, setConsentService] = useState(false);
-  const [consentPersonalization, setConsentPersonalization] = useState(true);
-  const [consentAnalytics, setConsentAnalytics] = useState(true);
-  const [consentMarketing, setConsentMarketing] = useState(true);
   const [guardianConsent, setGuardianConsent] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
-  const [showOptionalConsents, setShowOptionalConsents] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
 
   useEffect(() => {
     setTab(initialTab);
@@ -185,10 +182,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             dob,
             purposes: {
               service: consentService,
-              personalization: consentPersonalization,
-              analytics: consentAnalytics,
-              marketing: consentMarketing,
+              personalization: null,
+              analytics: null,
+              communications: null,
             },
+            optionalConsentsNote: 'Managed post-signup in Settings → Privacy & Data',
             guardianConsent: isMinor ? guardianConsent : null,
             noticeVersion: DPDP_NOTICE_VERSION,
             consentedAt: new Date().toISOString(),
@@ -519,152 +517,93 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               )}
 
               {tab === 'signup' && !forgotMode && (
-                <div className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] overflow-hidden">
-                  {/* Header */}
-                  <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-[#8B2CF5]/12 flex items-center justify-center shrink-0">
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#8B2CF5]" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-[var(--text-primary)]">Privacy &amp; Consent</div>
-                        <div className="text-[10px] text-[var(--text-muted)] truncate">
-                          Digital Personal Data Protection Act, 2023
-                        </div>
-                      </div>
-                    </div>
-                    <span className="shrink-0 font-mono text-[9px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
-                      v{DPDP_NOTICE_VERSION}
-                    </span>
+                <div className="space-y-3">
+                  <div>
+                    <label
+                      htmlFor="auth-dob"
+                      className="block text-[11px] font-semibold text-[var(--text-primary)] mb-1"
+                    >
+                      Date of Birth <span className="text-[var(--status-error)]">*</span>
+                    </label>
+                    <input
+                      id="auth-dob"
+                      type="date"
+                      value={dob}
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={(e) => setDob(e.target.value)}
+                      aria-invalid={Boolean(errors.dob)}
+                      className="w-full h-9 px-3 rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+                    />
+                    {errors.dob && (
+                      <p role="alert" className="text-[11px] text-[var(--status-error)] mt-1">
+                        {errors.dob}
+                      </p>
+                    )}
                   </div>
 
-                  <div className="p-4 space-y-3.5">
-                    {/* DOB */}
-                    <div>
-                      <label
-                        htmlFor="auth-dob"
-                        className="block text-[11px] font-semibold text-[var(--text-primary)] mb-1"
-                      >
-                        Date of Birth <span className="text-[var(--status-error)]">*</span>
-                      </label>
-                      <input
-                        id="auth-dob"
-                        type="date"
-                        value={dob}
-                        max={new Date().toISOString().slice(0, 10)}
-                        onChange={(e) => setDob(e.target.value)}
-                        aria-invalid={Boolean(errors.dob)}
-                        className="w-full h-9 px-3 rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
-                      />
-                      {errors.dob && (
-                        <p role="alert" className="text-[11px] text-[var(--status-error)] mt-1">
-                          {errors.dob}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Required consent */}
-                    <label className="flex items-start gap-2.5 cursor-pointer rounded-[10px] border border-[#8B2CF5]/25 bg-[#8B2CF5]/5 px-3 py-2.5">
+                  {isMinor && (
+                    <label className="flex items-start gap-2.5 cursor-pointer rounded-[10px] border border-amber-500/30 bg-amber-500/5 px-3 py-2.5">
                       <input
                         type="checkbox"
-                        checked={consentService}
-                        onChange={(e) => setConsentService(e.target.checked)}
-                        aria-invalid={Boolean(errors.consent)}
-                        className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
+                        checked={guardianConsent}
+                        onChange={(e) => setGuardianConsent(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 accent-amber-500"
                       />
                       <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                        I agree to the <strong>Terms of Use</strong> and <strong>Privacy Notice</strong> of{' '}
-                        <strong>{DATA_FIDUCIARY}</strong>, and consent to processing of my name, email, date of
-                        birth and account data to provide my learning workspace.{' '}
-                        <strong className="text-[var(--text-primary)]">Required</strong>.
-                        {errors.consent && (
-                          <span role="alert" className="block text-[var(--status-error)] mt-1">
-                            {errors.consent}
+                        Parent/guardian has provided <strong>verifiable consent</strong> for this account
+                        (required under DPDP Act for users under 18).
+                        {errors.guardian && (
+                          <span role="alert" className="block text-amber-600 dark:text-amber-400 mt-1">
+                            {errors.guardian}
                           </span>
                         )}
                       </span>
                     </label>
+                  )}
 
-                    {/* Minor guardian consent */}
-                    {isMinor && (
-                      <label className="flex items-start gap-2.5 cursor-pointer rounded-[10px] border border-amber-500/30 bg-amber-500/5 px-3 py-2.5">
-                        <input
-                          type="checkbox"
-                          checked={guardianConsent}
-                          onChange={(e) => setGuardianConsent(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 accent-amber-500"
-                        />
-                        <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                          Parent/guardian has provided <strong>verifiable consent</strong> for this account
-                          (required under DPDP Act for users under 18).
-                          {errors.guardian && (
-                            <span role="alert" className="block text-amber-600 dark:text-amber-400 mt-1">
-                              {errors.guardian}
-                            </span>
-                          )}
-                        </span>
-                      </label>
-                    )}
-
-                    {/* Optional preferences disclosure */}
-                    <div className="rounded-[10px] border border-[var(--border-subtle)]">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={consentService}
+                      onChange={(e) => setConsentService(e.target.checked)}
+                      aria-invalid={Boolean(errors.consent)}
+                      className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
+                    />
+                    <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                      I agree to the{' '}
                       <button
                         type="button"
-                        onClick={() => setShowOptionalConsents((s) => !s)}
-                        aria-expanded={showOptionalConsents}
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setTermsOpen(true);
+                        }}
+                        className="font-medium text-[#8B2CF5] hover:underline"
                       >
-                        <span className="text-[11px] font-semibold text-[var(--text-primary)]">
-                          Optional preferences
-                          <span className="ml-1.5 font-normal text-[var(--text-muted)]">
-                            — on by default, change anytime
-                          </span>
-                        </span>
-                        <ChevronRight
-                          className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform ${
-                            showOptionalConsents ? 'rotate-90' : ''
-                          }`}
-                        />
+                        Terms of Use
                       </button>
-                      {showOptionalConsents && (
-                        <div className="px-3 pb-3 space-y-3 border-t border-[var(--border-subtle)] pt-3">
-                          <Switch
-                            checked={consentPersonalization}
-                            onChange={setConsentPersonalization}
-                            label="Personalization"
-                            description="Tailor learning paths, assessments and AI Mentor to my activity"
-                          />
-                          <Switch
-                            checked={consentAnalytics}
-                            onChange={setConsentAnalytics}
-                            label="Product analytics"
-                            description="Share anonymized usage data to improve the platform"
-                          />
-                          <Switch
-                            checked={consentMarketing}
-                            onChange={setConsentMarketing}
-                            label="Communications"
-                            description="Product updates and learning tips — withdraw anytime"
-                          />
-                        </div>
+                      {' '}and{' '}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setNoticeOpen(true);
+                        }}
+                        className="font-medium text-[#8B2CF5] hover:underline"
+                      >
+                        Privacy Notice
+                      </button>
+                      {' '}of <strong>{DATA_FIDUCIARY}</strong>, and consent to processing of my name, email,
+                      date of birth and account data to provide my learning workspace, under the DPDP Act, 2023.{' '}
+                      <strong className="text-[var(--text-primary)]">Required</strong>.
+                      {errors.consent && (
+                        <span role="alert" className="block text-[var(--status-error)] mt-1">
+                          {errors.consent}
+                        </span>
                       )}
-                    </div>
-
-                    {/* Footer links */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setNoticeOpen(true)}
-                        className="text-[11px] font-medium text-[#8B2CF5] hover:underline inline-flex items-center gap-1"
-                      >
-                        <ShieldCheck className="w-3 h-3" />
-                        Full Privacy Notice (v{DPDP_NOTICE_VERSION})
-                      </button>
-                      <span className="text-[10px] text-[var(--text-muted)]">
-                        Consent logged · Settings → Privacy &amp; Data
-                      </span>
-                    </div>
-                  </div>
+                    </span>
+                  </label>
                 </div>
               )}
 
@@ -741,6 +680,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       </div>
 
       <DpdpNoticeModal open={noticeOpen} onClose={() => setNoticeOpen(false)} />
+      <TermsOfUseModal open={termsOpen} onClose={() => setTermsOpen(false)} />
     </div>
   );
 };
