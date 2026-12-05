@@ -12,6 +12,7 @@ import {
   Mail,
   Sparkles,
   User,
+  ShieldCheck,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { Button } from '../../components/ui/Button';
@@ -84,7 +85,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
-  const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{
+    name?: string;
+    email?: string;
+    password?: string;
+    dob?: string;
+    consent?: string;
+    guardian?: string;
+  }>({});
+  const [dob, setDob] = useState('');
+  const [consentService, setConsentService] = useState(false);
+  const [consentMarketing, setConsentMarketing] = useState(false);
+  const [guardianConsent, setGuardianConsent] = useState(false);
 
   useEffect(() => {
     setTab(initialTab);
@@ -99,8 +111,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     return () => window.clearInterval(timer);
   }, [paused, shouldReduce]);
 
+  const ageYears = dob
+    ? (Date.now() - new Date(`${dob}T00:00:00`).getTime()) / (365.25 * 24 * 3600 * 1000)
+    : null;
+  const isMinor = ageYears !== null && ageYears >= 0 && ageYears < 18;
+
   const validate = (): boolean => {
-    const next: { name?: string; email?: string; password?: string } = {};
+    const next: {
+      name?: string;
+      email?: string;
+      password?: string;
+      dob?: string;
+      consent?: string;
+      guardian?: string;
+    } = {};
     if (tab === 'signup' && !forgotMode && name.trim().length < 2) {
       next.name = 'Enter your full name (at least 2 characters).';
     }
@@ -109,6 +133,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
     if (!forgotMode && password.length < 6) {
       next.password = 'Password must be at least 6 characters.';
+    }
+    if (tab === 'signup' && !forgotMode) {
+      if (!dob) {
+        next.dob = 'Date of birth is required for consent records under the DPDP Act.';
+      }
+      if (!consentService) {
+        next.consent = 'Please accept the Privacy Notice to create your account.';
+      }
+      if (isMinor && !guardianConsent) {
+        next.guardian = 'Users under 18 need verifiable parental/guardian consent.';
+      }
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -455,6 +490,93 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </div>
               )}
 
+              {tab === 'signup' && !forgotMode && (
+                <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5 space-y-3">
+                  <div className="flex items-center gap-1.5 type-label text-[var(--text-primary)]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#8B2CF5]" />
+                    Data Privacy Consent · DPDP Act, 2023
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="auth-dob"
+                      className="block text-[11px] font-semibold text-[var(--text-primary)] mb-1"
+                    >
+                      Date of Birth <span className="text-[var(--status-error)]">*</span>
+                    </label>
+                    <input
+                      id="auth-dob"
+                      type="date"
+                      value={dob}
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={(e) => setDob(e.target.value)}
+                      aria-invalid={Boolean(errors.dob)}
+                      className="w-full h-9 px-3 rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+                    />
+                    {errors.dob && (
+                      <p role="alert" className="text-[11px] text-[var(--status-error)] mt-1">
+                        {errors.dob}
+                      </p>
+                    )}
+                  </div>
+
+                  {isMinor && (
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={guardianConsent}
+                        onChange={(e) => setGuardianConsent(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
+                      />
+                      <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                        I confirm a parent or lawful guardian has reviewed this notice and provided{' '}
+                        <strong>verifiable consent</strong> for my account (required for users under 18 under
+                        the DPDP Act).
+                        {errors.guardian && (
+                          <span role="alert" className="block text-[var(--status-error)] mt-1">
+                            {errors.guardian}
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  )}
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={consentService}
+                      onChange={(e) => setConsentService(e.target.checked)}
+                      aria-invalid={Boolean(errors.consent)}
+                      className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
+                    />
+                    <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                      I agree to the <strong>Terms of Use</strong> and <strong>Privacy Notice</strong>, and I
+                      consent to Prabodha AI processing my name, email, date of birth and learning activity data
+                      to provide and personalize the service.{' '}
+                      <strong>Required</strong>.
+                      {errors.consent && (
+                        <span role="alert" className="block text-[var(--status-error)] mt-1">
+                          {errors.consent}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={consentMarketing}
+                      onChange={(e) => setConsentMarketing(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
+                    />
+                    <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                      Optional: send me product updates, new stream content and learning tips. I can withdraw this
+                      anytime in Settings → Data.
+                    </span>
+                  </label>
+                </div>
+              )}
+
               <Button
                 type="submit"
                 variant="primary"
@@ -480,6 +602,46 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </Button>
               )}
             </form>
+          )}
+
+          {!forgotMode && (
+            <details className="group rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs">
+              <summary className="cursor-pointer select-none px-4 py-3 flex items-center justify-between gap-2 font-semibold text-[var(--text-primary)] list-none">
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#8B2CF5]" />
+                  Your Data Rights · DPDP Act, 2023
+                </span>
+                <span className="text-[var(--text-muted)] text-[11px] group-open:hidden">Show</span>
+                <span className="text-[var(--text-muted)] text-[11px] hidden group-open:inline">Hide</span>
+              </summary>
+              <div className="px-4 pb-4 space-y-2.5 text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                <p>
+                  <strong className="text-[var(--text-primary)]">What we collect:</strong> name, email, date of
+                  birth, learning progress, assessment scores and documents you upload.
+                </p>
+                <p>
+                  <strong className="text-[var(--text-primary)]">Why:</strong> to provide the service, personalize
+                  learning paths, track progress and — only with separate consent — send updates.
+                </p>
+                <p>
+                  <strong className="text-[var(--text-primary)]">Retention:</strong> kept while your account is
+                  active; deleted on request, with backups purged within 30 days.
+                </p>
+                <p>
+                  <strong className="text-[var(--text-primary)]">Your rights:</strong> access, correction,
+                  erasure, grievance redressal and nomination — exercise them anytime via{' '}
+                  <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> or Settings → Data.
+                </p>
+                <p>
+                  <strong className="text-[var(--text-primary)]">Withdrawal:</strong> you may withdraw consent at
+                  any time; withdrawal does not affect processing already carried out lawfully.
+                </p>
+                <p>
+                  <strong className="text-[var(--text-primary)]">Children:</strong> accounts for users under 18
+                  require verifiable parental or guardian consent. Grievance Officer responds within 30 days.
+                </p>
+              </div>
+            </details>
           )}
 
           {!forgotMode && (
