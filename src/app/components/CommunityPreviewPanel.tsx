@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Flame,
@@ -22,11 +22,17 @@ interface CommunityPost {
   author: string;
   role: string;
   time: string;
-  channel: string;
+  target: string; // 'ch:<channelId>' or 'grp:<groupId>'
   content: string;
   likes: number;
   comments: number;
 }
+
+type CommunityView = { kind: 'channel' | 'group'; id: string };
+
+const chKey = (id: string) => `ch:${id}`;
+const grpKey = (id: string) => `grp:${id}`;
+const viewKey = (v: CommunityView) => (v.kind === 'channel' ? chKey(v.id) : grpKey(v.id));
 
 const AVATAR_COLORS = ['#8B2CF5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#EC4899'];
 const avatarColor = (name: string) => AVATAR_COLORS[name.charCodeAt(0) % AVATAR_COLORS.length];
@@ -56,10 +62,28 @@ const ONLINE_NOW = [
   { name: 'Karan Desai', status: 'Online' },
 ];
 
+const LIVE_SENDERS = [
+  { name: 'Priya Sharma', role: 'Lv 4 · 21d streak' },
+  { name: 'Arjun Mehta', role: 'Lv 3 · Exam track' },
+  { name: 'Sneha Kulkarni', role: 'Lv 5 · Top contributor' },
+  { name: 'Rohan Patel', role: 'Lv 3 · 6d streak' },
+  { name: 'Ananya Iyer', role: 'Lv 2 · New member' },
+  { name: 'Karan Desai', role: 'Lv 3 · Study buddy' },
+];
+
+const UnreadBadge: React.FC<{ count: number }> = ({ count }) => {
+  if (count <= 0) return null;
+  return (
+    <span className="ml-auto inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#EC4899] text-white text-[10px] font-bold">
+      {count > 9 ? '9+' : count}
+    </span>
+  );
+};
+
 export const CommunityPreviewPanel: React.FC = () => {
   const { academicStream, showToast, profile } = useWorkspace();
   const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
-  const [activeChannel, setActiveChannel] = useState('general');
+  const [view, setView] = useState<CommunityView>({ kind: 'channel', id: 'general' });
   const [joinedIds, setJoinedIds] = useState<string[]>(['cg-1']);
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [rsvpIds, setRsvpIds] = useState<string[]>([]);
@@ -67,6 +91,10 @@ export const CommunityPreviewPanel: React.FC = () => {
   const [query, setQuery] = useState('');
   const [reportTarget, setReportTarget] = useState<CommunityPost | null>(null);
   const [reportReason, setReportReason] = useState('');
+  const [livePosts, setLivePosts] = useState<CommunityPost[]>([]);
+  const [unread, setUnread] = useState<Record<string, number>>({});
+  const liveCounter = useRef(0);
+  const activeTargetRef = useRef('');
 
   const groups = useMemo(
     () => [
@@ -95,70 +123,195 @@ export const CommunityPreviewPanel: React.FC = () => {
     [streamMeta]
   );
 
-  const posts = useMemo<CommunityPost[]>(
+  const seedPosts = useMemo<CommunityPost[]>(
     () => [
+      // #general
       {
         id: 'p-1',
         author: 'Priya Sharma',
         role: 'Lv 4 · 21d streak',
         time: '2h ago',
-        channel: 'general',
+        target: chKey('general'),
         content: `Finished today's ${streamMeta.studyBlocks[0].focus} block — ${streamMeta.subjects[0]} flashcards done. Who's joining the evening revision circle?`,
         likes: 24,
         comments: 8,
-      },
-      {
-        id: 'p-2',
-        author: 'Arjun Mehta',
-        role: 'Lv 3 · Exam track',
-        time: '5h ago',
-        channel: 'study-groups',
-        content: `Stuck on ${streamMeta.recommendedTopics[0].title}. Any tips for answering ${streamMeta.subjects[1] ?? streamMeta.subjects[0]} questions at ${streamMeta.careerDirections[0]} level?`,
-        likes: 17,
-        comments: 12,
-      },
-      {
-        id: 'p-3',
-        author: 'Sneha Kulkarni',
-        role: 'Lv 5 · Top contributor',
-        time: '1d ago',
-        channel: 'mocks',
-        content: `Shared my ${streamMeta.sampleProjects[0].title} notes in the group — would love structured rubric feedback before I submit it to my portfolio.`,
-        likes: 41,
-        comments: 19,
       },
       {
         id: 'p-4',
         author: 'Rohan Patel',
         role: 'Lv 3 · 6d streak',
         time: '1d ago',
-        channel: 'general',
+        target: chKey('general'),
         content: `Mock score improved 12% this week. Consistency > intensity — whoever told me that was right.`,
         likes: 33,
         comments: 5,
       },
+      // #announcements
       {
         id: 'p-5',
         author: 'Ananya Iyer',
         role: 'Lv 2 · New member',
         time: '2d ago',
-        channel: 'announcements',
+        target: chKey('announcements'),
         content: `Just switched my stream to ${streamMeta.name}. The ${streamMeta.subjects[0]} study blocks are actually really well-paced — anyone else finding the ${streamMeta.studyBlocks[1]?.focus ?? 'revision'} blocks helpful?`,
         likes: 12,
         comments: 7,
+      },
+      // #study-groups
+      {
+        id: 'p-2',
+        author: 'Arjun Mehta',
+        role: 'Lv 3 · Exam track',
+        time: '5h ago',
+        target: chKey('groups'),
+        content: `Stuck on ${streamMeta.recommendedTopics[0].title}. Any tips for answering ${streamMeta.subjects[1] ?? streamMeta.subjects[0]} questions at ${streamMeta.careerDirections[0]} level?`,
+        likes: 17,
+        comments: 12,
+      },
+      // #mock-tests
+      {
+        id: 'p-3',
+        author: 'Sneha Kulkarni',
+        role: 'Lv 5 · Top contributor',
+        time: '1d ago',
+        target: chKey('mocks'),
+        content: `Shared my ${streamMeta.sampleProjects[0].title} notes in the group — would love structured rubric feedback before I submit it to my portfolio.`,
+        likes: 41,
+        comments: 19,
+      },
+      // Study group threads
+      {
+        id: 'g1-1',
+        author: 'Priya Sharma',
+        role: 'Lv 4 · 21d streak',
+        time: '1h ago',
+        target: grpKey('cg-1'),
+        content: `Daily check-in: today's focus was ${streamMeta.subjects[0]}. Post your 15-minute win below — no lurking!`,
+        likes: 18,
+        comments: 22,
+      },
+      {
+        id: 'g1-2',
+        author: 'Karan Desai',
+        role: 'Lv 3 · Study buddy',
+        time: '44m ago',
+        target: grpKey('cg-1'),
+        content: `Done — ${streamMeta.recommendedTopics[1]?.title ?? streamMeta.recommendedTopics[0].title} flashcards twice. The ${streamMeta.subjects[2] ?? streamMeta.subjects[0]} mnemonics actually stuck this time.`,
+        likes: 9,
+        comments: 3,
+      },
+      {
+        id: 'g2-1',
+        author: 'Sneha Kulkarni',
+        role: 'Lv 5 · Top contributor',
+        time: '3h ago',
+        target: grpKey('cg-2'),
+        content: `Mock test debrief thread: ${streamMeta.careerDirections[0]} pattern had heavy weightage on ${streamMeta.subjects[1] ?? streamMeta.subjects[0]}. Post your weak-topic breakdowns.`,
+        likes: 26,
+        comments: 14,
+      },
+      {
+        id: 'g2-2',
+        author: 'Arjun Mehta',
+        role: 'Lv 3 · Exam track',
+        time: '1h ago',
+        target: grpKey('cg-2'),
+        content: `My accuracy dropped on ${streamMeta.recommendedTopics[2]?.title ?? streamMeta.recommendedTopics[0].title} — 3 trap questions got me. Reviewing the error log tonight.`,
+        likes: 11,
+        comments: 6,
+      },
+      {
+        id: 'g3-1',
+        author: 'Ananya Iyer',
+        role: 'Lv 2 · New member',
+        time: '6h ago',
+        target: grpKey('cg-3'),
+        content: `For ${streamMeta.careerDirections[0]} aspirants: how are you balancing ${streamMeta.subjects[0]} depth vs breadth? I keep running out of time on PYQs.`,
+        likes: 15,
+        comments: 9,
+      },
+      {
+        id: 'g3-2',
+        author: 'Rohan Patel',
+        role: 'Lv 3 · 6d streak',
+        time: '2h ago',
+        target: grpKey('cg-3'),
+        content: `Breadth-first for ${streamMeta.subjects[0]}, then go deep on whatever the last 3 mocks flagged. Worked for me — 12% jump this month.`,
+        likes: 21,
+        comments: 4,
       },
     ],
     [streamMeta]
   );
 
   const [userPosts, setUserPosts] = useState<CommunityPost[]>([]);
-  const allPosts = [...userPosts, ...posts];
-  const channelPosts = allPosts.filter(
-    (p) => activeChannel === 'general' || p.channel === activeChannel
-  );
+  const activeTarget = viewKey(view);
+  activeTargetRef.current = activeTarget;
+  const allPosts = [...userPosts, ...livePosts, ...seedPosts];
+  const visiblePosts = allPosts.filter((p) => p.target === activeTarget);
   const filteredPosts = query.trim()
-    ? channelPosts.filter((p) => p.content.toLowerCase().includes(query.trim().toLowerCase()))
-    : channelPosts;
+    ? visiblePosts.filter((p) => p.content.toLowerCase().includes(query.trim().toLowerCase()))
+    : visiblePosts;
+
+  // Clear unread when a channel/group is opened
+  useEffect(() => {
+    setUnread((prev) => (prev[activeTarget] ? { ...prev, [activeTarget]: 0 } : prev));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTarget]);
+
+  // Reset simulated live traffic and seed unread badges per stream
+  useEffect(() => {
+    setLivePosts([]);
+    setUnread({
+      [chKey('announcements')]: 1,
+      [chKey('mocks')]: 2,
+      [grpKey('cg-2')]: 1,
+      [grpKey('cg-3')]: 1,
+    });
+  }, [academicStream]);
+
+  // Simulated incoming messages — bump unread badge on other channels/groups
+  const incomingPool = useMemo(
+    () => [
+      `Anyone else finding ${streamMeta.subjects[0]} PYQs harder this week?`,
+      `Just hit a ${streamMeta.studyBlocks[0].minutes}-minute focus block — ${streamMeta.subjects[1] ?? streamMeta.subjects[0]} revision done.`,
+      `Sharing my ${streamMeta.sampleProjects[0].title} outline — feedback welcome before I submit.`,
+      `Streak check! ${streamMeta.shortName} crew, who's still going at day 20+?`,
+      `The ${streamMeta.recommendedTopics[0].title} breakdown finally clicked for me.`,
+      `Mock score came in — posting my ${streamMeta.subjects[2] ?? streamMeta.subjects[0]} weak spots below.`,
+    ],
+    [streamMeta]
+  );
+
+  useEffect(() => {
+    const targets = [
+      ...CHANNELS.map((c) => chKey(c.id)),
+      ...groups.map((g) => grpKey(g.id)),
+    ];
+    const timer = window.setInterval(() => {
+      const sender = LIVE_SENDERS[liveCounter.current % LIVE_SENDERS.length];
+      liveCounter.current += 1;
+      const current = activeTargetRef.current;
+      const pool = targets.filter((t) => t !== current);
+      const target = pool[Math.floor(Math.random() * pool.length)] ?? targets[0];
+      const post: CommunityPost = {
+        id: `live-${Date.now()}-${liveCounter.current}`,
+        author: sender.name,
+        role: sender.role,
+        time: 'Just now',
+        target,
+        content: incomingPool[liveCounter.current % incomingPool.length],
+        likes: 0,
+        comments: 0,
+      };
+      setLivePosts((prev) => [post, ...prev]);
+      // bump unread unless it's the open conversation
+      if (target !== current) {
+        setUnread((u) => ({ ...u, [target]: (u[target] ?? 0) + 1 }));
+      }
+    }, 25000);
+    return () => window.clearInterval(timer);
+  }, [incomingPool, groups]);
 
   const events = useMemo(
     () => [
@@ -195,7 +348,13 @@ export const CommunityPreviewPanel: React.FC = () => {
     []
   );
 
-  const activeChannelMeta = CHANNELS.find((c) => c.id === activeChannel) ?? CHANNELS[0];
+  const activeGroup = view.kind === 'group' ? groups.find((g) => g.id === view.id) : null;
+  const activeChannelMeta = CHANNELS.find((c) => c.id === view.id);
+
+  const openView = (v: CommunityView) => {
+    setView(v);
+    setQuery('');
+  };
 
   const submitPost = () => {
     const text = postDraft.trim();
@@ -205,10 +364,10 @@ export const CommunityPreviewPanel: React.FC = () => {
         id: `up-${Date.now()}`,
         author: profile?.name
           ? `${profile.name.split(' ')[0]} ${profile.name.split(' ').slice(-1)[0]?.[0] ?? ''}.`
-          : 'You',
+        : 'You',
         role: 'You · just now',
         time: 'Just now',
-        channel: activeChannel,
+        target: activeTarget,
         content: text,
         likes: 0,
         comments: 0,
@@ -216,7 +375,12 @@ export const CommunityPreviewPanel: React.FC = () => {
       ...prev,
     ]);
     setPostDraft('');
-    showToast('Post shared with your stream community.', 'success');
+    showToast(
+      view.kind === 'group' && activeGroup
+        ? `Posted to ${activeGroup.name}.`
+        : `Posted to #${activeChannelMeta?.name ?? 'general'}.`,
+      'success'
+    );
   };
 
   return (
@@ -257,11 +421,12 @@ export const CommunityPreviewPanel: React.FC = () => {
             <div className="type-label text-[var(--text-muted)] px-2 pt-1 pb-1.5">Channels</div>
             {CHANNELS.map((ch) => {
               const Icon = ch.icon;
-              const active = activeChannel === ch.id;
+              const active = view.kind === 'channel' && view.id === ch.id;
+              const key = chKey(ch.id);
               return (
                 <button
                   key={ch.id}
-                  onClick={() => setActiveChannel(ch.id)}
+                  onClick={() => openView({ kind: 'channel', id: ch.id })}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] text-left transition-colors ${
                     active
                       ? 'bg-[#8B2CF5]/12 text-[var(--text-primary)]'
@@ -269,10 +434,11 @@ export const CommunityPreviewPanel: React.FC = () => {
                   }`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#8B2CF5]' : 'text-[var(--text-muted)]'}`} />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="text-xs font-semibold truncate">#{ch.name}</div>
                     <div className="text-[10px] text-[var(--text-muted)] truncate">{ch.desc}</div>
                   </div>
+                  <UnreadBadge count={unread[key] ?? 0} />
                 </button>
               );
             })}
@@ -285,25 +451,37 @@ export const CommunityPreviewPanel: React.FC = () => {
             </div>
             {groups.map((g) => {
               const joined = joinedIds.includes(g.id);
+              const key = grpKey(g.id);
+              const active = view.kind === 'group' && view.id === g.id;
               return (
                 <div
                   key={g.id}
-                  className="p-2.5 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-1.5"
+                  className={`rounded-[10px] border transition-colors ${
+                    active
+                      ? 'border-[#8B2CF5]/50 bg-[#8B2CF5]/8'
+                      : 'border-transparent bg-[var(--bg-subtle)] hover:border-[var(--border-strong)]'
+                  }`}
                 >
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#7CF5C8] shrink-0" />
-                    <span className="text-[11px] font-semibold text-[var(--text-primary)] leading-tight line-clamp-2">
-                      {g.name}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-[var(--text-muted)]">
-                      {g.members} members · {g.online} online
-                    </span>
+                  <button
+                    onClick={() => openView({ kind: 'group', id: g.id })}
+                    className="w-full text-left p-2.5 pb-1.5 space-y-1.5"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#7CF5C8] shrink-0" />
+                      <span className="text-[11px] font-semibold text-[var(--text-primary)] leading-tight line-clamp-2 flex-1">
+                        {g.name}
+                      </span>
+                      <UnreadBadge count={unread[key] ?? 0} />
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)]">
+                      {g.members} members · {g.online} online · {g.focus}
+                    </div>
+                  </button>
+                  <div className="px-2.5 pb-2">
                     <Button
                       size="sm"
                       variant={joined ? 'secondary' : 'primary'}
-                      className="!h-6 !px-2 !text-[10px]"
+                      className="w-full !h-6 !px-2 !text-[10px]"
                       onClick={() => {
                         setJoinedIds((prev) =>
                           prev.includes(g.id) ? prev.filter((x) => x !== g.id) : [...prev, g.id]
@@ -311,7 +489,7 @@ export const CommunityPreviewPanel: React.FC = () => {
                         showToast(joined ? `Left ${g.name}.` : `Joined ${g.name}!`, joined ? 'info' : 'success');
                       }}
                     >
-                      {joined ? 'Joined' : 'Join'}
+                      {joined ? 'Joined ✓' : 'Join Group'}
                     </Button>
                   </div>
                 </div>
@@ -320,21 +498,29 @@ export const CommunityPreviewPanel: React.FC = () => {
           </Card>
         </div>
 
-        {/* CENTER — feed */}
+        {/* CENTER — conversation */}
         <div className="lg:col-span-6 space-y-3 order-1 lg:order-2">
-          {/* Channel header */}
+          {/* Conversation header */}
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-2 min-w-0">
-              <Hash className="w-4 h-4 text-[#8B2CF5] shrink-0" />
+              {view.kind === 'channel' ? (
+                <Hash className="w-4 h-4 text-[#8B2CF5] shrink-0" />
+              ) : (
+                <Users className="w-4 h-4 text-[#8B2CF5] shrink-0" />
+              )}
               <span className="text-sm font-bold text-[var(--text-primary)] truncate">
-                {activeChannelMeta.name}
+                {view.kind === 'channel'
+                  ? activeChannelMeta?.name ?? 'general'
+                  : activeGroup?.name ?? 'Group'}
               </span>
               <span className="hidden sm:inline text-[11px] text-[var(--text-muted)] truncate">
-                — {activeChannelMeta.desc}
+                {view.kind === 'channel'
+                  ? `— ${activeChannelMeta?.desc ?? ''}`
+                  : `— ${activeGroup?.members ?? 0} members · ${activeGroup?.focus ?? ''}`}
               </span>
             </div>
             <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
-              {filteredPosts.length} posts
+              {filteredPosts.length} messages
             </span>
           </div>
 
@@ -346,7 +532,11 @@ export const CommunityPreviewPanel: React.FC = () => {
                 value={postDraft}
                 onChange={(e) => setPostDraft(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && submitPost()}
-                placeholder={`Message #${activeChannelMeta.name}…`}
+                placeholder={
+                  view.kind === 'group' && activeGroup
+                    ? `Message ${activeGroup.name}…`
+                    : `Message #${activeChannelMeta?.name ?? 'general'}…`
+                }
                 className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
               />
               <Button
@@ -356,15 +546,17 @@ export const CommunityPreviewPanel: React.FC = () => {
                 onClick={submitPost}
                 disabled={!postDraft.trim()}
               >
-                Post
+                Send
               </Button>
             </div>
           </Card>
 
-          {/* Posts */}
+          {/* Messages */}
           {filteredPosts.length === 0 && (
             <Card padding="md" className="text-center text-xs text-[var(--text-muted)]">
-              No posts in #{activeChannelMeta.name} yet — start the conversation.
+              {view.kind === 'group'
+                ? 'No messages in this group yet — start the conversation.'
+                : `No messages in #${activeChannelMeta?.name ?? 'general'} yet — start the conversation.`}
             </Card>
           )}
           {filteredPosts.map((p) => {
