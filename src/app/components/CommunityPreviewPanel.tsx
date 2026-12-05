@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Calendar,
   Flame,
@@ -71,12 +72,26 @@ const LIVE_SENDERS = [
   { name: 'Karan Desai', role: 'Lv 3 · Study buddy' },
 ];
 
+const spring = { type: 'spring', stiffness: 380, damping: 30 } as const;
+const fadeUp = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -6 },
+  transition: { duration: 0.22, ease: 'easeOut' as const },
+};
+
 const UnreadBadge: React.FC<{ count: number }> = ({ count }) => {
   if (count <= 0) return null;
   return (
-    <span className="ml-auto inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#EC4899] text-white text-[10px] font-bold">
+    <motion.span
+      key={count}
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      transition={spring}
+      className="ml-auto inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#EC4899] text-white text-[10px] font-bold"
+    >
       {count > 9 ? '9+' : count}
-    </span>
+    </motion.span>
   );
 };
 
@@ -416,7 +431,11 @@ export const CommunityPreviewPanel: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* LEFT RAIL — channels + groups */}
-        <div className="lg:col-span-3 space-y-4 order-2 lg:order-1">
+        <motion.div
+          {...fadeUp}
+          transition={{ ...fadeUp.transition, delay: 0.05 }}
+          className="lg:col-span-3 space-y-4 order-2 lg:order-1"
+        >
           <Card padding="sm" className="space-y-1">
             <div className="type-label text-[var(--text-muted)] px-2 pt-1 pb-1.5">Channels</div>
             {CHANNELS.map((ch) => {
@@ -424,9 +443,10 @@ export const CommunityPreviewPanel: React.FC = () => {
               const active = view.kind === 'channel' && view.id === ch.id;
               const key = chKey(ch.id);
               return (
-                <button
+                <motion.button
                   key={ch.id}
                   onClick={() => openView({ kind: 'channel', id: ch.id })}
+                  whileTap={{ scale: 0.98 }}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] text-left transition-colors ${
                     active
                       ? 'bg-[#8B2CF5]/12 text-[var(--text-primary)]'
@@ -439,7 +459,7 @@ export const CommunityPreviewPanel: React.FC = () => {
                     <div className="text-[10px] text-[var(--text-muted)] truncate">{ch.desc}</div>
                   </div>
                   <UnreadBadge count={unread[key] ?? 0} />
-                </button>
+                </motion.button>
               );
             })}
           </Card>
@@ -496,10 +516,15 @@ export const CommunityPreviewPanel: React.FC = () => {
               );
             })}
           </Card>
-        </div>
+        </motion.div>
 
         {/* CENTER — conversation */}
-        <div className="lg:col-span-6 space-y-3 order-1 lg:order-2">
+        <motion.div
+          key={activeTarget}
+          {...fadeUp}
+          transition={{ ...fadeUp.transition, delay: 0.1 }}
+          className="lg:col-span-6 space-y-3 order-1 lg:order-2"
+        >
           {/* Conversation header */}
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-2 min-w-0">
@@ -562,7 +587,14 @@ export const CommunityPreviewPanel: React.FC = () => {
           {filteredPosts.map((p) => {
             const liked = likedIds.includes(p.id);
             return (
-              <Card key={p.id} padding="md" className="space-y-2.5">
+              <motion.div
+                key={p.id}
+                layout
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={spring}
+              >
+              <Card padding="md" className="space-y-2.5">
                 <div className="flex items-start gap-3">
                   <Avatar name={p.author} size={34} />
                   <div className="min-w-0 flex-1">
@@ -575,7 +607,8 @@ export const CommunityPreviewPanel: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-4 pl-11 border-t border-[var(--border-subtle)] pt-2">
-                  <button
+                  <motion.button
+                    whileTap={{ scale: 0.8 }}
                     onClick={() =>
                       setLikedIds((prev) =>
                         prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id]
@@ -585,9 +618,17 @@ export const CommunityPreviewPanel: React.FC = () => {
                       liked ? 'text-[#EC4899]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current' : ''}`} />
+                    <motion.span
+                      key={liked ? 'liked' : 'unliked'}
+                      initial={{ scale: liked ? 1.6 : 1 }}
+                      animate={{ scale: 1 }}
+                      transition={spring}
+                      className="inline-flex"
+                    >
+                      <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current' : ''}`} />
+                    </motion.span>
                     {p.likes + (liked ? 1 : 0)}
-                  </button>
+                  </motion.button>
                   <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                     <MessageSquare className="w-3.5 h-3.5" />
                     {p.comments}
@@ -611,12 +652,17 @@ export const CommunityPreviewPanel: React.FC = () => {
                   </button>
                 </div>
               </Card>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
 
         {/* RIGHT RAIL — online, events, leaderboard */}
-        <div className="lg:col-span-3 space-y-4 order-3">
+        <motion.div
+          {...fadeUp}
+          transition={{ ...fadeUp.transition, delay: 0.15 }}
+          className="lg:col-span-3 space-y-4 order-3"
+        >
           <Card padding="sm" className="space-y-1">
             <div className="type-label text-[var(--text-muted)] px-2 pt-1 pb-1.5">
               Online — {streamMeta.shortName}
@@ -687,17 +733,29 @@ export const CommunityPreviewPanel: React.FC = () => {
               </div>
             ))}
           </Card>
-        </div>
+        </motion.div>
       </div>
 
       {/* Report / takedown modal */}
+      <AnimatePresence>
       {reportTarget && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+        >
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setReportTarget(null)}
           />
-          <div className="relative w-full max-w-md rounded-[16px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-5 space-y-4 shadow-floating">
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={spring}
+            className="relative w-full max-w-md rounded-[16px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-5 space-y-4 shadow-floating"
+          >
             <div>
               <h4 className="font-display font-bold text-base text-[var(--text-primary)]">
                 Report this post
@@ -753,9 +811,10 @@ export const CommunityPreviewPanel: React.FC = () => {
                 Submit Report
               </Button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };
