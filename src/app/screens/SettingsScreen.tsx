@@ -28,6 +28,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { ACADEMIC_STREAMS } from '../../data/streamsData';
 import { CAREER_ROLES } from '../../data/prabodhaData';
 import { exportFocusReminderICS, exportWorkspaceDataJSON, clearPrabodhaLocalData } from '../../utils/exportReport';
+import { DpdpNoticeModal, DATA_FIDUCIARY } from '../components/DpdpNoticeModal';
+import { TermsOfUseModal } from '../components/TermsOfUseModal';
 import { Avatar, Badge, Card, Tabs } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Input, Switch, Select } from '../../components/ui/FormControls';
@@ -113,6 +115,7 @@ export const SettingsScreen: React.FC = () => {
   );
   const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' });
   const [passwordError, setPasswordError] = useState('');
+  const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
 
   const targetRole = CAREER_ROLES.find((r) => r.id === profile.targetCareerId)?.title ?? profile.roleTitle;
   const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream);
@@ -715,6 +718,49 @@ export const SettingsScreen: React.FC = () => {
               </Button>
             </Card>
 
+            <Card padding="lg" className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-[12px] bg-[#8B2CF5]/15 text-[#8B2CF5] grid place-items-center">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="type-section-title text-[var(--text-primary)]">Legal & Grievance</h3>
+                  <p className="text-xs text-[var(--text-muted)]">{DATA_FIDUCIARY} · Incorporated in India</p>
+                </div>
+              </div>
+              <div className="space-y-2 text-xs text-[var(--text-secondary)]">
+                <div className="p-2.5 rounded-[9px] bg-[var(--bg-subtle)]">
+                  <span className="font-semibold text-[var(--text-primary)]">Grievance Officer:</span> Data Protection
+                  Cell · <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> — acknowledged within
+                  24h, resolved within 30 days (DPDP Act, 2023).
+                </div>
+                <div className="p-2.5 rounded-[9px] bg-[var(--bg-subtle)]">
+                  <span className="font-semibold text-[var(--text-primary)]">Content reports & takedown:</span> Use the
+                  Report button on community posts or email{' '}
+                  <span className="text-[#8B2CF5] font-medium">legal@prabodha.ai</span>. Valid court orders are actioned
+                  within 36 hours (IT Rules, 2021).
+                </div>
+                <div className="p-2.5 rounded-[9px] bg-[var(--bg-subtle)]">
+                  <span className="font-semibold text-[var(--text-primary)]">Copyright complaints:</span> All platform
+                  content is original or licensed. Report infringement to{' '}
+                  <span className="text-[#8B2CF5] font-medium">legal@prabodha.ai</span> with the work and URL.
+                </div>
+                <div className="p-2.5 rounded-[9px] bg-[var(--bg-subtle)]">
+                  <span className="font-semibold text-[var(--text-primary)]">Security:</span> Suspected vulnerabilities
+                  or data breaches: <span className="text-[#8B2CF5] font-medium">security@prabodha.ai</span>. Incidents
+                  are reported to CERT-In within mandated timelines.
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button size="sm" variant="secondary" onClick={() => setLegalModal('terms')}>
+                  Terms of Use
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setLegalModal('privacy')}>
+                  Privacy Notice (DPDP)
+                </Button>
+              </div>
+            </Card>
+
             <Card padding="lg" className="space-y-4 border-[#EF4444]/40">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-[12px] bg-[#EF4444]/15 text-[#DC2626] grid place-items-center">
@@ -732,6 +778,9 @@ export const SettingsScreen: React.FC = () => {
           </div>
         </div>
       )}
+
+      <TermsOfUseModal open={legalModal === 'terms'} onClose={() => setLegalModal(null)} />
+      <DpdpNoticeModal open={legalModal === 'privacy'} onClose={() => setLegalModal(null)} />
     </div>
   );
 };

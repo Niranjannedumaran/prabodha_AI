@@ -19,6 +19,7 @@ import {
   Send,
   Layers,
   Users,
+  Info,
 } from 'lucide-react';
 import {
   DocumentMock,
@@ -871,6 +872,14 @@ export const LearnScreen: React.FC = () => {
             <StreamConceptMap />
             <p className="text-[11px] text-[var(--text-muted)]">
               How {streamMeta.subjects.slice(0, 4).join(', ')} feed your recommended topics and career directions.
+            </p>
+          </Card>
+
+          <Card padding="sm" className="flex items-start gap-2.5 border-[var(--border-subtle)]">
+            <Info className="w-4 h-4 text-[var(--text-muted)] shrink-0 mt-0.5" />
+            <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+              <span className="font-semibold text-[var(--text-secondary)]">Disclaimer: </span>
+              {streamMeta.disclaimer}
             </p>
           </Card>
         </div>

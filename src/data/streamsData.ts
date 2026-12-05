@@ -45,6 +45,7 @@ export interface StreamMeta {
   recommendedTopics: { title: string; duration: string; tag: string }[];
   studyBlocks: { day: string; focus: string; minutes: number }[];
   sampleProjects: { title: string; level: string; outcome: string }[];
+  disclaimer: string;
 }
 
 export const ACADEMIC_STREAMS: StreamMeta[] = [
@@ -84,6 +85,8 @@ export const ACADEMIC_STREAMS: StreamMeta[] = [
       { title: 'Board Meeting Minutes & Resolutions File', level: 'CS Executive', outcome: 'SS-1 Compliant Minutes Pack' },
       { title: 'Annual ROC Compliance Calendar', level: 'CS Professional', outcome: 'AOC-4 / MGT-7 Filing Tracker' },
     ],
+    disclaimer:
+      'Educational content only — not legal, tax or investment advice. For filings or opinions on specific matters, consult a practicing Company Secretary or advocate.',
   },
   {
     id: 'ca',
@@ -120,6 +123,8 @@ export const ACADEMIC_STREAMS: StreamMeta[] = [
       { title: 'Ind AS Consolidation Casebook', level: 'CA Final', outcome: 'Balance Sheet Elimination Workpaper' },
       { title: 'GST ITC Reconciliation Audit', level: 'CA Inter', outcome: 'GSTR-2B vs Books Variance Report' },
     ],
+    disclaimer:
+      'Educational content only — not tax, audit or financial advice. For opinions on specific engagements, consult a practicing Chartered Accountant.',
   },
   {
     id: 'engineering',
@@ -156,6 +161,8 @@ export const ACADEMIC_STREAMS: StreamMeta[] = [
       { title: 'PID Thermal Control Loop Simulation', level: 'Intermediate', outcome: 'Step-Response & Stability Report' },
       { title: '20-Year GATE Core PYQ Mastery Matrix', level: 'Advanced', outcome: 'Error-Log & Accuracy Calibration' },
     ],
+    disclaimer:
+      'Educational practice content only — exam preparation aid, not a guarantee of GATE/JEE selection or scores.',
   },
   {
     id: 'medical',
@@ -192,6 +199,8 @@ export const ACADEMIC_STREAMS: StreamMeta[] = [
       { title: 'High-Yield Clinical Vignette Case Log', level: 'Clinical', outcome: '50 Structured Differential Diagnoses' },
       { title: 'Antimicrobial Spectrum Quick Reference', level: 'Foundational', outcome: 'Organism-to-First-Line Matrix' },
     ],
+    disclaimer:
+      'Educational content only — NOT medical advice, diagnosis or treatment. Never use this for clinical decisions; consult a registered medical practitioner.',
   },
 ];
 

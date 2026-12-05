@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { PlanTier, SubscriptionRecord, useWorkspace } from '../../context/WorkspaceContext';
+import { DATA_FIDUCIARY } from './DpdpNoticeModal';
 import { Badge } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 
@@ -371,7 +372,7 @@ export const UpgradeCheckoutModal: React.FC = () => {
                 <div className="flex justify-between pt-2 border-t border-[var(--border-subtle)]">
                   <span className="text-[var(--text-muted)]">Amount Paid</span>
                   <span className="font-mono font-bold text-sm text-[var(--text-primary)]">
-                    ₹{receipt.amountPaid} / mo
+                    ₹{receipt.amountPaid} / mo (incl. GST)
                   </span>
                 </div>
               </div>
@@ -431,7 +432,7 @@ export const UpgradeCheckoutModal: React.FC = () => {
                   <div className="mt-1 flex items-baseline gap-1.5 font-mono">
                     <span className="text-base font-bold text-[var(--text-primary)]">₹{STUDENT_PRICE}</span>
                     <span className="text-[11px] line-through text-[var(--text-muted)]">₹{PRO_PRICE}</span>
-                    <span className="text-[10px] text-[var(--text-muted)]">/mo</span>
+                    <span className="text-[10px] text-[var(--text-muted)]">/mo incl. GST</span>
                   </div>
                 </button>
 
@@ -452,7 +453,7 @@ export const UpgradeCheckoutModal: React.FC = () => {
                   </div>
                   <div className="mt-1 flex items-baseline gap-1 font-mono">
                     <span className="text-base font-bold text-[var(--text-primary)]">₹{PRO_PRICE}</span>
-                    <span className="text-[10px] text-[var(--text-muted)]">/mo</span>
+                    <span className="text-[10px] text-[var(--text-muted)]">/mo incl. GST</span>
                   </div>
                 </button>
               </div>
@@ -732,6 +733,11 @@ export const UpgradeCheckoutModal: React.FC = () => {
                 <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                   <ShieldCheck className="w-4 h-4 text-[#10B981]" />
                   <span>Instant local checkout simulation · Unlocks UI +200 XP</span>
+                </div>
+                <div className="text-[10px] leading-relaxed text-[var(--text-muted)] text-center sm:text-right">
+                  Price includes GST · Auto-renews monthly via UPI AutoPay / card mandate (pre-debit
+                  notification sent in advance) · Cancel anytime in Settings → Account &amp; Billing. By paying
+                  you agree to the Terms of Use and Privacy Notice of {DATA_FIDUCIARY}.
                 </div>
                 <Button
                   type="submit"

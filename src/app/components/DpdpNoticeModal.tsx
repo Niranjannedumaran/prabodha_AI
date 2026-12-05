@@ -153,7 +153,9 @@ export const DpdpNoticeModal: React.FC<{ open: boolean; onClose: () => void }> =
           <Section title="10 · Grievance Officer">
             <p>
               <strong>Grievance Officer:</strong> Data Protection Cell, {DATA_FIDUCIARY} ·{' '}
-              <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> · We acknowledge grievances
+              <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> (privacy) ·{' '}
+              <span className="text-[#8B2CF5] font-medium">legal@prabodha.ai</span> (grievance &amp; legal) · We
+              acknowledge grievances
               within 24 hours and resolve them within 30 days. You may also escalate to the Data Protection Board
               of India.
             </p>

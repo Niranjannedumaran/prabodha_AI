@@ -349,6 +349,25 @@ export const Footer: React.FC<{
             <ArrowUp className="w-3.5 h-3.5" />
           </motion.button>
         </div>
+
+        {/* Legal & grievance links */}
+        <div className="pt-5 mt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#8E8E93]">
+          <span>All prices include GST · Grievance Officer responds within 30 days</span>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <a href="mailto:legal@prabodha.ai" className="hover:text-white transition-colors">
+              Terms of Use
+            </a>
+            <a href="mailto:privacy@prabodha.ai" className="hover:text-white transition-colors">
+              Privacy Notice
+            </a>
+            <a href="mailto:legal@prabodha.ai?subject=Content%20Report%20%2F%20Takedown" className="hover:text-white transition-colors">
+              Report Content
+            </a>
+            <a href="mailto:security@prabodha.ai" className="hover:text-white transition-colors">
+              Security
+            </a>
+          </div>
+        </div>
       </div>
     </footer>
   );

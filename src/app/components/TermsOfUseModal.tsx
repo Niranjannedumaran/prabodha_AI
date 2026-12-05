@@ -85,13 +85,17 @@ export const TermsOfUseModal: React.FC<{ open: boolean; onClose: () => void }> =
               <li>Do not scrape, reverse-engineer, overload or interfere with the Service.</li>
               <li>Do not upload unlawful, infringing or harmful content.</li>
               <li>Do not share account credentials or resell access.</li>
+              <li>Do not use the Service to promise or guarantee exam results, selections, jobs or income.</li>
             </ul>
           </Section>
 
           <Section title="4 · Subscriptions & billing">
             <p>
-              Free and paid plans are described at checkout. Paid subscriptions renew as disclosed and may be
-              cancelled anytime; refunds follow the policy shown at purchase. Prices may change with notice.
+              Free and paid plans are described at checkout. All displayed prices are{' '}
+              <strong>inclusive of GST</strong>. Paid subscriptions renew monthly through UPI AutoPay or a card
+              mandate; we send a pre-debit notification before each renewal as required by RBI recurring payment
+              directions. You may cancel anytime from <strong>Settings → Account &amp; Billing</strong> — cancellation
+              stops future renewals. Refunds, if any, are handled as required by applicable law.
             </p>
           </Section>
 
