@@ -80,14 +80,36 @@ const CHANNELS = [
   { id: 'mocks', name: 'mock-tests', icon: Flame, desc: 'Timed practice' },
 ];
 
-const ONLINE_NOW = [
-  { name: 'Priya Sharma', status: 'Studying now' },
-  { name: 'Arjun Mehta', status: 'In mock test' },
-  { name: 'Sneha Kulkarni', status: 'Online' },
-  { name: 'Rohan Patel', status: 'Online' },
-  { name: 'Ananya Iyer', status: 'Studying now' },
-  { name: 'Karan Desai', status: 'Online' },
+interface Member {
+  id: string;
+  name: string;
+  role: string;
+  status: 'online' | 'studying' | 'idle' | 'away';
+  mutual?: string;
+}
+
+// Full community member directory — searchable in the right rail
+const MEMBERS: Member[] = [
+  { id: 'priya', name: 'Priya Sharma', role: 'Lv 4 · 21d streak', status: 'online', mutual: '3 mutual groups' },
+  { id: 'arjun', name: 'Arjun Mehta', role: 'Lv 3 · Exam track', status: 'online', mutual: '2 mutual groups' },
+  { id: 'sneha', name: 'Sneha Kulkarni', role: 'Lv 5 · Top contributor', status: 'studying', mutual: '4 mutual groups' },
+  { id: 'rohan', name: 'Rohan Patel', role: 'Lv 3 · 6d streak', status: 'idle', mutual: '1 mutual group' },
+  { id: 'ananya', name: 'Ananya Iyer', role: 'Lv 2 · New member', status: 'online', mutual: '2 mutual groups' },
+  { id: 'karan', name: 'Karan Desai', role: 'Lv 3 · Study buddy', status: 'online', mutual: '2 mutual groups' },
+  { id: 'meera', name: 'Meera Nair', role: 'Lv 2 · New member', status: 'idle', mutual: '1 mutual group' },
+  { id: 'vikram', name: 'Vikram Reddy', role: 'Lv 4 · Mentor track', status: 'studying', mutual: '3 mutual groups' },
+  { id: 'ishita', name: 'Ishita Rao', role: 'Lv 5 · Top contributor', status: 'online', mutual: '2 mutual groups' },
+  { id: 'dev', name: 'Dev Patel', role: 'Lv 2 · New member', status: 'away', mutual: '1 mutual group' },
+  { id: 'navya', name: 'Navya Iyer', role: 'Lv 3 · Exam track', status: 'studying', mutual: '2 mutual groups' },
+  { id: 'aditya', name: 'Aditya Kumar', role: 'Lv 1 · New member', status: 'online', mutual: '0 mutual groups' },
 ];
+
+const STATUS_META: Record<Member['status'], { label: string; dot: string }> = {
+  online: { label: 'Online', dot: 'bg-[#7CF5C8]' },
+  studying: { label: 'Studying now', dot: 'bg-[#8B2CF5]' },
+  idle: { label: 'Idle', dot: 'bg-[#F59E0B]' },
+  away: { label: 'Away', dot: 'bg-[var(--text-muted)]' },
+};
 
 const DM_CONTACTS = [
   { id: 'priya', name: 'Priya Sharma', status: 'online', role: 'Lv 4 · 21d streak' },
@@ -171,6 +193,8 @@ export const CommunityPreviewPanel: React.FC = () => {
   );
   const [tickState, setTickState] = useState<Record<string, 'sent' | 'delivered' | 'read'>>({});
   const [typingName, setTypingName] = useState<string | null>(null);
+  const [pendingSent, setPendingSent] = useState<string[]>([]);
+  const [memberQuery, setMemberQuery] = useState('');
   const liveCounter = useRef(0);
   const activeTargetRef = useRef('');
 
@@ -532,9 +556,15 @@ export const CommunityPreviewPanel: React.FC = () => {
 
   const acceptFriend = (req: FriendRequest) => {
     setFriendRequests((prev) => prev.filter((r) => r.id !== req.id));
+    const member = MEMBERS.find((m) => m.id === req.id);
     setDmContacts((prev) => [
       ...prev,
-      { id: req.id, name: req.name, status: 'online', role: 'Lv 2 · New member' },
+      {
+        id: req.id,
+        name: req.name,
+        status: member?.status === 'online' ? 'online' : 'last seen recently',
+        role: member?.role ?? 'Lv 2 · New member',
+      },
     ]);
     showToast(`You're now friends with ${req.name} — say hello!`, 'success');
     openView({ kind: 'dm', id: req.id });
@@ -544,6 +574,41 @@ export const CommunityPreviewPanel: React.FC = () => {
     setFriendRequests((prev) => prev.filter((r) => r.id !== req.id));
     showToast(`Declined friend request from ${req.name}.`, 'info');
   };
+
+  const sendFriendRequest = (m: Member) => {
+    if (pendingSent.includes(m.id)) return;
+    setPendingSent((prev) => [...prev, m.id]);
+    showToast(`Friend request sent to ${m.name}.`, 'success');
+    // Simulate the member accepting after a realistic delay
+    window.setTimeout(() => {
+      setPendingSent((prev) => prev.filter((id) => id !== m.id));
+      setDmContacts((prev) =>
+        prev.some((c) => c.id === m.id)
+          ? prev
+          : [
+              ...prev,
+              {
+                id: m.id,
+                name: m.name,
+                status: m.status === 'online' ? 'online' : 'last seen recently',
+                role: m.role,
+              },
+            ]
+      );
+      setUnread((u) => ({ ...u, [dmKey(m.id)]: (u[dmKey(m.id)] ?? 0) + 1 }));
+      showToast(`${m.name} accepted your friend request — you can message them now.`, 'success');
+    }, 6000 + Math.random() * 6000);
+  };
+
+  const isFriend = (id: string) => dmContacts.some((c) => c.id === id);
+
+  const filteredMembers = useMemo(() => {
+    const q = memberQuery.trim().toLowerCase();
+    if (!q) return MEMBERS;
+    return MEMBERS.filter(
+      (m) => m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q)
+    );
+  }, [memberQuery]);
 
   const createRoom = () => {
     const name = roomDraft.name.trim();
@@ -1119,23 +1184,78 @@ export const CommunityPreviewPanel: React.FC = () => {
           transition={{ ...fadeUp.transition, delay: 0.15 }}
           className="lg:col-span-3 space-y-4 order-3"
         >
-          <Card padding="sm" className="space-y-1">
-            <div className="type-label text-[var(--text-muted)] px-2 pt-1 pb-1.5">
-              Online — {streamMeta.shortName}
+          {/* Members directory — searchable, with friend/message actions */}
+          <Card padding="sm" className="space-y-2">
+            <div className="flex items-center justify-between px-2 pt-1">
+              <div className="type-label text-[var(--text-muted)]">Members</div>
+              <Badge tone="violet">{filteredMembers.length}</Badge>
             </div>
-            {ONLINE_NOW.map((m) => (
-              <div key={m.name} className="flex items-center gap-2.5 px-2 py-1.5 rounded-[8px] hover:bg-[var(--bg-subtle)]">
-                <div className="relative">
-                  <Avatar name={m.name} size={26} />
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#7CF5C8] border-2 border-[var(--bg-elevated)]" />
+            <div className="relative px-1">
+              <Search className="w-3 h-3 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                value={memberQuery}
+                onChange={(e) => setMemberQuery(e.target.value)}
+                placeholder="Search members…"
+                className="w-full h-8 pl-8 pr-3 rounded-[9px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-[11px] text-[var(--text-primary)]"
+              />
+            </div>
+            <div className="max-h-72 overflow-y-auto space-y-0.5 -mx-1 px-1 pb-1">
+              {filteredMembers.length === 0 && (
+                <div className="px-2 py-3 text-center text-[10px] text-[var(--text-muted)]">
+                  No members match "{memberQuery}"
                 </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">{m.name}</div>
-                  <div className="text-[9px] text-[var(--text-muted)] truncate">{m.status}</div>
-                </div>
-              </div>
-            ))}
-            <div className="px-2 pt-1 text-[10px] text-[var(--text-muted)]">+ 1,278 more online</div>
+              )}
+              {filteredMembers.map((m) => {
+                const friend = isFriend(m.id);
+                const pending = pendingSent.includes(m.id);
+                const status = STATUS_META[m.status];
+                return (
+                  <div
+                    key={m.id}
+                    className="flex items-center gap-2.5 px-2 py-1.5 rounded-[9px] hover:bg-[var(--bg-subtle)] transition-colors"
+                  >
+                    <div className="relative shrink-0">
+                      <Avatar name={m.name} size={30} />
+                      <span
+                        className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[var(--bg-elevated)] ${status.dot}`}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                        {m.name}
+                      </div>
+                      <div className="text-[9px] text-[var(--text-muted)] truncate">
+                        {status.label} · {m.role}
+                      </div>
+                    </div>
+                    {friend ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="!h-6 !px-2 !text-[10px] shrink-0"
+                        onClick={() => openView({ kind: 'dm', id: m.id })}
+                      >
+                        <MessageCircle className="w-3 h-3" /> Chat
+                      </Button>
+                    ) : pending ? (
+                      <span className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-[7px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-muted)]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] animate-pulse" />
+                        Pending
+                      </span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="!h-6 !px-2 !text-[10px] shrink-0"
+                        onClick={() => sendFriendRequest(m)}
+                      >
+                        <UserPlus className="w-3 h-3" /> Add
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </Card>
 
           <Card padding="sm" className="space-y-2">
