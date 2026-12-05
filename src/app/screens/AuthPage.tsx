@@ -97,9 +97,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   }>({});
   const [dob, setDob] = useState('');
   const [consentService, setConsentService] = useState(false);
-  const [consentPersonalization, setConsentPersonalization] = useState(false);
-  const [consentAnalytics, setConsentAnalytics] = useState(false);
-  const [consentMarketing, setConsentMarketing] = useState(false);
+  const [consentPersonalization, setConsentPersonalization] = useState(true);
+  const [consentAnalytics, setConsentAnalytics] = useState(true);
+  const [consentMarketing, setConsentMarketing] = useState(true);
   const [guardianConsent, setGuardianConsent] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [showOptionalConsents, setShowOptionalConsents] = useState(false);
@@ -617,7 +617,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         <span className="text-[11px] font-semibold text-[var(--text-primary)]">
                           Optional preferences
                           <span className="ml-1.5 font-normal text-[var(--text-muted)]">
-                            — off by default, change anytime
+                            — on by default, change anytime
                           </span>
                         </span>
                         <ChevronRight
