@@ -5,6 +5,9 @@ import { Button } from '../../components/ui/Button';
 
 export const DPDP_NOTICE_VERSION = '2.1';
 export const DPDP_NOTICE_EFFECTIVE = '1 December 2026';
+// TODO: replace with the exact registered legal entity name before production launch
+export const DATA_FIDUCIARY = 'Prabodha AI Pvt. Ltd.';
+export const DATA_FIDUCIARY_JURISDICTION = 'a company incorporated in India';
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <section className="space-y-1.5">
@@ -46,7 +49,8 @@ export const DpdpNoticeModal: React.FC<{ open: boolean; onClose: () => void }> =
               </h3>
             </div>
             <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-              Version {DPDP_NOTICE_VERSION} · Effective {DPDP_NOTICE_EFFECTIVE} · Data Fiduciary: Prabodha AI
+              Version {DPDP_NOTICE_VERSION} · Effective {DPDP_NOTICE_EFFECTIVE} · Data Fiduciary:{' '}
+              {DATA_FIDUCIARY} ({DATA_FIDUCIARY_JURISDICTION})
             </p>
           </div>
           <button
@@ -68,9 +72,10 @@ export const DpdpNoticeModal: React.FC<{ open: boolean; onClose: () => void }> =
 
           <Section title="1 · Who we are">
             <p>
-              Prabodha AI acts as a <strong>Data Fiduciary</strong> for your personal data in India. You can reach
-              us at <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> for any privacy
-              request.
+              <strong>{DATA_FIDUCIARY}</strong> ({DATA_FIDUCIARY_JURISDICTION}) acts as a{' '}
+              <strong>Data Fiduciary</strong> for your personal data under the Digital Personal Data Protection Act,
+              2023. You can reach our Grievance Officer at{' '}
+              <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> for any privacy request.
             </p>
           </Section>
 
@@ -147,7 +152,7 @@ export const DpdpNoticeModal: React.FC<{ open: boolean; onClose: () => void }> =
 
           <Section title="10 · Grievance Officer">
             <p>
-              <strong>Grievance Officer:</strong> Data Protection Cell, Prabodha AI ·{' '}
+              <strong>Grievance Officer:</strong> Data Protection Cell, {DATA_FIDUCIARY} ·{' '}
               <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> · We acknowledge grievances
               within 24 hours and resolve them within 30 days. You may also escalate to the Data Protection Board
               of India.

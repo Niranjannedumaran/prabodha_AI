@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { Button } from '../../components/ui/Button';
-import { DpdpNoticeModal, DPDP_NOTICE_VERSION } from '../components/DpdpNoticeModal';
+import { DpdpNoticeModal, DPDP_NOTICE_VERSION, DATA_FIDUCIARY } from '../components/DpdpNoticeModal';
 
 interface AuthSlide {
   id: string;
@@ -576,8 +576,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                       className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
                     />
                     <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                      <strong>Service provision</strong> — process my name, email, date of birth and account data
-                      to run my learning workspace. <strong>Required</strong>.
+                      I agree to the <strong>Terms of Use</strong> and <strong>Privacy Notice</strong> of{' '}
+                      <strong>{DATA_FIDUCIARY}</strong>, and I consent to it processing my name, email, date of
+                      birth and account data to provide my learning workspace, under the DPDP Act, 2023.{' '}
+                      <strong>Required</strong>.
                       {errors.consent && (
                         <span role="alert" className="block text-[var(--status-error)] mt-1">
                           {errors.consent}
