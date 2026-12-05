@@ -42,6 +42,7 @@ import { Checkbox, Textarea } from '../../components/ui/FormControls';
 import { LearningConceptConnectionsSVG } from '../../components/svg/PrabodhaMotionSVGs';
 import { EmptyState } from '../../components/system/EmptyState';
 import { CommunityPreviewPanel } from '../components/CommunityPreviewPanel';
+import { StreamConceptMap } from '../components/StreamModulePanel';
 
 type LearnTab =
   | 'articles'
@@ -823,6 +824,17 @@ export const LearnScreen: React.FC = () => {
               ))}
             </Card>
           </div>
+
+          <Card padding="md" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="type-card-title text-[var(--text-primary)]">Stream Concept Map</div>
+              <Badge tone="violet">{streamMeta.shortName} Pathway</Badge>
+            </div>
+            <StreamConceptMap />
+            <p className="text-[11px] text-[var(--text-muted)]">
+              How {streamMeta.subjects.slice(0, 4).join(', ')} feed your recommended topics and career directions.
+            </p>
+          </Card>
         </div>
       )}
 

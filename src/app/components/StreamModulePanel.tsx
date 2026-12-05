@@ -133,3 +133,95 @@ export const StreamModulePanel: React.FC<{ view: StreamPanelView; className?: st
     </Card>
   );
 };
+
+const truncate = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+export const StreamConceptMap: React.FC<{ className?: string }> = ({ className }) => {
+  const { academicStream } = useWorkspace();
+  const stream = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
+  const subjects = stream.subjects.slice(0, 4);
+  const topics = stream.recommendedTopics.slice(0, 4);
+  const careers = stream.careerDirections.slice(0, 3);
+  const W = 680;
+  const H = 300;
+  const colX = [40, 320, 600];
+  const colW = [180, 210, 170];
+  const rows = (n: number) =>
+    n <= 1 ? [H / 2] : Array.from({ length: n }, (_, i) => 48 + (i * (H - 96)) / (n - 1));
+  const sy = rows(subjects.length);
+  const ty = rows(topics.length);
+  const cy = rows(careers.length);
+
+  const node = (
+    key: string,
+    x: number,
+    y: number,
+    w: number,
+    label: string,
+    sub: string | undefined,
+    accent = false
+  ) => (
+    <g key={key}>
+      <rect
+        x={x - w / 2}
+        y={y - (sub ? 20 : 16)}
+        width={w}
+        height={sub ? 40 : 32}
+        rx={8}
+        fill={accent ? stream.accentHex : 'var(--bg-subtle)'}
+        stroke={accent ? stream.accentHex : 'var(--border-subtle)'}
+      />
+      <text
+        x={x}
+        y={sub ? y - 3 : y + 4}
+        textAnchor="middle"
+        fontSize={10.5}
+        fontWeight={600}
+        fill={accent ? '#fff' : 'var(--text-primary)'}
+      >
+        {truncate(label, 26)}
+      </text>
+      {sub && (
+        <text x={x} y={y + 11} textAnchor="middle" fontSize={9} fill={accent ? 'rgba(255,255,255,0.85)' : 'var(--text-muted)'}>
+          {truncate(sub, 30)}
+        </text>
+      )}
+    </g>
+  );
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className={className ?? 'w-full h-auto'} role="img" aria-label={`${stream.name} concept map`}>
+      {subjects.map((s, i) =>
+        topics[i] ? (
+          <line
+            key={`e-s${i}`}
+            x1={colX[0] + colW[0] / 2}
+            y1={sy[i]}
+            x2={colX[1] - colW[1] / 2}
+            y2={ty[i]}
+            stroke={stream.accentHex}
+            strokeOpacity={0.35}
+            strokeWidth={1.5}
+          />
+        ) : null
+      )}
+      {topics.map((t, i) =>
+        careers[i % careers.length] ? (
+          <line
+            key={`e-t${i}`}
+            x1={colX[1] + colW[1] / 2}
+            y1={ty[i]}
+            x2={colX[2] - colW[2] / 2}
+            y2={cy[i % careers.length]}
+            stroke={stream.accentHex}
+            strokeOpacity={0.35}
+            strokeWidth={1.5}
+          />
+        ) : null
+      )}
+      {subjects.map((s, i) => node(`s${i}`, colX[0], sy[i], colW[0], s, undefined))}
+      {topics.map((t, i) => node(`t${i}`, colX[1], ty[i], colW[1], t.title, `${t.duration} · ${t.tag}`))}
+      {careers.map((c, i) => node(`c${i}`, colX[2], cy[i], colW[2], c, 'Career Direction', true))}
+    </svg>
+  );
+};
