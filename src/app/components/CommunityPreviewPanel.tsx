@@ -2,18 +2,25 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Calendar,
+  Check,
   CheckCheck,
   Flame,
   Flag,
   Hash,
   Heart,
+  Lock,
   MessageSquare,
   Megaphone,
   MessageCircle,
+  Globe,
+  Plus,
   Search,
   Send,
+  ShieldAlert,
   Trophy,
+  UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { ACADEMIC_STREAMS } from '../../data/streamsData';
@@ -31,13 +38,28 @@ interface CommunityPost {
   comments: number;
 }
 
-type CommunityView = { kind: 'channel' | 'group' | 'dm'; id: string };
+type CommunityView = { kind: 'channel' | 'group' | 'dm' | 'room'; id: string };
+
+interface CommunityRoom {
+  id: string;
+  name: string;
+  visibility: 'public' | 'private';
+  members: number;
+  focus: string;
+}
 
 const chKey = (id: string) => `ch:${id}`;
 const grpKey = (id: string) => `grp:${id}`;
 const dmKey = (id: string) => `dm:${id}`;
+const roomKey = (id: string) => `room:${id}`;
 const viewKey = (v: CommunityView) =>
-  v.kind === 'channel' ? chKey(v.id) : v.kind === 'group' ? grpKey(v.id) : dmKey(v.id);
+  v.kind === 'channel'
+    ? chKey(v.id)
+    : v.kind === 'group'
+      ? grpKey(v.id)
+      : v.kind === 'dm'
+        ? dmKey(v.id)
+        : roomKey(v.id);
 
 const AVATAR_COLORS = ['#8B2CF5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#EC4899'];
 const avatarColor = (name: string) => AVATAR_COLORS[name.charCodeAt(0) % AVATAR_COLORS.length];
@@ -81,6 +103,17 @@ const DM_REPLY_POOL = [
   'Got it! Btw the flashcard drill on that subject helped me a lot.',
   'Haha exactly. Anyway, how is your mock prep going?',
   'Sure thing — send me your notes when you can, I will take a look.',
+];
+
+interface FriendRequest {
+  id: string;
+  name: string;
+  mutual: string;
+}
+
+const INITIAL_FRIEND_REQUESTS: FriendRequest[] = [
+  { id: 'karan', name: 'Karan Desai', mutual: '2 mutual groups' },
+  { id: 'meera', name: 'Meera Nair', mutual: '1 mutual group' },
 ];
 
 const LIVE_SENDERS = [
@@ -128,6 +161,16 @@ export const CommunityPreviewPanel: React.FC = () => {
   const [reportReason, setReportReason] = useState('');
   const [livePosts, setLivePosts] = useState<CommunityPost[]>([]);
   const [unread, setUnread] = useState<Record<string, number>>({});
+  const [dmContacts, setDmContacts] = useState(DM_CONTACTS);
+  const [friendRequests, setFriendRequests] = useState<FriendRequest[]>(INITIAL_FRIEND_REQUESTS);
+  const [myRooms, setMyRooms] = useState<CommunityRoom[]>([]);
+  const [showCreateRoom, setShowCreateRoom] = useState(false);
+  const [roomDraft, setRoomDraft] = useState({ name: '', visibility: 'public' as 'public' | 'private' });
+  const [guidelinesAccepted, setGuidelinesAccepted] = useState(
+    () => window.localStorage.getItem('prabodha_community_guidelines') === 'accepted'
+  );
+  const [tickState, setTickState] = useState<Record<string, 'sent' | 'delivered' | 'read'>>({});
+  const [typingName, setTypingName] = useState<string | null>(null);
   const liveCounter = useRef(0);
   const activeTargetRef = useRef('');
 
@@ -355,7 +398,8 @@ export const CommunityPreviewPanel: React.FC = () => {
     const targets = [
       ...CHANNELS.map((c) => chKey(c.id)),
       ...groups.map((g) => grpKey(g.id)),
-      ...DM_CONTACTS.map((c) => dmKey(c.id)),
+      ...dmContacts.map((c) => dmKey(c.id)),
+      ...myRooms.map((r) => roomKey(r.id)),
     ];
     const timer = window.setInterval(() => {
       const sender = LIVE_SENDERS[liveCounter.current % LIVE_SENDERS.length];
@@ -380,7 +424,7 @@ export const CommunityPreviewPanel: React.FC = () => {
       }
     }, 25000);
     return () => window.clearInterval(timer);
-  }, [incomingPool, groups]);
+  }, [incomingPool, groups, dmContacts, myRooms]);
 
   const events = useMemo(
     () => [
@@ -419,7 +463,8 @@ export const CommunityPreviewPanel: React.FC = () => {
 
   const activeGroup = view.kind === 'group' ? groups.find((g) => g.id === view.id) : null;
   const activeChannelMeta = CHANNELS.find((c) => c.id === view.id);
-  const activeDm = view.kind === 'dm' ? DM_CONTACTS.find((c) => c.id === view.id) : null;
+  const activeDm = view.kind === 'dm' ? dmContacts.find((c) => c.id === view.id) : null;
+  const activeRoom = view.kind === 'room' ? myRooms.find((r) => r.id === view.id) : null;
   const isDm = view.kind === 'dm';
 
   const openView = (v: CommunityView) => {
@@ -448,30 +493,84 @@ export const CommunityPreviewPanel: React.FC = () => {
     setPostDraft('');
     if (view.kind === 'dm' && activeDm) {
       const contact = activeDm;
+      const target = activeTarget;
+      // WhatsApp-style delivery ticks: sent → delivered → read (blue)
+      setTickState((t) => ({ ...t, [target]: 'sent' }));
       window.setTimeout(() => {
+        setTickState((t) => (t[target] === 'sent' ? { ...t, [target]: 'delivered' } : t));
+      }, 700);
+      setTypingName(contact.name);
+      window.setTimeout(() => {
+        setTypingName(null);
         setLivePosts((prev) => [
           {
             id: `dm-reply-${Date.now()}`,
             author: contact.name,
             role: contact.role,
             time: 'Just now',
-            target: activeTarget,
+            target,
             content: DM_REPLY_POOL[Math.floor(Math.random() * DM_REPLY_POOL.length)],
             likes: 0,
             comments: 0,
           },
           ...prev,
         ]);
-      }, 1800);
+        setTickState((t) => ({ ...t, [target]: 'read' }));
+      }, 2400);
     }
     showToast(
       view.kind === 'group' && activeGroup
         ? `Posted to ${activeGroup.name}.`
         : view.kind === 'dm' && activeDm
           ? `Message sent to ${activeDm.name}.`
-          : `Posted to #${activeChannelMeta?.name ?? 'general'}.`,
+          : view.kind === 'room' && activeRoom
+            ? `Posted to ${activeRoom.name}.`
+            : `Posted to #${activeChannelMeta?.name ?? 'general'}.`,
       'success'
     );
+  };
+
+  const acceptFriend = (req: FriendRequest) => {
+    setFriendRequests((prev) => prev.filter((r) => r.id !== req.id));
+    setDmContacts((prev) => [
+      ...prev,
+      { id: req.id, name: req.name, status: 'online', role: 'Lv 2 · New member' },
+    ]);
+    showToast(`You're now friends with ${req.name} — say hello!`, 'success');
+    openView({ kind: 'dm', id: req.id });
+  };
+
+  const declineFriend = (req: FriendRequest) => {
+    setFriendRequests((prev) => prev.filter((r) => r.id !== req.id));
+    showToast(`Declined friend request from ${req.name}.`, 'info');
+  };
+
+  const createRoom = () => {
+    const name = roomDraft.name.trim();
+    if (!name) {
+      showToast('Give your room a name first.', 'info');
+      return;
+    }
+    const room: CommunityRoom = {
+      id: `room-${Date.now()}`,
+      name,
+      visibility: roomDraft.visibility,
+      members: 1,
+      focus: `${streamMeta.shortName} · ${streamMeta.subjects[0]}`,
+    };
+    setMyRooms((prev) => [room, ...prev]);
+    setRoomDraft({ name: '', visibility: 'public' });
+    setShowCreateRoom(false);
+    showToast(
+      `${room.visibility === 'public' ? 'Public' : 'Private invite-only'} room "${name}" created.`,
+      'success'
+    );
+    openView({ kind: 'room', id: room.id });
+  };
+
+  const acceptGuidelines = () => {
+    window.localStorage.setItem('prabodha_community_guidelines', 'accepted');
+    setGuidelinesAccepted(true);
   };
 
   return (
@@ -504,6 +603,46 @@ export const CommunityPreviewPanel: React.FC = () => {
           />
         </div>
       </Card>
+
+      {/* Community guidelines splash — shown until acknowledged */}
+      <AnimatePresence>
+        {!guidelinesAccepted && (
+          <motion.div {...fadeUp}>
+            <Card variant="dark" padding="md" className="space-y-3 border-[#F59E0B]/40">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-[12px] bg-[#F59E0B]/15 text-[#FBBF24] grid place-items-center shrink-0">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="font-display font-bold text-sm text-[#FAF8FF]">
+                    Community Guidelines &amp; Safety
+                  </h4>
+                  <p className="text-[11px] text-white/60 leading-relaxed">
+                    {streamMeta.shortName} community is a shared study space. By participating you agree to our
+                    rules — violations can lead to warnings, suspension or a permanent ban at our discretion.
+                  </p>
+                </div>
+              </div>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-[11px] text-white/70 pl-12">
+                <li className="flex gap-1.5"><span className="text-[#D7FF00]">•</span> Be respectful — no harassment, abuse, bullying or hate speech</li>
+                <li className="flex gap-1.5"><span className="text-[#D7FF00]">•</span> No spam, scams, phishing or misleading claims</li>
+                <li className="flex gap-1.5"><span className="text-[#D7FF00]">•</span> No copyrighted material shared without rights</li>
+                <li className="flex gap-1.5"><span className="text-[#D7FF00]">•</span> Keep personal data private — don't share others' info</li>
+                <li className="flex gap-1.5"><span className="text-[#D7FF00]">•</span> Academic honesty — don't share live exam answers</li>
+                <li className="flex gap-1.5"><span className="text-[#D7FF00]">•</span> Report abuse via the Report button or legal@prabodha.ai</li>
+              </ul>
+              <div className="flex items-center justify-between gap-3 pl-12 pt-1">
+                <span className="text-[10px] text-white/50">
+                  Strikes escalate: warning → 7-day suspension → permanent ban
+                </span>
+                <Button size="sm" variant="primary" onClick={acceptGuidelines}>
+                  I Understand — Continue
+                </Button>
+              </div>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* LEFT RAIL — channels + groups */}
@@ -599,9 +738,9 @@ export const CommunityPreviewPanel: React.FC = () => {
               <div className="type-label text-[var(--text-muted)] flex items-center gap-1.5">
                 <MessageCircle className="w-3 h-3" /> Messages
               </div>
-              <Badge tone="neutral">{DM_CONTACTS.length}</Badge>
+              <Badge tone="neutral">{dmContacts.length}</Badge>
             </div>
-            {DM_CONTACTS.map((c) => {
+            {dmContacts.map((c) => {
               const key = dmKey(c.id);
               const active = view.kind === 'dm' && view.id === c.id;
               const lastMsg = allPosts.find((p) => p.target === key);
@@ -637,6 +776,95 @@ export const CommunityPreviewPanel: React.FC = () => {
               );
             })}
           </Card>
+
+          {/* Friend requests */}
+          {friendRequests.length > 0 && (
+            <Card padding="sm" className="space-y-2">
+              <div className="flex items-center justify-between px-2 pt-1">
+                <div className="type-label text-[var(--text-muted)] flex items-center gap-1.5">
+                  <UserPlus className="w-3 h-3" /> Friend Requests
+                </div>
+                <Badge tone="lime">{friendRequests.length}</Badge>
+              </div>
+              {friendRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="flex items-center gap-2.5 px-2 py-2 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]"
+                >
+                  <Avatar name={req.name} size={32} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-[var(--text-primary)] truncate">{req.name}</div>
+                    <div className="text-[10px] text-[var(--text-muted)]">{req.mutual}</div>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    <button
+                      onClick={() => acceptFriend(req)}
+                      className="h-6 px-2 rounded-[7px] bg-[#8B2CF5] text-white text-[10px] font-semibold hover:bg-[#7C3AED] transition-colors"
+                    >
+                      Accept
+                    </button>
+                    <button
+                      onClick={() => declineFriend(req)}
+                      className="h-6 px-2 rounded-[7px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] text-[10px] font-semibold hover:text-[var(--text-primary)] transition-colors"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </Card>
+          )}
+
+          {/* Your rooms — user-created communities */}
+          <Card padding="sm" className="space-y-2">
+            <div className="flex items-center justify-between px-2 pt-1">
+              <div className="type-label text-[var(--text-muted)]">Your Rooms</div>
+              <button
+                onClick={() => setShowCreateRoom(true)}
+                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#8B2CF5] hover:underline"
+              >
+                <Plus className="w-3 h-3" /> New Room
+              </button>
+            </div>
+            {myRooms.length === 0 && (
+              <p className="px-2 pb-1 text-[10px] text-[var(--text-muted)] leading-relaxed">
+                Create a public room for your stream or a private invite-only space for your squad.
+              </p>
+            )}
+            {myRooms.map((room) => {
+              const key = roomKey(room.id);
+              const active = view.kind === 'room' && view.id === room.id;
+              const lastMsg = allPosts.find((p) => p.target === key);
+              return (
+                <div
+                  key={room.id}
+                  className={`rounded-[10px] border transition-colors ${
+                    active ? 'border-[#8B2CF5]/50 bg-[#8B2CF5]/8' : 'border-transparent bg-[var(--bg-subtle)]'
+                  }`}
+                >
+                  <button
+                    onClick={() => openView({ kind: 'room', id: room.id })}
+                    className="w-full text-left p-2.5 space-y-1"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {room.visibility === 'private' ? (
+                        <Lock className="w-3 h-3 text-[#F59E0B] shrink-0" />
+                      ) : (
+                        <Globe className="w-3 h-3 text-[#7CF5C8] shrink-0" />
+                      )}
+                      <span className="text-[11px] font-semibold text-[var(--text-primary)] leading-tight line-clamp-1 flex-1">
+                        {room.name}
+                      </span>
+                      <UnreadBadge count={unread[key] ?? 0} />
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)] truncate">
+                      {room.members} members · {lastMsg ? lastMsg.content : room.focus}
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+          </Card>
         </motion.div>
 
         {/* CENTER — conversation */}
@@ -644,17 +872,27 @@ export const CommunityPreviewPanel: React.FC = () => {
           key={activeTarget}
           {...fadeUp}
           transition={{ ...fadeUp.transition, delay: 0.1 }}
-          className="lg:col-span-6 space-y-3 order-1 lg:order-2"
+          className={`lg:col-span-6 space-y-3 order-1 lg:order-2 ${isDm ? 'rounded-[20px] p-3 -m-3' : ''}`}
+          style={
+            isDm
+              ? {
+                  backgroundColor: 'var(--bg-subtle)',
+                  backgroundImage:
+                    'radial-gradient(rgba(139,44,245,0.07) 1px, transparent 1px)',
+                  backgroundSize: '20px 20px',
+                }
+              : undefined
+          }
         >
           {/* Conversation header */}
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-2 min-w-0">
               {view.kind === 'channel' ? (
                 <Hash className="w-4 h-4 text-[#8B2CF5] shrink-0" />
-              ) : view.kind === 'group' ? (
-                <Users className="w-4 h-4 text-[#8B2CF5] shrink-0" />
-              ) : (
+              ) : view.kind === 'dm' ? (
                 <MessageCircle className="w-4 h-4 text-[#8B2CF5] shrink-0" />
+              ) : (
+                <Users className="w-4 h-4 text-[#8B2CF5] shrink-0" />
               )}
               {isDm && activeDm && <Avatar name={activeDm.name} size={26} />}
               <span className="text-sm font-bold text-[var(--text-primary)] truncate">
@@ -662,14 +900,23 @@ export const CommunityPreviewPanel: React.FC = () => {
                   ? activeChannelMeta?.name ?? 'general'
                   : view.kind === 'group'
                     ? activeGroup?.name ?? 'Group'
-                    : activeDm?.name ?? 'Chat'}
+                    : view.kind === 'dm'
+                      ? activeDm?.name ?? 'Chat'
+                      : activeRoom?.name ?? 'Room'}
               </span>
+              {view.kind === 'room' && activeRoom && (
+                <Badge tone={activeRoom.visibility === 'private' ? 'neutral' : 'lime'}>
+                  {activeRoom.visibility === 'private' ? 'Invite only' : 'Public'}
+                </Badge>
+              )}
               <span className="hidden sm:inline text-[11px] text-[var(--text-muted)] truncate">
                 {view.kind === 'channel'
                   ? `— ${activeChannelMeta?.desc ?? ''}`
                   : view.kind === 'group'
                     ? `— ${activeGroup?.members ?? 0} members · ${activeGroup?.focus ?? ''}`
-                    : `— ${activeDm?.status ?? ''}`}
+                    : view.kind === 'dm'
+                      ? `— ${activeDm?.status ?? ''}`
+                      : `— ${activeRoom?.members ?? 0} members · ${activeRoom?.focus ?? ''}`}
               </span>
             </div>
             <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
@@ -690,7 +937,9 @@ export const CommunityPreviewPanel: React.FC = () => {
                     ? `Message ${activeDm.name}…`
                     : view.kind === 'group' && activeGroup
                       ? `Message ${activeGroup.name}…`
-                      : `Message #${activeChannelMeta?.name ?? 'general'}…`
+                      : view.kind === 'room' && activeRoom
+                        ? `Message #${activeRoom.name}…`
+                        : `Message #${activeChannelMeta?.name ?? 'general'}…`
                 }
                 className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
               />
@@ -711,9 +960,11 @@ export const CommunityPreviewPanel: React.FC = () => {
             <Card padding="md" className="text-center text-xs text-[var(--text-muted)]">
               {isDm
                 ? `No messages with ${activeDm?.name ?? 'this contact'} yet — say hello.`
-                : view.kind === 'group'
-                  ? 'No messages in this group yet — start the conversation.'
-                  : `No messages in #${activeChannelMeta?.name ?? 'general'} yet — start the conversation.`}
+                : view.kind === 'room'
+                  ? 'No messages in this room yet — start the conversation.'
+                  : view.kind === 'group'
+                    ? 'No messages in this group yet — start the conversation.'
+                    : `No messages in #${activeChannelMeta?.name ?? 'general'} yet — start the conversation.`}
             </Card>
           )}
           {filteredPosts.map((p) => {
@@ -747,7 +998,14 @@ export const CommunityPreviewPanel: React.FC = () => {
                     >
                       {!own && <span className="text-[10px] font-semibold">{p.author.split(' ')[0]}</span>}
                       <span className="text-[9px]">{p.time}</span>
-                      {own && <CheckCheck className="w-3 h-3" />}
+                      {own &&
+                        (tickState[activeTarget] === 'read' ? (
+                          <CheckCheck className="w-3 h-3 text-[#53BDEB]" />
+                        ) : tickState[activeTarget] === 'delivered' ? (
+                          <CheckCheck className="w-3 h-3 text-white/60" />
+                        ) : (
+                          <Check className="w-3 h-3 text-white/60" />
+                        ))}
                     </div>
                   </div>
                   {own && <Avatar name={p.author} size={28} />}
@@ -823,6 +1081,36 @@ export const CommunityPreviewPanel: React.FC = () => {
               </motion.div>
             );
           })}
+
+          {/* WhatsApp-style date separator + typing indicator (DMs only) */}
+          {isDm && filteredPosts.length > 0 && (
+            <div className="flex justify-center pt-1">
+              <span className="px-3 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-muted)] shadow-sm">
+                Today
+              </span>
+            </div>
+          )}
+          {isDm && typingName && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-end gap-2 justify-start"
+            >
+              {activeDm && <Avatar name={activeDm.name} size={28} />}
+              <div className="rounded-2xl rounded-bl-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-4 py-3 shadow-sm">
+                <div className="flex items-center gap-1">
+                  {[0, 1, 2].map((i) => (
+                    <motion.span
+                      key={i}
+                      className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)]"
+                      animate={{ y: [0, -3, 0], opacity: [0.4, 1, 0.4] }}
+                      transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
         </motion.div>
 
         {/* RIGHT RAIL — online, events, leaderboard */}
@@ -903,6 +1191,108 @@ export const CommunityPreviewPanel: React.FC = () => {
           </Card>
         </motion.div>
       </div>
+
+      {/* Create room modal */}
+      <AnimatePresence>
+        {showCreateRoom && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+          >
+            <div
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => setShowCreateRoom(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.97 }}
+              transition={spring}
+              className="relative w-full max-w-md rounded-[16px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-5 space-y-4 shadow-floating"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h4 className="font-display font-bold text-base text-[var(--text-primary)]">
+                    Create a Room
+                  </h4>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    Start your own {streamMeta.shortName} community space.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowCreateRoom(false)}
+                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Room name
+                </label>
+                <input
+                  value={roomDraft.name}
+                  onChange={(e) => setRoomDraft((d) => ({ ...d, name: e.target.value }))}
+                  onKeyDown={(e) => e.key === 'Enter' && createRoom()}
+                  placeholder={`e.g. ${streamMeta.shortName} PYQ Squad`}
+                  className="w-full h-9 px-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Visibility
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: 'public' as const, icon: Globe, label: 'Public', desc: 'Anyone in the community can find & join' },
+                      { id: 'private' as const, icon: Lock, label: 'Invite only', desc: 'Only people you invite can see messages' },
+                    ]
+                  ).map((opt) => {
+                    const Icon = opt.icon;
+                    const selected = roomDraft.visibility === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setRoomDraft((d) => ({ ...d, visibility: opt.id }))}
+                        className={`p-3 rounded-[12px] border text-left transition-all ${
+                          selected
+                            ? 'border-[#8B2CF5] bg-[#8B2CF5]/10 ring-1 ring-[#8B2CF5]'
+                            : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 mb-1.5 ${selected ? 'text-[#8B2CF5]' : 'text-[var(--text-muted)]'}`} />
+                        <div className="text-xs font-semibold text-[var(--text-primary)]">{opt.label}</div>
+                        <div className="text-[10px] text-[var(--text-muted)] leading-tight mt-0.5">{opt.desc}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)] leading-relaxed">
+                Room creators are responsible for their members. Abuse, harassment or spam in any room may lead to
+                warnings, suspension or a permanent ban under our Community Guidelines.
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <Button size="sm" variant="secondary" onClick={() => setShowCreateRoom(false)}>
+                  Cancel
+                </Button>
+                <Button size="sm" variant="primary" onClick={createRoom} disabled={!roomDraft.name.trim()}>
+                  Create Room
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Report / takedown modal */}
       <AnimatePresence>
