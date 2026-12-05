@@ -35,6 +35,7 @@ export type AppScreen =
   | 'growth'
   | 'career'
   | 'skills'
+  | 'community'
   | 'learn'
   | 'practice'
   | 'assessment'
@@ -434,6 +435,7 @@ function parseHashRoute(): {
       'growth',
       'career',
       'skills',
+      'community',
       'learn',
       'practice',
       'assessment',

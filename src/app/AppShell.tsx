@@ -35,6 +35,7 @@ import {
   GraduationCap,
   Trophy,
   LogOut,
+  MessageCircle,
 } from 'lucide-react';
 import { AppScreen, useWorkspace } from '../context/WorkspaceContext';
 import { useTheme } from '../context/ThemeContext';
@@ -66,6 +67,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'growth', label: 'My Growth', icon: <Network className="w-4 h-4" />, group: 'core', shortcut: 'G G' },
   { id: 'career', label: 'Career', icon: <Compass className="w-4 h-4" />, group: 'core' },
   { id: 'skills', label: 'Skills', icon: <Layers className="w-4 h-4" />, group: 'core' },
+  { id: 'community', label: 'Community', icon: <MessageCircle className="w-4 h-4" />, group: 'core' },
   { id: 'learn', label: 'Learn', icon: <BookOpen className="w-4 h-4" />, group: 'build' },
   { id: 'practice', label: 'Practice', icon: <Dumbbell className="w-4 h-4" />, group: 'build' },
   { id: 'assessment', label: 'Assessment', icon: <ClipboardCheck className="w-4 h-4" />, group: 'build', proFeature: true },
@@ -96,6 +98,10 @@ const SCREEN_TITLES: Record<AppScreen, { title: string; subtitle: string }> = {
     subtitle: 'Role discovery, evidence-backed resumes, jobs & internships, applications, and interview prep',
   },
   skills: { title: 'Skill Intelligence', subtitle: 'Verification confidence, subskill telemetry, and priority gaps' },
+  community: {
+    title: 'Community',
+    subtitle: 'Private chats, study groups and academic communities for your stream',
+  },
   learn: {
     title: 'Knowledge Hub',
     subtitle: 'Curated articles, courses, videos, playbooks, and saved learning resources',
@@ -836,12 +842,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           ref={mainRef}
           tabIndex={-1}
           className={
-            screen === 'mentor'
+            screen === 'mentor' || screen === 'community'
               ? 'flex-1 flex flex-col min-h-0 w-full pb-16 lg:pb-0 overflow-hidden'
               : 'flex-1 lg:overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto pb-24 lg:pb-10'
           }
         >
-          {screen !== 'mentor' && (
+          {screen !== 'mentor' && screen !== 'community' && (
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -897,7 +903,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               animate={{ opacity: 1, y: 0 }}
               exit={shouldReduce ? undefined : { opacity: 0, y: -6 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
-              className={screen === 'mentor' ? 'flex-1 flex flex-col min-h-0' : undefined}
+              className={screen === 'mentor' || screen === 'community' ? 'flex-1 flex flex-col min-h-0' : undefined}
             >
               {children}
             </motion.div>

@@ -31,6 +31,9 @@ const CareerScreen = lazy(() =>
 const SkillsScreen = lazy(() =>
   import('./app/screens/SkillsScreen').then((m) => ({ default: m.SkillsScreen }))
 );
+const CommunityScreen = lazy(() =>
+  import('./app/community/CommunityScreen').then((m) => ({ default: m.CommunityScreen }))
+);
 const LearnScreen = lazy(() =>
   import('./app/screens/LearnScreen').then((m) => ({ default: m.LearnScreen }))
 );
@@ -192,6 +195,8 @@ const AppRouter: React.FC = () => {
         return <CareerScreen />;
       case 'skills':
         return <SkillsScreen />;
+      case 'community':
+        return <CommunityScreen />;
       case 'learn':
         return <LearnScreen />;
       case 'mentor':
