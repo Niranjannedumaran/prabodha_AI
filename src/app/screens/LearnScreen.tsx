@@ -42,7 +42,6 @@ import { Button } from '../../components/ui/Button';
 import { Checkbox, Textarea } from '../../components/ui/FormControls';
 import { LearningConceptConnectionsSVG } from '../../components/svg/PrabodhaMotionSVGs';
 import { EmptyState } from '../../components/system/EmptyState';
-import { CommunityPreviewPanel } from '../components/CommunityPreviewPanel';
 import { StreamConceptMap } from '../components/StreamModulePanel';
 
 type LearnTab =
@@ -54,8 +53,7 @@ type LearnTab =
   | 'flashcards'
   | 'saved'
   | 'lesson'
-  | 'documents'
-  | 'community';
+  | 'documents';
 
 export const LearnScreen: React.FC = () => {
   const {
@@ -321,7 +319,6 @@ export const LearnScreen: React.FC = () => {
             { id: 'saved', label: `Saved (${totalSaved})`, icon: <Bookmark className="w-3.5 h-3.5" /> },
             { id: 'lesson', label: 'Lesson Reader', icon: <Sparkles className="w-3.5 h-3.5" /> },
             { id: 'documents', label: 'Document Study', icon: <FileText className="w-3.5 h-3.5" /> },
-            { id: 'community', label: 'Community', icon: <Users className="w-3.5 h-3.5" /> },
           ]}
         />
       </div>
@@ -1517,8 +1514,6 @@ export const LearnScreen: React.FC = () => {
         </div>
       )}
 
-      {/* 9. COMMUNITY & STUDY GROUPS (MODULE 12 EXPANSION PREVIEW) */}
-      {tab === 'community' && <CommunityPreviewPanel />}
     </div>
   );
 };

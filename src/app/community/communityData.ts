@@ -3,6 +3,30 @@ import type { AcademicStream } from '../../data/streamsData';
 export type ConversationKind = 'dm' | 'group' | 'community' | 'room';
 export type MessageStatus = 'sent' | 'delivered' | 'read';
 
+export interface CommunityPollOption {
+  text: string;
+  votes: string[];
+}
+
+export interface CommunityPoll {
+  question: string;
+  options: CommunityPollOption[];
+  multiple?: boolean;
+  anonymous?: boolean;
+  closed?: boolean;
+}
+
+export interface CommunityEvent {
+  name: string;
+  description?: string;
+  startsAt: string;
+  link?: string;
+  going: number;
+  maybe: number;
+  notGoing: number;
+  myRsvp?: 'going' | 'maybe' | 'notgoing';
+}
+
 export interface CommunityMessage {
   id: string;
   senderId: string;
@@ -10,7 +34,10 @@ export interface CommunityMessage {
   text: string;
   time: string;
   /** 'image' renders an attachment chip, 'doc' a document chip, 'link' a link preview */
-  kind?: 'text' | 'image' | 'doc' | 'link' | 'system';
+  kind?: 'text' | 'image' | 'doc' | 'link' | 'system' | 'poll' | 'event';
+  poll?: CommunityPoll;
+  event?: CommunityEvent;
+  isAnnouncement?: boolean;
   attachmentName?: string;
   attachmentMeta?: string;
   linkUrl?: string;
@@ -54,6 +81,8 @@ export interface Conversation {
   admins?: string[];
   memberIds?: string[];
   joined?: boolean;
+  /** announcement channels: only admins may post */
+  isAnnouncement?: boolean;
 }
 
 export interface DiscoverableCommunity {
@@ -215,6 +244,27 @@ export function buildSeedConversations(stream: AcademicStream): Conversation[] {
         S('k1', 'm8', 'Vikram Singh', 'New debrief thread for Mock 7 is live — drop your score + weak areas', '9:30 AM'),
         S('k2', 'm2', 'Arjun Mehta', 'Scored 71%. Governance section needs work — anyone share notes?', '9:42 AM'),
         S('k3', 'm8', 'Vikram Singh', 'Use the rubric: definition → provision → application → conclusion', '9:48 AM'),
+        S('k4', 'm8', 'Vikram Singh', '', '9:50 AM', {
+          kind: 'poll',
+          poll: {
+            question: 'Best time for the weekly Mock debrief?',
+            options: [
+              { text: 'Saturday 6 PM', votes: ['m1', 'm2', 'm8'] },
+              { text: 'Sunday 10 AM', votes: ['m3'] },
+              { text: 'Weekday evenings', votes: ['m4', 'm9'] },
+            ],
+          },
+        }),
+        S('k5', 'm8', 'Vikram Singh', '', '9:52 AM', {
+          kind: 'event',
+          event: {
+            name: 'Mock 8 — Full Length Test',
+            description: `Timed mock covering all ${label} modules. Results analyzed in guild.`,
+            startsAt: 'Tomorrow · 10:00 AM',
+            link: 'prabodha.ai/mock/8',
+            going: 34, maybe: 12, notGoing: 3,
+          },
+        }),
       ],
     },
     {
@@ -226,6 +276,18 @@ export function buildSeedConversations(stream: AcademicStream): Conversation[] {
         S('c1', 'm5', 'Ananya Iyer', `Just switched my stream to ${label}. The study blocks are well-paced — anyone else finding them helpful?`, '8:02 AM'),
         S('c2', 'm3', 'Sneha Kulkarni', 'Yes! Pair each block with the flashcards — doubles retention', '8:10 AM', { kind: 'link', linkUrl: 'prabodha.ai/learn', linkTitle: 'Prabodha Learn — Study Blocks' }),
         S('c3', 'm8', 'Vikram Singh', 'Weekly live doubt session this Saturday 6 PM — bring your hardest questions', '8:15 AM', { kind: 'system' }),
+      ],
+    },
+    {
+      id: 'ann-main', kind: 'community', name: 'Announcements', initials: 'AN', accent: '#F59E0B',
+      description: `Official ${label} announcements — only admins can post.`,
+      memberCount: 1284, onlineCount: 96, isMuted: true, isAnnouncement: true,
+      unread: 1, lastMessage: 'Vikram Singh: Saturday live doubt session confirmed', lastTime: '8:15 AM',
+      admins: ['Vikram Singh', 'Sneha Kulkarni'], memberIds: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11', 'm12'],
+      messages: [
+        S('n1', 'm8', 'Vikram Singh', `Welcome to the ${label} announcements channel. Important updates, events and policy notices appear here.`, 'Mon', { isAnnouncement: true, kind: 'system' }),
+        S('n2', 'm3', 'Sneha Kulkarni', `📌 New study block "${label} — Secretarial Standards & Governance" is now live in Learn. Complete it before Saturday's session.`, 'Tue', { isAnnouncement: true, kind: 'link', linkUrl: 'prabodha.ai/learn', linkTitle: 'Prabodha Learn — Study Blocks' }),
+        S('n3', 'm8', 'Vikram Singh', 'Saturday live doubt session confirmed — 6 PM IST. Bring your hardest questions; top-voted ones get answered first.', '8:15 AM', { isAnnouncement: true }),
       ],
     },
     {
