@@ -142,15 +142,14 @@ export const StreamConceptMap: React.FC<{ className?: string }> = ({ className }
   const subjects = stream.subjects.slice(0, 4);
   const topics = stream.recommendedTopics.slice(0, 4);
   const careers = stream.careerDirections.slice(0, 3);
-  const W = 680;
-  const H = 300;
-  const colX = [40, 320, 600];
-  const colW = [180, 210, 170];
-  const rows = (n: number) =>
-    n <= 1 ? [H / 2] : Array.from({ length: n }, (_, i) => 48 + (i * (H - 96)) / (n - 1));
-  const sy = rows(subjects.length);
-  const ty = rows(topics.length);
-  const cy = rows(careers.length);
+  const W = 720;
+  const H = 340;
+  const colX = [120, 360, 600];
+  const colW = [170, 240, 170];
+  const slots = [70, 140, 210, 280];
+  const sy = slots.slice(0, subjects.length);
+  const ty = slots.slice(0, topics.length);
+  const cy = slots.slice(0, careers.length);
 
   const node = (
     key: string,
@@ -173,24 +172,35 @@ export const StreamConceptMap: React.FC<{ className?: string }> = ({ className }
       />
       <text
         x={x}
-        y={sub ? y - 3 : y + 4}
+        y={sub ? y - 4 : y + 4}
         textAnchor="middle"
-        fontSize={10.5}
+        fontSize={11}
         fontWeight={600}
         fill={accent ? '#fff' : 'var(--text-primary)'}
       >
-        {truncate(label, 26)}
+        {truncate(label, w > 200 ? 34 : 26)}
       </text>
       {sub && (
-        <text x={x} y={y + 11} textAnchor="middle" fontSize={9} fill={accent ? 'rgba(255,255,255,0.85)' : 'var(--text-muted)'}>
-          {truncate(sub, 30)}
+        <text x={x} y={y + 12} textAnchor="middle" fontSize={9} fill={accent ? 'rgba(255,255,255,0.85)' : 'var(--text-muted)'}>
+          {truncate(sub, 34)}
         </text>
       )}
     </g>
   );
 
+  const headers: Array<[number, string]> = [
+    [colX[0], 'SUBJECTS'],
+    [colX[1], 'FOCUS TOPICS'],
+    [colX[2], 'CAREER DIRECTIONS'],
+  ];
+
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={className ?? 'w-full h-auto'} role="img" aria-label={`${stream.name} concept map`}>
+      {headers.map(([hx, label]) => (
+        <text key={label} x={hx} y={34} textAnchor="middle" fontSize={10} fontWeight={700} letterSpacing={1.5} fill="var(--text-muted)">
+          {label}
+        </text>
+      ))}
       {subjects.map((s, i) =>
         topics[i] ? (
           <line
@@ -206,13 +216,13 @@ export const StreamConceptMap: React.FC<{ className?: string }> = ({ className }
         ) : null
       )}
       {topics.map((t, i) =>
-        careers[i % careers.length] ? (
+        careers[Math.min(i, careers.length - 1)] ? (
           <line
             key={`e-t${i}`}
             x1={colX[1] + colW[1] / 2}
             y1={ty[i]}
             x2={colX[2] - colW[2] / 2}
-            y2={cy[i % careers.length]}
+            y2={cy[Math.min(i, careers.length - 1)]}
             stroke={stream.accentHex}
             strokeOpacity={0.35}
             strokeWidth={1.5}
