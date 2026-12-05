@@ -40,7 +40,7 @@ const DOMAIN_OPTIONS: {
   icon: React.ReactNode;
 }[] = [
   { id: 'All', label: 'All Tracks', subtitle: 'Every career & exam', icon: <Compass className="w-3.5 h-3.5" /> },
-  { id: 'CS & Tech', label: 'CS & Tech', subtitle: 'Software, AI, Design', icon: <Code2 className="w-3.5 h-3.5" /> },
+  { id: 'CS & Governance', label: 'CS & Governance', subtitle: 'Company Secretary & Compliance', icon: <Landmark className="w-3.5 h-3.5" /> },
   { id: 'CA & Finance', label: 'CA & Finance', subtitle: 'ICAI CA, Audit, Tax', icon: <Calculator className="w-3.5 h-3.5" /> },
   { id: 'Medical', label: 'Medical', subtitle: 'MBBS, NEET PG / UG', icon: <Stethoscope className="w-3.5 h-3.5" /> },
   {
@@ -314,7 +314,7 @@ export const ProfileScreen: React.FC = () => {
               Switch Career or Competitive Exam Direction
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Pivot seamlessly between CS & Tech, CA & Finance, Medical (MBBS / NEET), and Government & Competitive Exams (GATE, Bank, UPSC, JEE).
+              Pivot seamlessly between CS & Governance (Company Secretary), CA & Finance, Medical (MBBS / NEET), and Government & Competitive Exams (GATE, Bank, UPSC, JEE).
             </p>
           </div>
           <Button

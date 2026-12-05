@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ClipboardCheck, Flag, CheckCircle2, AlertCircle, ArrowRight, MessageSquare } from 'lucide-react';
-import { ASSESSMENTS, AssessmentItem } from '../../data/prabodhaData';
+import { AssessmentItem } from '../../data/prabodhaData';
 import { ACADEMIC_STREAMS, STREAM_ASSESSMENTS } from '../../data/streamsData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
@@ -21,15 +21,16 @@ export const AssessmentScreen: React.FC = () => {
     recordAssessmentResult,
   } = useWorkspace();
   const [phase, setPhase] = useState<Phase>('home');
-  const [selectedAssessment, setSelectedAssessment] = useState<AssessmentItem>(ASSESSMENTS[0]);
+  const [selectedAssessment, setSelectedAssessment] = useState<AssessmentItem>(
+    STREAM_ASSESSMENTS[academicStream]
+  );
   const [qIndex, setQIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [markedReview, setMarkedReview] = useState<string[]>([]);
 
   const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
   const streamAssessment = STREAM_ASSESSMENTS[academicStream];
-  const allAssessments =
-    academicStream === 'cs' ? [streamAssessment, ...ASSESSMENTS] : [streamAssessment];
+  const allAssessments = [streamAssessment];
 
   const startInstructions = (item: AssessmentItem) => {
     setSelectedAssessment(item);
@@ -48,18 +49,10 @@ export const AssessmentScreen: React.FC = () => {
       (q) => answers[q.id] === q.correctIndex
     ).length;
     const score = Math.round((correctCount / selectedAssessment.questions.length) * 100);
-    if (academicStream === 'cs') {
-      if (selectedAssessment.id === 'assess-perf-diag') {
-        updateSkillLevel('web-perf', Math.max(54, score), 'Assessment supported');
-      } else {
-        updateSkillLevel('react-arch', Math.max(72, score), 'Assessment supported');
-      }
-    } else {
-      const assessedName = selectedAssessment.questions[0]?.skill;
-      const target = skills.find((s) => s.name === assessedName) ?? skills[0];
-      if (target) {
-        updateSkillLevel(target.id, Math.max(target.currentLevel, score), 'Assessment supported');
-      }
+    const assessedName = selectedAssessment.questions[0]?.skill;
+    const target = skills.find((s) => s.name === assessedName) ?? skills[0];
+    if (target) {
+      updateSkillLevel(target.id, Math.max(target.currentLevel, score), 'Assessment supported');
     }
     recordAssessmentResult(selectedAssessment.title, score);
     setPhase('results');

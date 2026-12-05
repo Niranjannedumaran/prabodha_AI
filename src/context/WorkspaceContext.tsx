@@ -1,12 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   INITIAL_PROFILE,
-  INITIAL_SKILLS,
-  INITIAL_PROJECTS,
-  INITIAL_EVIDENCE,
-  INITIAL_ROADMAP,
   INITIAL_CONVERSATIONS,
-  LEARNING_PATHS,
   CAREER_ROLES,
   UserProfile,
   SkillItem,
@@ -477,13 +472,22 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [errorCode, setErrorCodeState] = useState<HttpErrorCode | null>(initial.errorCode);
   const isAuthenticated = Boolean(authSession && authSession.expiresAt > Date.now());
   const [selectedContextId, setSelectedContextId] = useState<string | null>(null);
+  const initialStream = saved?.academicStream ?? 'cs';
+  const initialStreamMeta = ACADEMIC_STREAMS.find((s) => s.id === initialStream) ?? ACADEMIC_STREAMS[0];
 
-  const [profile, setProfile] = useState<UserProfile>(INITIAL_PROFILE);
-  const [skills, setSkills] = useState<SkillItem[]>(saved?.skills ?? INITIAL_SKILLS);
-  const [learningPaths, setLearningPaths] = useState<LearningPath[]>(LEARNING_PATHS);
-  const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
-  const [evidence, setEvidence] = useState<EvidenceItem[]>(INITIAL_EVIDENCE);
-  const [roadmap, setRoadmap] = useState<RoadmapMilestone[]>(saved?.roadmap ?? INITIAL_ROADMAP);
+  const [profile, setProfile] = useState<UserProfile>({
+    ...INITIAL_PROFILE,
+    ...STREAM_PROFILE_DEFAULTS[initialStream],
+  });
+  const [skills, setSkills] = useState<SkillItem[]>(saved?.skills ?? STREAM_SKILLS[initialStream]);
+  const [learningPaths, setLearningPaths] = useState<LearningPath[]>(() =>
+    getStreamLearningPaths(initialStream)
+  );
+  const [projects, setProjects] = useState<ProjectItem[]>(STREAM_PROJECTS[initialStream]);
+  const [evidence, setEvidence] = useState<EvidenceItem[]>(STREAM_EVIDENCE[initialStream]);
+  const [roadmap, setRoadmap] = useState<RoadmapMilestone[]>(
+    saved?.roadmap ?? STREAM_ROADMAP[initialStream]
+  );
   const [weeklyFocus, setWeeklyFocus] = useState<DailyFocusEntry[]>(
     saved?.weeklyFocus ?? DEFAULT_WEEKLY_FOCUS
   );
@@ -511,9 +515,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [dailyBonusClaimed, setDailyBonusClaimed] = useState<boolean>(
     saved?.dailyBonusClaimed ?? false
   );
-  const [academicStream, setAcademicStreamState] = useState<AcademicStream>(
-    saved?.academicStream ?? 'cs'
-  );
+  const [academicStream, setAcademicStreamState] = useState<AcademicStream>(initialStream);
   const [goals, setGoals] = useState<GoalItem[]>(
     saved?.goals ?? [
       {
@@ -536,33 +538,44 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     saved?.workExperiences ?? [
       {
         id: 'wx-1',
-        role: 'Frontend Product Engineer',
-        org: 'TechFlow Systems',
+        role: 'Company Secretary (CS Executive)',
+        org: 'ICSI Aspirant',
         period: '2024 – Present',
-        summary: 'Built accessible React & TypeScript product modules and design token systems.',
+        summary: 'Corporate laws, secretarial standards and ROC compliance preparation.',
       },
       {
         id: 'wx-2',
-        role: 'Engineering Intern',
-        org: 'CloudScale Labs',
+        role: 'Corporate Secretarial Intern',
+        org: 'Meridian Corporate Services',
         period: '2023 (6 mos)',
-        summary: 'Delivered telemetry UI dashboards and reduced bundle load time by 22%.',
+        summary: 'Drafted board minutes and maintained statutory filing trackers.',
       },
     ]
   );
   const [certifications, setCertifications] = useState<CertificationItem[]>(
     saved?.certifications ?? [
-      { id: 'cert-1', title: 'TypeScript & Web Accessibility Specialist', issuer: 'Prabodha Verified', year: '2026' },
+      {
+        id: 'cert-1',
+        title: 'ICSI CS Executive — Corporate & Economic Laws',
+        issuer: 'ICSI',
+        year: '2026',
+      },
     ]
   );
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDocItem[]>(
     saved?.uploadedDocs ?? [
-      { id: 'doc-up-1', name: 'Alex_Rivera_Base_CV.pdf', size: '412 KB', uploadedAt: '2d ago' },
+      { id: 'doc-up-1', name: 'Alex_Rivera_CS_Profile.pdf', size: '412 KB', uploadedAt: '2d ago' },
     ]
   );
   const [assessmentHistory, setAssessmentHistory] = useState<AssessmentHistoryItem[]>(
     saved?.assessmentHistory ?? [
-      { id: 'ah-1', title: 'React Component Architecture Baseline', score: 72, date: 'Nov 18', stream: 'cs' },
+      {
+        id: 'ah-1',
+        title: `${initialStreamMeta.shortName} Stream Diagnostic`,
+        score: 68,
+        date: 'Nov 18',
+        stream: initialStream,
+      },
     ]
   );
   const [interviewHistory, setInterviewHistory] = useState<InterviewHistoryItem[]>(
@@ -578,7 +591,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     {
       id: 'not-1',
       title: 'Today’s Priority Ready',
-      detail: 'Complete Lesson 2 in React Component Architecture to advance Phase 02.',
+      detail: `Complete a ${initialStreamMeta.shortName} lesson to advance your roadmap phase.`,
       time: 'Just now',
       read: false,
       route: 'learn',
@@ -587,7 +600,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     {
       id: 'not-2',
       title: 'Skill Gap Highlighted',
-      detail: 'Web Performance & Core Vitals is AI-inferred at 54%. Run the baseline diagnostic.',
+      detail: `${initialStreamMeta.subjects[0]} needs verification — run the ${initialStreamMeta.shortName} stream diagnostic.`,
       time: '2h ago',
       read: false,
       route: 'assessment',

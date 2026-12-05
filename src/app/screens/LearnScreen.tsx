@@ -21,7 +21,6 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  DOCUMENT_MOCKS,
   DocumentMock,
   LearningLesson,
   LearningPath,
@@ -35,12 +34,7 @@ import {
   getStreamGuides,
   getStreamVideos,
 } from '../../data/streamsData';
-import {
-  KNOWLEDGE_ARTICLES,
-  KNOWLEDGE_GUIDES,
-  KNOWLEDGE_VIDEOS,
-  KnowledgeArticle,
-} from '../../data/careerStudioData';
+import type { KnowledgeArticle } from '../../data/careerStudioData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
@@ -106,7 +100,7 @@ export const LearnScreen: React.FC = () => {
   const [checkedAnswer, setCheckedAnswer] = useState(false);
   const [notes, setNotes] = useState('Keep ephemeral form drafts local; lift only shared milestone state.');
 
-  const [selectedDoc, setSelectedDoc] = useState<DocumentMock>(DOCUMENT_MOCKS[0]);
+  const [selectedDoc, setSelectedDoc] = useState<DocumentMock | null>(null);
   const [docAnswer, setDocAnswer] = useState<string | null>(null);
   const [quizAwardedIds, setQuizAwardedIds] = useState<string[]>([]);
   const [articleAskInput, setArticleAskInput] = useState('');
@@ -121,23 +115,12 @@ export const LearnScreen: React.FC = () => {
   const streamCards = STREAM_FLASHCARDS.filter((c) => c.stream === academicStream);
   const activeCard = streamCards[flashIdx % Math.max(1, streamCards.length)] ?? STREAM_FLASHCARDS[0];
 
-  const knowledgeArticles = useMemo(
-    () => (academicStream === 'cs' ? KNOWLEDGE_ARTICLES : getStreamArticles(academicStream)),
-    [academicStream]
-  );
-  const knowledgeVideos = useMemo(
-    () => (academicStream === 'cs' ? KNOWLEDGE_VIDEOS : getStreamVideos(academicStream)),
-    [academicStream]
-  );
-  const knowledgeGuides = useMemo(
-    () => (academicStream === 'cs' ? KNOWLEDGE_GUIDES : getStreamGuides(academicStream)),
-    [academicStream]
-  );
-  const knowledgeDocs = useMemo(
-    () => (academicStream === 'cs' ? DOCUMENT_MOCKS : getStreamDocuments(academicStream)),
-    [academicStream]
-  );
-  const activeDoc = knowledgeDocs.find((d) => d.id === selectedDoc.id) ?? knowledgeDocs[0];
+  const knowledgeArticles = useMemo(() => getStreamArticles(academicStream), [academicStream]);
+  const knowledgeVideos = useMemo(() => getStreamVideos(academicStream), [academicStream]);
+  const knowledgeGuides = useMemo(() => getStreamGuides(academicStream), [academicStream]);
+  const knowledgeDocs = useMemo(() => getStreamDocuments(academicStream), [academicStream]);
+  const activeDoc =
+    knowledgeDocs.find((d) => d.id === selectedDoc?.id) ?? knowledgeDocs[0];
   const articleCats = ['All', ...Array.from(new Set(knowledgeArticles.map((a) => a.category)))];
 
   const askAiMentor = (

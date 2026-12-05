@@ -25,7 +25,7 @@ import { StreamModulePanel } from '../components/StreamModulePanel';
 type CareerTab = 'discovery' | 'resume' | 'jobs' | 'applications' | 'interview';
 
 const STREAM_DOMAIN: Record<string, CareerDomain> = {
-  cs: 'CS & Tech',
+  cs: 'CS & Governance',
   ca: 'CA & Finance',
   medical: 'Medical',
   engineering: 'Govt & Exams',
@@ -187,7 +187,7 @@ export const CareerScreen: React.FC = () => {
         <div className="space-y-6">
           {/* Domain Switcher (CS -> CA -> Medical -> Govt & Competitive Exams) */}
           <div className="flex flex-wrap items-center gap-2">
-            {(['All', 'CS & Tech', 'CA & Finance', 'Medical', 'Govt & Exams'] as const).map((dom) => (
+            {(['All', 'CS & Governance', 'CA & Finance', 'Medical', 'Govt & Exams'] as const).map((dom) => (
               <button
                 key={dom}
                 type="button"
