@@ -12,7 +12,6 @@ import {
   Mail,
   Sparkles,
   User,
-  ShieldCheck,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { Button } from '../../components/ui/Button';
@@ -91,13 +90,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     name?: string;
     email?: string;
     password?: string;
-    dob?: string;
     consent?: string;
-    guardian?: string;
   }>({});
-  const [dob, setDob] = useState('');
   const [consentService, setConsentService] = useState(false);
-  const [guardianConsent, setGuardianConsent] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
 
@@ -114,19 +109,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     return () => window.clearInterval(timer);
   }, [paused, shouldReduce]);
 
-  const ageYears = dob
-    ? (Date.now() - new Date(`${dob}T00:00:00`).getTime()) / (365.25 * 24 * 3600 * 1000)
-    : null;
-  const isMinor = ageYears !== null && ageYears >= 0 && ageYears < 18;
-
   const validate = (): boolean => {
     const next: {
       name?: string;
       email?: string;
       password?: string;
-      dob?: string;
       consent?: string;
-      guardian?: string;
     } = {};
     if (tab === 'signup' && !forgotMode && name.trim().length < 2) {
       next.name = 'Enter your full name (at least 2 characters).';
@@ -138,14 +126,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       next.password = 'Password must be at least 6 characters.';
     }
     if (tab === 'signup' && !forgotMode) {
-      if (!dob) {
-        next.dob = 'Date of birth is required for consent records under the DPDP Act.';
-      }
       if (!consentService) {
-        next.consent = 'Please accept the Privacy Notice to create your account.';
-      }
-      if (isMinor && !guardianConsent) {
-        next.guardian = 'Users under 18 need verifiable parental/guardian consent.';
+        next.consent = 'Please accept the Terms of Use and Privacy Notice to create your account.';
       }
     }
     setErrors(next);
@@ -179,15 +161,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           log.push({
             email: email.trim(),
             name: displayName,
-            dob,
             purposes: {
               service: consentService,
               personalization: null,
               analytics: null,
               communications: null,
             },
+            ageAttested: true,
             optionalConsentsNote: 'Managed post-signup in Settings → Privacy & Data',
-            guardianConsent: isMinor ? guardianConsent : null,
             noticeVersion: DPDP_NOTICE_VERSION,
             consentedAt: new Date().toISOString(),
           });
@@ -518,49 +499,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
               {tab === 'signup' && !forgotMode && (
                 <div className="space-y-3">
-                  <div>
-                    <label
-                      htmlFor="auth-dob"
-                      className="block text-[11px] font-semibold text-[var(--text-primary)] mb-1"
-                    >
-                      Date of Birth <span className="text-[var(--status-error)]">*</span>
-                    </label>
-                    <input
-                      id="auth-dob"
-                      type="date"
-                      value={dob}
-                      max={new Date().toISOString().slice(0, 10)}
-                      onChange={(e) => setDob(e.target.value)}
-                      aria-invalid={Boolean(errors.dob)}
-                      className="w-full h-9 px-3 rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
-                    />
-                    {errors.dob && (
-                      <p role="alert" className="text-[11px] text-[var(--status-error)] mt-1">
-                        {errors.dob}
-                      </p>
-                    )}
-                  </div>
-
-                  {isMinor && (
-                    <label className="flex items-start gap-2.5 cursor-pointer rounded-[10px] border border-amber-500/30 bg-amber-500/5 px-3 py-2.5">
-                      <input
-                        type="checkbox"
-                        checked={guardianConsent}
-                        onChange={(e) => setGuardianConsent(e.target.checked)}
-                        className="mt-0.5 w-4 h-4 accent-amber-500"
-                      />
-                      <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                        Parent/guardian has provided <strong>verifiable consent</strong> for this account
-                        (required under DPDP Act for users under 18).
-                        {errors.guardian && (
-                          <span role="alert" className="block text-amber-600 dark:text-amber-400 mt-1">
-                            {errors.guardian}
-                          </span>
-                        )}
-                      </span>
-                    </label>
-                  )}
-
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input
                       type="checkbox"
@@ -594,8 +532,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                       >
                         Privacy Notice
                       </button>
-                      {' '}of <strong>{DATA_FIDUCIARY}</strong>, and consent to processing of my name, email,
-                      date of birth and account data to provide my learning workspace, under the DPDP Act, 2023.{' '}
+                      {' '}of <strong>{DATA_FIDUCIARY}</strong>, and consent to processing of my name, email
+                      and account data to provide my learning workspace, under the DPDP Act, 2023. I confirm I am
+                      18 or older, or that a parent/guardian has provided verifiable consent.{' '}
                       <strong className="text-[var(--text-primary)]">Required</strong>.
                       {errors.consent && (
                         <span role="alert" className="block text-[var(--status-error)] mt-1">
@@ -635,27 +574,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           )}
 
           {!forgotMode && (
-            <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-3 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                <ShieldCheck className="w-4 h-4 text-[#8B2CF5]" />
-                Your Data Rights · DPDP Act, 2023
-              </div>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                Access, correction, erasure, grievance redressal and consent withdrawal — exercise via{' '}
-                <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> or Settings → Privacy &amp;
-                Data. Consent is logged with timestamp and notice version.
-              </p>
-              <button
-                type="button"
-                onClick={() => setNoticeOpen(true)}
-                className="text-[11px] font-medium text-[#8B2CF5] hover:underline"
-              >
-                Read full Privacy Notice →
-              </button>
-            </div>
-          )}
-
-          {!forgotMode && (
             <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
               <Button
                 type="button"
@@ -674,6 +592,23 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               <p className="text-[11px] text-center text-[var(--text-muted)]">
                 Frontend workspace preview — credentials stay local in your browser session.
               </p>
+              <div className="flex items-center justify-center gap-3 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setTermsOpen(true)}
+                  className="text-[var(--text-muted)] hover:text-[#8B2CF5] underline underline-offset-2"
+                >
+                  Terms of Use
+                </button>
+                <span className="text-[var(--border-strong)]">·</span>
+                <button
+                  type="button"
+                  onClick={() => setNoticeOpen(true)}
+                  className="text-[var(--text-muted)] hover:text-[#8B2CF5] underline underline-offset-2"
+                >
+                  Privacy Notice
+                </button>
+              </div>
             </div>
           )}
         </section>
