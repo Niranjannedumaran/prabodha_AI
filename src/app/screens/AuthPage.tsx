@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { Button } from '../../components/ui/Button';
+import { DpdpNoticeModal, DPDP_NOTICE_VERSION } from '../components/DpdpNoticeModal';
 
 interface AuthSlide {
   id: string;
@@ -95,8 +96,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   }>({});
   const [dob, setDob] = useState('');
   const [consentService, setConsentService] = useState(false);
+  const [consentPersonalization, setConsentPersonalization] = useState(false);
+  const [consentAnalytics, setConsentAnalytics] = useState(false);
   const [consentMarketing, setConsentMarketing] = useState(false);
   const [guardianConsent, setGuardianConsent] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(false);
 
   useEffect(() => {
     setTab(initialTab);
@@ -170,6 +174,28 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           ? name.trim()
           : email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) ||
             'Alex Rivera';
+      if (tab === 'signup') {
+        try {
+          const log = JSON.parse(localStorage.getItem('prabodha_dpdp_consent_log') ?? '[]');
+          log.push({
+            email: email.trim(),
+            name: displayName,
+            dob,
+            purposes: {
+              service: consentService,
+              personalization: consentPersonalization,
+              analytics: consentAnalytics,
+              marketing: consentMarketing,
+            },
+            guardianConsent: isMinor ? guardianConsent : null,
+            noticeVersion: DPDP_NOTICE_VERSION,
+            consentedAt: new Date().toISOString(),
+          });
+          localStorage.setItem('prabodha_dpdp_consent_log', JSON.stringify(log.slice(-50)));
+        } catch {
+          /* localStorage unavailable — consent record skipped */
+        }
+      }
       onSuccess({ name: displayName, email: email.trim(), isNewSignup: tab === 'signup' });
     }, 650);
   };
@@ -550,10 +576,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                       className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
                     />
                     <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                      I agree to the <strong>Terms of Use</strong> and <strong>Privacy Notice</strong>, and I
-                      consent to Prabodha AI processing my name, email, date of birth and learning activity data
-                      to provide and personalize the service.{' '}
-                      <strong>Required</strong>.
+                      <strong>Service provision</strong> — process my name, email, date of birth and account data
+                      to run my learning workspace. <strong>Required</strong>.
                       {errors.consent && (
                         <span role="alert" className="block text-[var(--status-error)] mt-1">
                           {errors.consent}
@@ -565,15 +589,49 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input
                       type="checkbox"
+                      checked={consentPersonalization}
+                      onChange={(e) => setConsentPersonalization(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
+                    />
+                    <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                      <strong>Personalization</strong> — use my learning activity to tailor paths, assessments and
+                      AI Mentor responses. Optional.
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={consentAnalytics}
+                      onChange={(e) => setConsentAnalytics(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
+                    />
+                    <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                      <strong>Analytics</strong> — share anonymized usage data to improve the platform. Optional.
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
                       checked={consentMarketing}
                       onChange={(e) => setConsentMarketing(e.target.checked)}
                       className="mt-0.5 w-4 h-4 accent-[#8B2CF5]"
                     />
                     <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                      Optional: send me product updates, new stream content and learning tips. I can withdraw this
-                      anytime in Settings → Data.
+                      <strong>Communications</strong> — product updates, new stream content and learning tips.
+                      Optional, withdraw anytime.
                     </span>
                   </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setNoticeOpen(true)}
+                    className="text-[11px] font-medium text-[#8B2CF5] hover:underline inline-flex items-center gap-1"
+                  >
+                    <ShieldCheck className="w-3 h-3" />
+                    Read the full Privacy Notice (v{DPDP_NOTICE_VERSION})
+                  </button>
                 </div>
               )}
 
@@ -605,43 +663,24 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           )}
 
           {!forgotMode && (
-            <details className="group rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs">
-              <summary className="cursor-pointer select-none px-4 py-3 flex items-center justify-between gap-2 font-semibold text-[var(--text-primary)] list-none">
-                <span className="inline-flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[#8B2CF5]" />
-                  Your Data Rights · DPDP Act, 2023
-                </span>
-                <span className="text-[var(--text-muted)] text-[11px] group-open:hidden">Show</span>
-                <span className="text-[var(--text-muted)] text-[11px] hidden group-open:inline">Hide</span>
-              </summary>
-              <div className="px-4 pb-4 space-y-2.5 text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                <p>
-                  <strong className="text-[var(--text-primary)]">What we collect:</strong> name, email, date of
-                  birth, learning progress, assessment scores and documents you upload.
-                </p>
-                <p>
-                  <strong className="text-[var(--text-primary)]">Why:</strong> to provide the service, personalize
-                  learning paths, track progress and — only with separate consent — send updates.
-                </p>
-                <p>
-                  <strong className="text-[var(--text-primary)]">Retention:</strong> kept while your account is
-                  active; deleted on request, with backups purged within 30 days.
-                </p>
-                <p>
-                  <strong className="text-[var(--text-primary)]">Your rights:</strong> access, correction,
-                  erasure, grievance redressal and nomination — exercise them anytime via{' '}
-                  <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> or Settings → Data.
-                </p>
-                <p>
-                  <strong className="text-[var(--text-primary)]">Withdrawal:</strong> you may withdraw consent at
-                  any time; withdrawal does not affect processing already carried out lawfully.
-                </p>
-                <p>
-                  <strong className="text-[var(--text-primary)]">Children:</strong> accounts for users under 18
-                  require verifiable parental or guardian consent. Grievance Officer responds within 30 days.
-                </p>
+            <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-3 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                <ShieldCheck className="w-4 h-4 text-[#8B2CF5]" />
+                Your Data Rights · DPDP Act, 2023
               </div>
-            </details>
+              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                Access, correction, erasure, grievance redressal and consent withdrawal — exercise via{' '}
+                <span className="text-[#8B2CF5] font-medium">privacy@prabodha.ai</span> or Settings → Privacy &amp;
+                Data. Consent is logged with timestamp and notice version.
+              </p>
+              <button
+                type="button"
+                onClick={() => setNoticeOpen(true)}
+                className="text-[11px] font-medium text-[#8B2CF5] hover:underline"
+              >
+                Read full Privacy Notice →
+              </button>
+            </div>
           )}
 
           {!forgotMode && (
@@ -667,6 +706,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           )}
         </section>
       </div>
+
+      <DpdpNoticeModal open={noticeOpen} onClose={() => setNoticeOpen(false)} />
     </div>
   );
 };
