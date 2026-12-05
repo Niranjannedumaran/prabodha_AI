@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Calendar,
+  CheckCheck,
   Flame,
   Flag,
   Hash,
   Heart,
   MessageSquare,
   Megaphone,
+  MessageCircle,
   Search,
   Send,
   Trophy,
@@ -29,11 +31,13 @@ interface CommunityPost {
   comments: number;
 }
 
-type CommunityView = { kind: 'channel' | 'group'; id: string };
+type CommunityView = { kind: 'channel' | 'group' | 'dm'; id: string };
 
 const chKey = (id: string) => `ch:${id}`;
 const grpKey = (id: string) => `grp:${id}`;
-const viewKey = (v: CommunityView) => (v.kind === 'channel' ? chKey(v.id) : grpKey(v.id));
+const dmKey = (id: string) => `dm:${id}`;
+const viewKey = (v: CommunityView) =>
+  v.kind === 'channel' ? chKey(v.id) : v.kind === 'group' ? grpKey(v.id) : dmKey(v.id);
 
 const AVATAR_COLORS = ['#8B2CF5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#EC4899'];
 const avatarColor = (name: string) => AVATAR_COLORS[name.charCodeAt(0) % AVATAR_COLORS.length];
@@ -61,6 +65,22 @@ const ONLINE_NOW = [
   { name: 'Rohan Patel', status: 'Online' },
   { name: 'Ananya Iyer', status: 'Studying now' },
   { name: 'Karan Desai', status: 'Online' },
+];
+
+const DM_CONTACTS = [
+  { id: 'priya', name: 'Priya Sharma', status: 'online', role: 'Lv 4 · 21d streak' },
+  { id: 'arjun', name: 'Arjun Mehta', status: 'online', role: 'Lv 3 · Exam track' },
+  { id: 'sneha', name: 'Sneha Kulkarni', status: 'last seen 12m ago', role: 'Lv 5 · Top contributor' },
+  { id: 'rohan', name: 'Rohan Patel', status: 'last seen 1h ago', role: 'Lv 3 · 6d streak' },
+  { id: 'ananya', name: 'Ananya Iyer', status: 'online', role: 'Lv 2 · New member' },
+];
+
+const DM_REPLY_POOL = [
+  'Hey! Just saw your message — give me a few minutes to reply properly.',
+  'Nice, I was just reviewing that topic too. Want to sync up later?',
+  'Got it! Btw the flashcard drill on that subject helped me a lot.',
+  'Haha exactly. Anyway, how is your mock prep going?',
+  'Sure thing — send me your notes when you can, I will take a look.',
 ];
 
 const LIVE_SENDERS = [
@@ -255,6 +275,37 @@ export const CommunityPreviewPanel: React.FC = () => {
         likes: 21,
         comments: 4,
       },
+      // Direct messages
+      {
+        id: 'dm1-1',
+        author: 'Priya Sharma',
+        role: 'Lv 4 · 21d streak',
+        time: '1h ago',
+        target: dmKey('priya'),
+        content: `Hey! Are you joining the ${streamMeta.shortName} Mock Marathon on Saturday? I saved you a spot in our group.`,
+        likes: 0,
+        comments: 0,
+      },
+      {
+        id: 'dm2-1',
+        author: 'Arjun Mehta',
+        role: 'Lv 3 · Exam track',
+        time: '3h ago',
+        target: dmKey('arjun'),
+        content: `Can you share your ${streamMeta.subjects[0]} notes? I am struggling with ${streamMeta.recommendedTopics[0].title}.`,
+        likes: 0,
+        comments: 0,
+      },
+      {
+        id: 'dm3-1',
+        author: 'Sneha Kulkarni',
+        role: 'Lv 5 · Top contributor',
+        time: '5h ago',
+        target: dmKey('sneha'),
+        content: `Your ${streamMeta.sampleProjects[0].title} outline looks solid — just tighten the ${streamMeta.subjects[1] ?? streamMeta.subjects[0]} section before submitting.`,
+        likes: 0,
+        comments: 0,
+      },
     ],
     [streamMeta]
   );
@@ -282,6 +333,8 @@ export const CommunityPreviewPanel: React.FC = () => {
       [chKey('mocks')]: 2,
       [grpKey('cg-2')]: 1,
       [grpKey('cg-3')]: 1,
+      [dmKey('priya')]: 1,
+      [dmKey('arjun')]: 1,
     });
   }, [academicStream]);
 
@@ -302,6 +355,7 @@ export const CommunityPreviewPanel: React.FC = () => {
     const targets = [
       ...CHANNELS.map((c) => chKey(c.id)),
       ...groups.map((g) => grpKey(g.id)),
+      ...DM_CONTACTS.map((c) => dmKey(c.id)),
     ];
     const timer = window.setInterval(() => {
       const sender = LIVE_SENDERS[liveCounter.current % LIVE_SENDERS.length];
@@ -365,6 +419,8 @@ export const CommunityPreviewPanel: React.FC = () => {
 
   const activeGroup = view.kind === 'group' ? groups.find((g) => g.id === view.id) : null;
   const activeChannelMeta = CHANNELS.find((c) => c.id === view.id);
+  const activeDm = view.kind === 'dm' ? DM_CONTACTS.find((c) => c.id === view.id) : null;
+  const isDm = view.kind === 'dm';
 
   const openView = (v: CommunityView) => {
     setView(v);
@@ -390,10 +446,30 @@ export const CommunityPreviewPanel: React.FC = () => {
       ...prev,
     ]);
     setPostDraft('');
+    if (view.kind === 'dm' && activeDm) {
+      const contact = activeDm;
+      window.setTimeout(() => {
+        setLivePosts((prev) => [
+          {
+            id: `dm-reply-${Date.now()}`,
+            author: contact.name,
+            role: contact.role,
+            time: 'Just now',
+            target: activeTarget,
+            content: DM_REPLY_POOL[Math.floor(Math.random() * DM_REPLY_POOL.length)],
+            likes: 0,
+            comments: 0,
+          },
+          ...prev,
+        ]);
+      }, 1800);
+    }
     showToast(
       view.kind === 'group' && activeGroup
         ? `Posted to ${activeGroup.name}.`
-        : `Posted to #${activeChannelMeta?.name ?? 'general'}.`,
+        : view.kind === 'dm' && activeDm
+          ? `Message sent to ${activeDm.name}.`
+          : `Posted to #${activeChannelMeta?.name ?? 'general'}.`,
       'success'
     );
   };
@@ -516,6 +592,51 @@ export const CommunityPreviewPanel: React.FC = () => {
               );
             })}
           </Card>
+
+          {/* Direct messages — WhatsApp-style chat list */}
+          <Card padding="sm" className="space-y-1">
+            <div className="flex items-center justify-between px-2 pt-1 pb-1.5">
+              <div className="type-label text-[var(--text-muted)] flex items-center gap-1.5">
+                <MessageCircle className="w-3 h-3" /> Messages
+              </div>
+              <Badge tone="neutral">{DM_CONTACTS.length}</Badge>
+            </div>
+            {DM_CONTACTS.map((c) => {
+              const key = dmKey(c.id);
+              const active = view.kind === 'dm' && view.id === c.id;
+              const lastMsg = allPosts.find((p) => p.target === key);
+              return (
+                <motion.button
+                  key={c.id}
+                  onClick={() => openView({ kind: 'dm', id: c.id })}
+                  whileTap={{ scale: 0.98 }}
+                  className={`w-full flex items-center gap-2.5 px-2 py-2 rounded-[10px] text-left transition-colors ${
+                    active
+                      ? 'bg-[#8B2CF5]/12'
+                      : 'hover:bg-[var(--bg-subtle)]'
+                  }`}
+                >
+                  <div className="relative shrink-0">
+                    <Avatar name={c.name} size={32} />
+                    {c.status === 'online' && (
+                      <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#7CF5C8] border-2 border-[var(--bg-elevated)]" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`text-xs font-semibold truncate ${active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}>
+                        {c.name}
+                      </span>
+                      <UnreadBadge count={unread[key] ?? 0} />
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)] truncate">
+                      {lastMsg ? lastMsg.content : c.status}
+                    </div>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </Card>
         </motion.div>
 
         {/* CENTER — conversation */}
@@ -530,18 +651,25 @@ export const CommunityPreviewPanel: React.FC = () => {
             <div className="flex items-center gap-2 min-w-0">
               {view.kind === 'channel' ? (
                 <Hash className="w-4 h-4 text-[#8B2CF5] shrink-0" />
-              ) : (
+              ) : view.kind === 'group' ? (
                 <Users className="w-4 h-4 text-[#8B2CF5] shrink-0" />
+              ) : (
+                <MessageCircle className="w-4 h-4 text-[#8B2CF5] shrink-0" />
               )}
+              {isDm && activeDm && <Avatar name={activeDm.name} size={26} />}
               <span className="text-sm font-bold text-[var(--text-primary)] truncate">
                 {view.kind === 'channel'
                   ? activeChannelMeta?.name ?? 'general'
-                  : activeGroup?.name ?? 'Group'}
+                  : view.kind === 'group'
+                    ? activeGroup?.name ?? 'Group'
+                    : activeDm?.name ?? 'Chat'}
               </span>
               <span className="hidden sm:inline text-[11px] text-[var(--text-muted)] truncate">
                 {view.kind === 'channel'
                   ? `— ${activeChannelMeta?.desc ?? ''}`
-                  : `— ${activeGroup?.members ?? 0} members · ${activeGroup?.focus ?? ''}`}
+                  : view.kind === 'group'
+                    ? `— ${activeGroup?.members ?? 0} members · ${activeGroup?.focus ?? ''}`
+                    : `— ${activeDm?.status ?? ''}`}
               </span>
             </div>
             <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
@@ -558,9 +686,11 @@ export const CommunityPreviewPanel: React.FC = () => {
                 onChange={(e) => setPostDraft(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && submitPost()}
                 placeholder={
-                  view.kind === 'group' && activeGroup
-                    ? `Message ${activeGroup.name}…`
-                    : `Message #${activeChannelMeta?.name ?? 'general'}…`
+                  isDm && activeDm
+                    ? `Message ${activeDm.name}…`
+                    : view.kind === 'group' && activeGroup
+                      ? `Message ${activeGroup.name}…`
+                      : `Message #${activeChannelMeta?.name ?? 'general'}…`
                 }
                 className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
               />
@@ -579,13 +709,51 @@ export const CommunityPreviewPanel: React.FC = () => {
           {/* Messages */}
           {filteredPosts.length === 0 && (
             <Card padding="md" className="text-center text-xs text-[var(--text-muted)]">
-              {view.kind === 'group'
-                ? 'No messages in this group yet — start the conversation.'
-                : `No messages in #${activeChannelMeta?.name ?? 'general'} yet — start the conversation.`}
+              {isDm
+                ? `No messages with ${activeDm?.name ?? 'this contact'} yet — say hello.`
+                : view.kind === 'group'
+                  ? 'No messages in this group yet — start the conversation.'
+                  : `No messages in #${activeChannelMeta?.name ?? 'general'} yet — start the conversation.`}
             </Card>
           )}
           {filteredPosts.map((p) => {
             const liked = likedIds.includes(p.id);
+            const own = p.id.startsWith('up-');
+            if (isDm) {
+              return (
+                <motion.div
+                  key={p.id}
+                  layout
+                  initial={{ opacity: 0, y: 14, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={spring}
+                  className={`flex items-end gap-2 ${own ? 'justify-end' : 'justify-start'}`}
+                >
+                  {!own && <Avatar name={p.author} size={28} />}
+                  <div
+                    className={`max-w-[75%] rounded-2xl px-3.5 py-2 shadow-sm ${
+                      own
+                        ? 'bg-[#8B2CF5] text-white rounded-br-md'
+                        : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-bl-md'
+                    }`}
+                  >
+                    <p className={`text-sm leading-relaxed ${own ? 'text-white' : 'text-[var(--text-secondary)]'}`}>
+                      {p.content}
+                    </p>
+                    <div
+                      className={`flex items-center justify-end gap-1.5 mt-1 ${
+                        own ? 'text-white/70' : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {!own && <span className="text-[10px] font-semibold">{p.author.split(' ')[0]}</span>}
+                      <span className="text-[9px]">{p.time}</span>
+                      {own && <CheckCheck className="w-3 h-3" />}
+                    </div>
+                  </div>
+                  {own && <Avatar name={p.author} size={28} />}
+                </motion.div>
+              );
+            }
             return (
               <motion.div
                 key={p.id}
