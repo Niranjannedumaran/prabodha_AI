@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
@@ -83,6 +83,7 @@ export const LearnScreen: React.FC = () => {
     openCheckout,
     academicStream,
     showToast,
+    addUploadedDoc,
   } = useWorkspace();
 
   const [tab, setTab] = useState<LearnTab>('articles');
@@ -111,6 +112,15 @@ export const LearnScreen: React.FC = () => {
   const [flashIdx, setFlashIdx] = useState(0);
   const [flashFlipped, setFlashFlipped] = useState(false);
   const [notesSummary, setNotesSummary] = useState<string | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<{
+    name: string;
+    size: string;
+    type: string;
+    isText: boolean;
+    text: string | null;
+  } | null>(null);
+  const [viewUploaded, setViewUploaded] = useState(false);
+  const docFileInputRef = useRef<HTMLInputElement>(null);
 
   const streamMeta = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
   const streamCards = STREAM_FLASHCARDS.filter((c) => c.stream === academicStream);
@@ -147,6 +157,34 @@ export const LearnScreen: React.FC = () => {
       navigateTo('mentor', convId);
     } else {
       setActiveInlineConvId(convId);
+    }
+  };
+
+  const handleDocFile = (file: File) => {
+    const sizeStr =
+      file.size > 1024 * 1024
+        ? `${(file.size / 1048576).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+    const isText =
+      file.type.startsWith('text/') || /\.(txt|md|markdown|csv|json|log)$/i.test(file.name);
+    setUploadedFile({
+      name: file.name,
+      size: sizeStr,
+      type: file.type || 'application/octet-stream',
+      isText,
+      text: null,
+    });
+    setViewUploaded(true);
+    setSelectedDoc(null);
+    setDocAnswer(null);
+    addUploadedDoc(file.name, sizeStr);
+    awardXp(10, 'Study document uploaded');
+    if (isText) {
+      file.text().then((t) =>
+        setUploadedFile((prev) =>
+          prev && prev.name === file.name ? { ...prev, text: t.slice(0, 12000) } : prev
+        )
+      );
     }
   };
 
@@ -1153,11 +1191,66 @@ export const LearnScreen: React.FC = () => {
       {tab === 'documents' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 space-y-3">
-            <Card variant="subtle" className="border-dashed border-2 text-center py-6 space-y-2">
+            <input
+              ref={docFileInputRef}
+              type="file"
+              className="hidden"
+              accept=".pdf,.txt,.md,.markdown,.csv,.json,.log,.doc,.docx"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleDocFile(f);
+                e.target.value = '';
+              }}
+            />
+            <Card
+              variant="subtle"
+              interactive
+              onClick={() => docFileInputRef.current?.click()}
+              className="border-dashed border-2 text-center py-6 space-y-2 cursor-pointer hover:border-[#8B2CF5]/60 transition-colors"
+            >
               <Upload className="w-6 h-6 text-[#8B2CF5] mx-auto" />
               <div className="text-sm font-semibold text-[var(--text-primary)]">Select Study Document</div>
-              <p className="text-xs text-[var(--text-muted)]">Mock document study workspace (local demo only)</p>
+              <p className="text-xs text-[var(--text-muted)] px-3">
+                Upload PDF, TXT, Markdown or CSV — text files get a readable preview
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  docFileInputRef.current?.click();
+                }}
+              >
+                Browse Files
+              </Button>
             </Card>
+            {uploadedFile && (
+              <Card
+                interactive
+                onClick={() => {
+                  setViewUploaded(true);
+                  setSelectedDoc(null);
+                  setDocAnswer(null);
+                }}
+                className={viewUploaded ? 'border-[#8B2CF5] ring-1 ring-[#8B2CF5]' : ''}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-[var(--text-primary)] truncate flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-[#8B2CF5] shrink-0" />
+                    {uploadedFile.name}
+                  </span>
+                  <Badge tone="lime">Uploaded</Badge>
+                </div>
+                <div className="text-xs text-[var(--text-muted)] mt-1">
+                  {uploadedFile.size} ·{' '}
+                  {uploadedFile.isText
+                    ? uploadedFile.text !== null
+                      ? 'Text preview ready'
+                      : 'Reading file…'
+                    : 'Binary file'}
+                </div>
+              </Card>
+            )}
             {knowledgeDocs.map((doc) => (
               <Card
                 key={doc.id}
@@ -1165,8 +1258,9 @@ export const LearnScreen: React.FC = () => {
                 onClick={() => {
                   setSelectedDoc(doc);
                   setDocAnswer(null);
+                  setViewUploaded(false);
                 }}
-                className={activeDoc.id === doc.id ? 'border-[#8B2CF5] ring-1 ring-[#8B2CF5]' : ''}
+                className={!viewUploaded && activeDoc.id === doc.id ? 'border-[#8B2CF5] ring-1 ring-[#8B2CF5]' : ''}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-[var(--text-primary)] truncate">{doc.title}</span>
@@ -1178,6 +1272,100 @@ export const LearnScreen: React.FC = () => {
           </div>
 
           <Card padding="lg" className="lg:col-span-8 space-y-5">
+            {viewUploaded && uploadedFile ? (
+              <div className="space-y-4">
+                <div>
+                  <Badge tone="lime">Your Upload</Badge>
+                  <h2 className="type-section-title text-[var(--text-primary)] mt-2 flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-[#8B2CF5]" />
+                    {uploadedFile.name}
+                  </h2>
+                  <p className="text-sm text-[var(--text-secondary)] mt-1">
+                    {uploadedFile.size} · {uploadedFile.type}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                    <div className="type-label text-[var(--text-muted)]">Size</div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">{uploadedFile.size}</div>
+                  </div>
+                  <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                    <div className="type-label text-[var(--text-muted)]">Type</div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                      {uploadedFile.type.split('/').pop() ?? 'file'}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                    <div className="type-label text-[var(--text-muted)]">Words</div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">
+                      {uploadedFile.text ? uploadedFile.text.trim().split(/\s+/).filter(Boolean).length : '—'}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                    <div className="type-label text-[var(--text-muted)]">Stream</div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">{streamMeta.shortName}</div>
+                  </div>
+                </div>
+
+                {uploadedFile.isText ? (
+                  <div>
+                    <div className="type-label text-[var(--text-muted)] mb-2">Extracted Text Preview</div>
+                    {uploadedFile.text === null ? (
+                      <p className="text-xs text-[var(--text-muted)]">Reading file…</p>
+                    ) : (
+                      <pre className="p-4 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] whitespace-pre-wrap max-h-72 overflow-y-auto font-mono">
+                        {uploadedFile.text}
+                      </pre>
+                    )}
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-sm text-[var(--text-secondary)] space-y-2">
+                    <div className="font-semibold text-[var(--text-primary)]">Binary document</div>
+                    <p>
+                      Text extraction isn't available for this file type in the local workspace. The file is saved to
+                      your uploads — open it alongside the curated {streamMeta.shortName} library below.
+                    </p>
+                    <Button size="sm" variant="secondary" onClick={() => setViewUploaded(false)}>
+                      Browse Library Documents
+                    </Button>
+                  </div>
+                )}
+
+                {uploadedFile.isText && uploadedFile.text && (
+                  <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+                    <div className="type-label text-[var(--text-muted)]">Ask AI Mentor About This File</div>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!docAskInput.trim()) return;
+                        askAiMentor({
+                          title: `Upload: ${uploadedFile.name.slice(0, 30)}`,
+                          relatedSkill: streamMeta.subjects[0],
+                          question: `My uploaded study document "${uploadedFile.name}" says: ${docAskInput.trim()}`,
+                          mode: 'Learn',
+                          openMentor: true,
+                        });
+                        setDocAskInput('');
+                      }}
+                      className="flex flex-wrap sm:flex-nowrap items-center gap-2"
+                    >
+                      <input
+                        type="text"
+                        value={docAskInput}
+                        onChange={(e) => setDocAskInput(e.target.value)}
+                        placeholder="Ask about this document..."
+                        className="flex-1 h-9 px-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] outline-none text-xs text-[var(--text-primary)]"
+                      />
+                      <Button type="submit" size="sm" leftIcon={<MessageSquare className="w-3.5 h-3.5" />}>
+                        Ask AI Mentor
+                      </Button>
+                    </form>
+                  </div>
+                )}
+              </div>
+            ) : (
+            <>
             <div>
               <Badge tone="violet">Document Overview</Badge>
               <h2 className="type-section-title text-[var(--text-primary)] mt-2">{activeDoc.title}</h2>
@@ -1263,6 +1451,8 @@ export const LearnScreen: React.FC = () => {
                 </div>
               )}
             </div>
+            </>
+            )}
           </Card>
         </div>
       )}
