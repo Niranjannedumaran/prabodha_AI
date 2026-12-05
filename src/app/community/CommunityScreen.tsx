@@ -13,6 +13,7 @@ import {
   Copy,
   FileText,
   Flag,
+  Compass,
   Forward,
   Globe,
   Image as ImageIcon,
@@ -56,11 +57,24 @@ import {
 } from './communityData';
 
 type FriendState = 'none' | 'pending-out' | 'pending-in' | 'friend';
-type ChatFilter = 'all' | 'unread' | 'groups' | 'communities' | 'pinned' | 'archived';
-type MainView = 'chats' | 'discover';
+type ChatFilter = 'all' | 'unread' | 'pinned';
+type Section = 'chats' | 'groups' | 'communities' | 'saved' | 'discover';
 
 const MAX_PINNED = 5;
 const PINS_KEY = 'prabodha_community_pins_v1';
+const LIST_W_KEY = 'prabodha_community_list_w';
+const INFO_W_KEY = 'prabodha_community_info_w';
+const LIST_W = { min: 260, max: 460, def: 340 };
+const INFO_W = { min: 260, max: 420, def: 300 };
+
+const clampW = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const loadWidth = (key: string, min: number, max: number, def: number) => {
+  try {
+    const raw = localStorage.getItem(key);
+    const n = raw ? Number(raw) : NaN;
+    return Number.isFinite(n) ? clampW(n, min, max) : def;
+  } catch { return def; }
+};
 
 const loadPins = (): string[] => {
   try {
@@ -117,8 +131,8 @@ export const CommunityScreen: React.FC = () => {
   const [conversations, setConversations] = useState<Conversation[]>(() => buildSeedConversations(academicStream));
   const [activeId, setActiveId] = useState<string>('dm-priya');
   const [filter, setFilter] = useState<ChatFilter>('all');
+  const [section, setSection] = useState<Section>('chats');
   const [search, setSearch] = useState('');
-  const [mainView, setMainView] = useState<MainView>('chats');
   const [discoverSearch, setDiscoverSearch] = useState('');
   const [discoverStream, setDiscoverStream] = useState<'all' | typeof academicStream>('all');
   const [discoverVisibility, setDiscoverVisibility] = useState<'all' | 'public' | 'private'>('all');
@@ -171,6 +185,69 @@ export const CommunityScreen: React.FC = () => {
   // per-conversation drafts
   const draftsRef = useRef<Record<string, string>>({});
 
+  // resizable panels (desktop only, persisted)
+  const [listWidth, setListWidth] = useState(() => loadWidth(LIST_W_KEY, LIST_W.min, LIST_W.max, LIST_W.def));
+  const [infoWidth, setInfoWidth] = useState(() => loadWidth(INFO_W_KEY, INFO_W.min, INFO_W.max, INFO_W.def));
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const fn = () => setIsDesktop(mq.matches);
+    mq.addEventListener('change', fn);
+    return () => mq.removeEventListener('change', fn);
+  }, []);
+
+  const persistWidth = (key: string, w: number) => {
+    try { localStorage.setItem(key, String(Math.round(w))); } catch { /* ignore */ }
+  };
+
+  const startResize = (e: React.PointerEvent, side: 'left' | 'right') => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = side === 'left' ? listWidth : infoWidth;
+    const cfg = side === 'left' ? LIST_W : INFO_W;
+    const key = side === 'left' ? LIST_W_KEY : INFO_W_KEY;
+    const apply = side === 'left' ? setListWidth : setInfoWidth;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      apply(clampW(startW + (side === 'left' ? dx : -dx), cfg.min, cfg.max));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      document.body.style.userSelect = '';
+      persistWidth(key, side === 'left' ? listWidth : infoWidth);
+    };
+    document.body.style.userSelect = 'none';
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  const nudgeWidth = (side: 'left' | 'right', delta: number) => {
+    if (side === 'left') {
+      const w = clampW(listWidth + delta, LIST_W.min, LIST_W.max);
+      setListWidth(w); persistWidth(LIST_W_KEY, w);
+    } else {
+      const w = clampW(infoWidth + delta, INFO_W.min, INFO_W.max);
+      setInfoWidth(w); persistWidth(INFO_W_KEY, w);
+    }
+  };
+
+  const resizeHandleProps = (side: 'left' | 'right') => ({
+    role: 'separator' as const,
+    'aria-orientation': 'vertical' as const,
+    'aria-label': side === 'left' ? 'Resize conversation list' : 'Resize details panel',
+    'aria-valuenow': Math.round(side === 'left' ? listWidth : infoWidth),
+    'aria-valuemin': (side === 'left' ? LIST_W : INFO_W).min,
+    'aria-valuemax': (side === 'left' ? LIST_W : INFO_W).max,
+    tabIndex: 0,
+    onPointerDown: (ev: React.PointerEvent) => startResize(ev, side),
+    onKeyDown: (ev: React.KeyboardEvent) => {
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); nudgeWidth(side, side === 'left' ? -16 : 16); }
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); nudgeWidth(side, side === 'left' ? 16 : -16); }
+    },
+    className: 'hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-transparent hover:bg-[#8B2CF5]/25 focus:bg-[#8B2CF5]/25 focus:outline-none transition-colors',
+  });
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const docInputRef = useRef<HTMLInputElement>(null);
@@ -200,7 +277,7 @@ export const CommunityScreen: React.FC = () => {
     setConversations(buildSeedConversations(academicStream));
     setActiveId('dm-priya');
     setMobileChat(false);
-    setMainView('chats');
+    setSection('chats');
     setJoinedIds(new Set());
     setRequestSent(new Set());
     setFriendStates({ m1: 'friend', m2: 'friend', m6: 'pending-in', m7: 'pending-in' });
@@ -260,20 +337,23 @@ export const CommunityScreen: React.FC = () => {
     setDraft(draftsRef.current[id] ?? '');
     setActiveId(id);
     setMobileChat(true);
-    setMainView('chats');
+    setSection('chats');
     setChatSearchOpen(false);
     setChatSearch('');
     patchConversation(id, { unread: 0 });
   };
 
+  // Section scoping: chats = everything, groups/communities = their kinds only
+  const sectionConvos = useMemo(() => {
+    if (section === 'groups') return conversations.filter((c) => (c.kind === 'group' || c.kind === 'room') && !c.isArchived);
+    if (section === 'communities') return conversations.filter((c) => c.kind === 'community' && !c.isArchived);
+    return conversations.filter((c) => !c.isArchived);
+  }, [conversations, section]);
+
   const filteredConvos = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const base = conversations.filter((c) => {
-      if (filter === 'archived') return c.isArchived;
-      if (c.isArchived) return false;
+    const base = sectionConvos.filter((c) => {
       if (filter === 'unread') return c.unread > 0;
-      if (filter === 'groups') return c.kind === 'group' || c.kind === 'room';
-      if (filter === 'communities') return c.kind === 'community';
       if (filter === 'pinned') return pinnedIds.includes(c.id);
       return true;
     });
@@ -287,7 +367,7 @@ export const CommunityScreen: React.FC = () => {
       if (pb !== -1) return 1;
       return 0;
     });
-  }, [conversations, filter, search, pinnedIds]);
+  }, [sectionConvos, filter, search, pinnedIds]);
 
   const pinnedConvos = useMemo(
     () => pinnedIds.map((id) => conversations.find((c) => c.id === id)).filter((c): c is Conversation => Boolean(c)),
@@ -1162,7 +1242,7 @@ export const CommunityScreen: React.FC = () => {
         initial={{ opacity: 0, x: 16 }}
         animate={{ opacity: 1, x: 0 }}
         exit={{ opacity: 0, x: 16 }}
-        className="w-full lg:w-[300px] shrink-0 border-l border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-y-auto"
+        className="w-full h-full shrink-0 border-l border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-y-auto"
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)]">
           <span className="text-sm font-semibold">Chat info</span>
@@ -1366,8 +1446,10 @@ export const CommunityScreen: React.FC = () => {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80">
         <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-[#8B2CF5]" />
+          <button type="button" onClick={() => setSection('chats')} className="p-1.5 -ml-1.5 rounded-lg hover:bg-[var(--bg-subtle)] lg:hidden"><ArrowLeft className="w-4 h-4 text-[var(--text-secondary)]" /></button>
+          <Compass className="w-4 h-4 text-[#8B2CF5]" />
           <span className="text-sm font-bold text-[var(--text-primary)]">Discover communities</span>
+          <button type="button" onClick={() => setSection('chats')} className="ml-auto text-[11px] font-semibold text-[#8B2CF5] hover:underline">Back to chats</button>
         </div>
         <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Academic groups across all four streams — {streamLabel} highlighted</p>
       </div>
@@ -1404,7 +1486,7 @@ export const CommunityScreen: React.FC = () => {
         </div>
       </div>
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {discoverable.map((c) => {
             const joined = joinedIds.has(c.id) || requestSent.has(c.id) || conversations.some((x) => x.id === `joined-${c.id}`);
             return (
@@ -1681,8 +1763,23 @@ export const CommunityScreen: React.FC = () => {
 
   // ---------- main render ----------
 
+  const SECTION_TABS: { id: Exclude<Section, 'discover'>; label: string; icon: React.ReactNode }[] = [
+    { id: 'chats', label: 'Chats', icon: <MessageCircle className="w-3.5 h-3.5" /> },
+    { id: 'groups', label: 'Groups', icon: <Users className="w-3.5 h-3.5" /> },
+    { id: 'communities', label: 'Communities', icon: <Megaphone className="w-3.5 h-3.5" /> },
+    { id: 'saved', label: 'Saved', icon: <Bookmark className="w-3.5 h-3.5" /> },
+  ];
+
+  const sectionEmptyText: Record<Section, string> = {
+    chats: 'No conversations yet. Start a new chat or join a group.',
+    groups: 'Your groups will appear here. Create one or discover public groups.',
+    communities: 'Join a community to connect with people sharing your stream.',
+    saved: 'Messages and resources you save will appear here.',
+    discover: '',
+  };
+
   const chatListPanel = (
-    <div className="w-full lg:w-[340px] shrink-0 flex flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 min-h-0">
+    <div className="w-full shrink-0 flex flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 min-h-0" style={isDesktop ? { width: listWidth } : undefined}>
       {/* panel header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border-subtle)]">
         <Avatar name="You" size="md" />
@@ -1691,76 +1788,112 @@ export const CommunityScreen: React.FC = () => {
           <div className="text-[10px] text-[var(--text-muted)]">{streamLabel} · {conversations.reduce((n, c) => n + c.unread, 0)} unread</div>
         </div>
         <button type="button" title="New chat" onClick={() => setShowNewChat(true)} className="p-2 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[#8B2CF5]"><SquarePen className="w-5 h-5" /></button>
-        <button type="button" title="Discover communities" onClick={() => setMainView(mainView === 'discover' ? 'chats' : 'discover')} className={`p-2 rounded-lg transition-colors ${mainView === 'discover' ? 'bg-[#8B2CF5]/15 text-[#8B2CF5]' : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]'}`}><Users className="w-5 h-5" /></button>
+        <button type="button" title="Discover communities" onClick={() => setSection(section === 'discover' ? 'chats' : 'discover')} className={`p-2 rounded-lg transition-colors ${section === 'discover' ? 'bg-[#8B2CF5]/15 text-[#8B2CF5]' : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]'}`}><Compass className="w-5 h-5" /></button>
         <button type="button" title="New group" onClick={() => setShowNewGroup(true)} className="p-2 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[#8B2CF5]"><Plus className="w-5 h-5" /></button>
       </div>
 
-      {mainView === 'chats' ? (
+      {/* section tabs */}
+      <div className="flex gap-1 px-3 pt-2.5 overflow-x-auto border-b border-[var(--border-subtle)]" role="tablist" aria-label="Community sections">
+        {SECTION_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={section === t.id}
+            onClick={() => { setSection(t.id); setFilter('all'); setSearch(''); }}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
+              section === t.id ? 'border-[#8B2CF5] text-[#8B2CF5]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {t.icon}{t.label}
+            {t.id === 'chats' && conversations.reduce((n, c) => n + c.unread, 0) > 0 && (
+              <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#8B2CF5] text-white text-[9px] font-bold flex items-center justify-center">
+                {conversations.reduce((n, c) => n + c.unread, 0)}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {section !== 'saved' && (
         <>
           {/* search + filters */}
           <div className="px-3 pt-3 pb-2 space-y-2">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search or start a chat" className="pl-9" />
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={section === 'chats' ? 'Search or start a chat' : `Search ${section}…`} className="pl-9" />
             </div>
             <div className="flex gap-1 overflow-x-auto pb-0.5">
-              {(['all', 'unread', 'pinned', 'groups', 'communities'] as const).map((f) => (
+              {(['all', 'unread', 'pinned'] as const).map((f) => (
                 <button key={f} type="button" onClick={() => setFilter(f)} className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap border transition-colors ${filter === f ? 'bg-[#8B2CF5] text-white border-[#8B2CF5]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'}`}>
-                  {f === 'all' ? 'All' : f === 'unread' ? 'Unread' : f === 'pinned' ? `Pinned (${pinnedIds.length}/${MAX_PINNED})` : f === 'groups' ? 'Groups' : 'Communities'}
+                  {f === 'all' ? 'All' : f === 'unread' ? 'Unread' : `Pinned (${pinnedIds.length}/${MAX_PINNED})`}
                 </button>
               ))}
             </div>
           </div>
+        </>
+      )}
 
-          {/* conversation list */}
-          <div className="flex-1 overflow-y-auto">
-            {/* Saved messages entry */}
-            {savedCount > 0 && (
-              <button
-                type="button"
-                onClick={() => openConversation('saved-all')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${activeId === 'saved-all' ? 'bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/20' : 'hover:bg-[var(--bg-subtle)]'}`}
-              >
-                <div className="w-9 h-9 rounded-full bg-[#8B2CF5]/10 flex items-center justify-center shrink-0"><Bookmark className="w-4 h-4 text-[#8B2CF5]" /></div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold text-[var(--text-primary)]">Saved messages</div>
-                  <div className="text-xs text-[var(--text-muted)] truncate">{savedCount} bookmarked across chats</div>
-                </div>
-              </button>
-            )}
-            {filter === 'all' && !search.trim() && pinnedConvos.length > 0 && (
-              <>
-                <div className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
-                  <Pin className="w-3 h-3" /> Pinned · {pinnedConvos.length}/{MAX_PINNED}
-                </div>
-                {pinnedConvos.map(renderConversationRow)}
-                <div className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Recent</div>
-                {recentConvos.map(renderConversationRow)}
-              </>
-            )}
-            {!(filter === 'all' && !search.trim() && pinnedConvos.length > 0) && (
-              <>
-                {filteredConvos.length === 0 && (
-                  <div className="px-4 py-10 text-center text-sm text-[var(--text-muted)]">
-                    {search ? 'No chats match your search.' : 'No conversations here yet.'}
-                  </div>
-                )}
-                {filteredConvos.map(renderConversationRow)}
-              </>
-            )}
-            {archivedConvos.length > 0 && (
-              <div className="border-t border-[var(--border-subtle)]">
-                <button type="button" onClick={() => setShowArchived((v) => !v)} className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]">
-                  <Archive className="w-3.5 h-3.5" /> Archived ({archivedConvos.length}) <ChevronDown className={`w-3.5 h-3.5 ml-auto transition-transform ${showArchived ? 'rotate-180' : ''}`} />
-                </button>
-                {showArchived && archivedConvos.map(renderConversationRow)}
+      {/* conversation list */}
+      <div className="flex-1 overflow-y-auto">
+        {section === 'saved' ? (
+          savedCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => openConversation('saved-all')}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${activeId === 'saved-all' ? 'bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/20' : 'hover:bg-[var(--bg-subtle)]'}`}
+            >
+              <div className="w-9 h-9 rounded-full bg-[#8B2CF5]/10 flex items-center justify-center shrink-0"><Bookmark className="w-4 h-4 text-[#8B2CF5]" /></div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-semibold text-[var(--text-primary)]">Saved messages</div>
+                <div className="text-xs text-[var(--text-muted)] truncate">{savedCount} bookmarked across chats</div>
+              </div>
+            </button>
+          ) : (
+            <div className="px-6 py-12 text-center">
+              <Bookmark className="w-8 h-8 text-[var(--text-muted)]/50 mx-auto mb-2" />
+              <p className="text-sm text-[var(--text-muted)]">{sectionEmptyText.saved}</p>
+            </div>
+          )
+        ) : section === 'chats' && filter === 'all' && !search.trim() && pinnedConvos.length > 0 ? (
+          <>
+            <div className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+              <Pin className="w-3 h-3" /> Pinned · {pinnedConvos.length}/{MAX_PINNED}
+            </div>
+            {pinnedConvos.map(renderConversationRow)}
+            <div className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Recent</div>
+            {recentConvos.map(renderConversationRow)}
+          </>
+        ) : (
+          <>
+            {filteredConvos.length === 0 && (
+              <div className="px-6 py-12 text-center">
+                <p className="text-sm text-[var(--text-muted)]">{search ? 'No chats match your search.' : sectionEmptyText[section]}</p>
               </div>
             )}
+            {filteredConvos.map(renderConversationRow)}
+          </>
+        )}
+        {section === 'chats' && archivedConvos.length > 0 && (
+          <div className="border-t border-[var(--border-subtle)]">
+            <button type="button" onClick={() => setShowArchived((v) => !v)} className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]">
+              <Archive className="w-3.5 h-3.5" /> Archived ({archivedConvos.length}) <ChevronDown className={`w-3.5 h-3.5 ml-auto transition-transform ${showArchived ? 'rotate-180' : ''}`} />
+            </button>
+            {showArchived && archivedConvos.map(renderConversationRow)}
           </div>
-        </>
-      ) : (
-        renderDiscoverView()
-      )}
+        )}
+        {(section === 'groups' || section === 'communities') && (
+          <div className="p-3 border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={() => setSection('discover')}
+              className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#8B2CF5]/40 px-3 py-2.5 text-xs font-semibold text-[#8B2CF5] hover:bg-[#8B2CF5]/5 transition-colors"
+            >
+              <Compass className="w-3.5 h-3.5" /> Discover {section === 'groups' ? 'groups' : 'communities'}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 
@@ -1773,7 +1906,7 @@ export const CommunityScreen: React.FC = () => {
       <p className="text-sm text-[var(--text-muted)] mt-1 max-w-xs">Send private messages, join {streamLabel} groups, or discover academic communities across all streams.</p>
       <div className="flex gap-2 mt-5">
         <Button variant="primary" size="sm" onClick={() => setShowNewChat(true)}><SquarePen className="w-4 h-4 mr-1.5" /> New chat</Button>
-        <Button variant="secondary" size="sm" onClick={() => setMainView('discover')}><Users className="w-4 h-4 mr-1.5" /> Discover</Button>
+        <Button variant="secondary" size="sm" onClick={() => setSection('discover')}><Compass className="w-4 h-4 mr-1.5" /> Discover</Button>
       </div>
     </div>
   );
@@ -1937,28 +2070,36 @@ export const CommunityScreen: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 w-full">
-      {/* mobile: list OR chat, desktop: list + chat + info */}
-      <div className="flex-1 flex min-h-0">
-        {/* left panel — hidden on mobile when chat open */}
-        <div className={`${mobileChat ? 'hidden lg:flex' : 'flex'} flex-1 lg:flex-none`}>
-          {chatListPanel}
-        </div>
-        {/* center */}
-        <div className={`${mobileChat ? 'flex' : 'hidden lg:flex'} flex-1 flex-col min-w-0 min-h-0 relative`}>
-          {chatPanel ?? renderEmptyChat()}
-        </div>
-        {/* right panel */}
-        <AnimatePresence>
-          {infoOpen && active && (
-            <div className={`${mobileChat ? 'fixed inset-0 z-40 lg:static lg:z-auto' : 'hidden lg:block'} flex`}>
-              <div className="absolute inset-0 bg-black/30 lg:hidden" onClick={() => setInfoOpen(false)} />
-              <div className="relative ml-auto h-full w-full max-w-[340px] lg:max-w-none lg:w-[300px]">
-                {renderInfoPanel()}
+      {section === 'discover' ? (
+        /* Discover is a dedicated full-workspace view — never squeezed into the sidebar */
+        <div className="flex-1 flex flex-col min-h-0">{renderDiscoverView()}</div>
+      ) : (
+        <div className="flex-1 flex min-h-0">
+          {/* left panel — hidden on mobile when chat open */}
+          <div className={`${mobileChat ? 'hidden lg:flex' : 'flex'} flex-1 lg:flex-none`}>
+            {chatListPanel}
+          </div>
+          {/* resize handle: conversation list ↔ chat */}
+          {isDesktop && !mobileChat && <div {...resizeHandleProps('left')}><span className="w-px h-8 rounded bg-[var(--border-strong)]" /></div>}
+          {/* center */}
+          <div className={`${mobileChat ? 'flex' : 'hidden lg:flex'} flex-1 flex-col min-w-0 min-h-0 relative`}>
+            {chatPanel ?? renderEmptyChat()}
+          </div>
+          {/* resize handle: chat ↔ info panel */}
+          {isDesktop && infoOpen && active && <div {...resizeHandleProps('right')}><span className="w-px h-8 rounded bg-[var(--border-strong)]" /></div>}
+          {/* right panel */}
+          <AnimatePresence>
+            {infoOpen && active && (
+              <div className={`${mobileChat ? 'fixed inset-0 z-40 lg:static lg:z-auto' : 'hidden lg:block'} flex`}>
+                <div className="absolute inset-0 bg-black/30 lg:hidden" onClick={() => setInfoOpen(false)} />
+                <div className="relative ml-auto h-full w-full max-w-[420px] lg:max-w-none" style={isDesktop ? { width: infoWidth } : undefined}>
+                  {renderInfoPanel()}
+                </div>
               </div>
-            </div>
-          )}
-        </AnimatePresence>
-      </div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
       {renderNewChatSheet()}
       {renderNewGroupModal()}
       {renderPollModal()}
