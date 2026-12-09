@@ -204,7 +204,7 @@ export const AdminCurriculum: React.FC = () => {
             { key: 'title', header: 'Title', sortValue: (r) => r.title, render: (r) => <div><div className="font-semibold">{r.title}</div><div className="text-[11px] text-[var(--text-muted)]">v{r.version}</div></div> },
             { key: 'stream', header: 'Stream', render: (r) => <Badge tone="violet">{r.streamId.toUpperCase()}</Badge> },
             { key: 'category', header: 'Category', render: (r) => r.category },
-            { key: 'stage', header: 'Stage', sortValue: (r) => r.stage, render: (r) => <AdminStatusBadge status={r.stage} /> },
+            { key: 'stage', header: 'Stage', sortValue: (r) => r.published, render: (r) => <AdminStatusBadge status={r.published} /> },
             {
               key: 'actions',
               header: 'Workflow',
@@ -214,7 +214,7 @@ export const AdminCurriculum: React.FC = () => {
                     <Button size="sm" variant="outline" onClick={() => { setEditingId(r.id); setEditTitle(r.title); }}>
                       Edit
                     </Button>
-                    {r.stage !== 'Published' ? (
+                    {r.published !== 'Published' ? (
                       <Button
                         size="sm"
                         variant="secondary"
@@ -222,13 +222,13 @@ export const AdminCurriculum: React.FC = () => {
                           requestConfirmation({
                             title: `Publish "${r.title}"?`,
                             description: 'Makes this learning module visible in the Student Learn Hub.',
-                            currentValue: r.stage,
+                            currentValue: r.published,
                             proposedValue: 'Published',
                             affectedScope: `Students in ${r.streamId.toUpperCase()}`,
                             reversible: true,
                             consequences: 'Students immediately see this module in Learn.',
                             onConfirm: async (reason) => {
-                              await mockApi.academics.updateCurriculum(actor, r.id, { stage: 'Published' }, reason);
+                              await mockApi.academics.updateCurriculum(actor, r.id, { published: 'Published' }, reason);
                               showAdminToast(`Published "${r.title}" to Student Learn.`);
                             },
                           })
@@ -250,7 +250,7 @@ export const AdminCurriculum: React.FC = () => {
                             reversible: true,
                             consequences: 'Hidden from active student catalog until republished.',
                             onConfirm: async (reason) => {
-                              await mockApi.academics.updateCurriculum(actor, r.id, { stage: 'Draft' }, reason);
+                              await mockApi.academics.updateCurriculum(actor, r.id, { published: 'Draft' }, reason);
                               showAdminToast(`Unpublished "${r.title}".`);
                             },
                           })
@@ -259,7 +259,7 @@ export const AdminCurriculum: React.FC = () => {
                         Unpublish
                       </Button>
                     )}
-                    {r.stage !== 'Archived' && (
+                    {r.published !== 'Archived' && (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -267,14 +267,14 @@ export const AdminCurriculum: React.FC = () => {
                           requestConfirmation({
                             title: `Archive "${r.title}"?`,
                             description: 'Hides module from Student Learn while preserving completed student progress.',
-                            currentValue: r.stage,
+                            currentValue: r.published,
                             proposedValue: 'Archived',
                             affectedScope: 'Student Learn Hub',
                             reversible: true,
                             highRisk: true,
                             consequences: 'Module removed from active catalog.',
                             onConfirm: async (reason) => {
-                              await mockApi.academics.updateCurriculum(actor, r.id, { stage: 'Archived' }, reason);
+                              await mockApi.academics.updateCurriculum(actor, r.id, { published: 'Archived' }, reason);
                               showAdminToast(`Archived "${r.title}".`);
                             },
                           })

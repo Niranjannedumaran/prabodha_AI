@@ -723,7 +723,7 @@ export const mockApi = {
         readMinutes: input.readMinutes,
         summary: input.summary,
         objectives: input.objectives ?? ['Understand core principles'],
-        stage: 'Draft',
+        published: 'Draft',
         version: 1,
         order: state.curriculum.length + 1,
       };
@@ -754,11 +754,11 @@ export const mockApi = {
       const next = withAudit(
         { ...state, curriculum },
         actor,
-        `Updated curriculum "${target.title}" (${patch.stage ?? 'edited'})`,
+        `Updated curriculum "${target.title}" (${patch.published ?? 'edited'})`,
         'curriculum',
         target.title,
         reason,
-        patch.stage === 'Archived' ? 'warning' : 'info'
+        patch.published === 'Archived' ? 'warning' : 'info'
       );
       return saveAppDataStore(next);
     },

@@ -163,7 +163,7 @@ export const AdminOverview: React.FC = () => {
               <div>
                 <div className="font-semibold text-[var(--text-primary)]">Curriculum Drafts</div>
                 <div className="text-[var(--text-muted)]">
-                  {store.curriculum.filter((c) => c.published !== 'Published' && c.published !== 'Archived').length} awaiting publish
+                  {store.curriculum.filter((c) => c.published !== 'Published').length} awaiting publish
                 </div>
               </div>
               <Button size="sm" variant="secondary" onClick={() => setActiveSection('curriculum')}>
