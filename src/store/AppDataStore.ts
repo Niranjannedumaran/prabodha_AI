@@ -219,7 +219,7 @@ export interface CurriculumRecord {
   streamId: string;
   category: string;
   readMinutes: number;
-  stage: 'Draft' | 'Review' | 'Approved' | 'Published' | 'Archived';
+  published: 'Review' | 'Published';
   version: number;
   summary: string;
   objectives: string[];
