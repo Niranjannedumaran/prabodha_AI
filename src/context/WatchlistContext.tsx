@@ -33,8 +33,8 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     try {
       const saved = localStorage.getItem('prabodha-watchlist');
       if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
+    } catch {
+      localStorage.removeItem('prabodha-watchlist');
     }
     return [];
   });

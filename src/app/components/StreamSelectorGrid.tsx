@@ -4,6 +4,7 @@ import { ACADEMIC_STREAMS, AcademicStream } from '../../data/streamsData';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Badge } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
+import { useSharedStore } from '../../store/useSharedStore';
 
 const STREAM_ICONS: Record<AcademicStream, React.ReactNode> = {
   cs: <Code2 className="w-5 h-5" />,
@@ -17,7 +18,16 @@ export const StreamSelectorGrid: React.FC<{
   confirmOnSwitch?: boolean;
 }> = ({ compact = false, confirmOnSwitch = true }) => {
   const { academicStream, setAcademicStream } = useWorkspace();
+  const sharedStore = useSharedStore();
   const [pendingStream, setPendingStream] = useState<AcademicStream | null>(null);
+
+  const mergedStreams = ACADEMIC_STREAMS.filter((s) => {
+    const adminRec = sharedStore.streams.find((x) => x.id === s.id);
+    return !adminRec || adminRec.status === 'Published';
+  }).map((s) => {
+    const adminRec = sharedStore.streams.find((x) => x.id === s.id);
+    return adminRec ? { ...s, name: adminRec.name, tagline: adminRec.tagline } : s;
+  });
 
   const currentObj = ACADEMIC_STREAMS.find((s) => s.id === academicStream) ?? ACADEMIC_STREAMS[0];
   const pendingObj = pendingStream
@@ -36,7 +46,7 @@ export const StreamSelectorGrid: React.FC<{
   return (
     <>
       <div className={`grid grid-cols-1 ${compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2 xl:grid-cols-4'} gap-3`}>
-        {ACADEMIC_STREAMS.map((stream) => {
+        {mergedStreams.map((stream) => {
           const selected = academicStream === stream.id;
           return (
             <button

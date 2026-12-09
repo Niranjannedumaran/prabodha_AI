@@ -37,14 +37,17 @@ import {
 } from '../../data/streamsData';
 import type { KnowledgeArticle } from '../../data/careerStudioData';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { useSharedStore } from '../../store/useSharedStore';
 import { Card, Badge, ProgressBar, Tabs } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
 import { Checkbox, Textarea } from '../../components/ui/FormControls';
 import { LearningConceptConnectionsSVG } from '../../components/svg/PrabodhaMotionSVGs';
 import { EmptyState } from '../../components/system/EmptyState';
 import { StreamConceptMap } from '../components/StreamModulePanel';
+import { StudentResourceLibraryPanel } from '../components/StudentResourceLibraryPanel';
 
 type LearnTab =
+  | 'resources'
   | 'articles'
   | 'courses'
   | 'videos'
@@ -125,7 +128,26 @@ export const LearnScreen: React.FC = () => {
   const streamCards = STREAM_FLASHCARDS.filter((c) => c.stream === academicStream);
   const activeCard = streamCards[flashIdx % Math.max(1, streamCards.length)] ?? STREAM_FLASHCARDS[0];
 
-  const knowledgeArticles = useMemo(() => getStreamArticles(academicStream), [academicStream]);
+  const sharedStore = useSharedStore();
+  const knowledgeArticles = useMemo(() => {
+    const base = getStreamArticles(academicStream);
+    const adminPublished: KnowledgeArticle[] = sharedStore.curriculum
+      .filter((c) => c.published === 'Published' && c.streamId === academicStream && !base.some((b) => b.id === c.id))
+      .map((c) => ({
+        id: c.id,
+        title: c.title,
+        category: 'Architecture',
+        readMinutes: c.readMinutes,
+        progress: 0,
+        relatedSkill: c.category,
+        author: 'Prabodha Admin Curriculum',
+        published: 'Published',
+        excerpt: c.summary,
+        aiSummary: [c.summary],
+        body: [c.summary],
+      }));
+    return [...adminPublished, ...base];
+  }, [academicStream, sharedStore.curriculum]);
   const knowledgeVideos = useMemo(() => getStreamVideos(academicStream), [academicStream]);
   const knowledgeGuides = useMemo(() => getStreamGuides(academicStream), [academicStream]);
   const knowledgeDocs = useMemo(() => getStreamDocuments(academicStream), [academicStream]);
@@ -310,6 +332,7 @@ export const LearnScreen: React.FC = () => {
             if (id !== 'articles') setActiveArticle(null);
           }}
           items={[
+            { id: 'resources', label: 'PYQs & Library', icon: <FileText className="w-3.5 h-3.5" /> },
             { id: 'articles', label: 'Articles', icon: <Newspaper className="w-3.5 h-3.5" /> },
             { id: 'courses', label: 'Courses', icon: <BookOpen className="w-3.5 h-3.5" /> },
             { id: 'videos', label: 'Videos', icon: <PlayCircle className="w-3.5 h-3.5" /> },
@@ -322,6 +345,8 @@ export const LearnScreen: React.FC = () => {
           ]}
         />
       </div>
+
+      {tab === 'resources' && <StudentResourceLibraryPanel />}
 
       {/* 1. ARTICLES TAB */}
       {tab === 'articles' &&

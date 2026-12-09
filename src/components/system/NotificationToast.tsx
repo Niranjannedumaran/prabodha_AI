@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, X } from 'lucide-react';
 
 export type ToastTone = 'success' | 'error' | 'warning' | 'info' | 'progress';
@@ -9,6 +9,7 @@ export interface NotificationToastProps {
   undoLabel?: string;
   onUndo?: () => void;
   onDismiss?: () => void;
+  undoTtlMs?: number;
 }
 
 const TONE_META: Record<
@@ -48,8 +49,31 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
   undoLabel = 'Undo',
   onUndo,
   onDismiss,
+  undoTtlMs = 5000,
 }) => {
   const meta = TONE_META[tone];
+  const [timeLeft, setTimeLeft] = useState<number>(undoTtlMs);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (!onUndo) return;
+    let start = Date.now();
+    timerRef.current = setInterval(() => {
+      const elapsed = Date.now() - start;
+      const remaining = Math.max(0, undoTtlMs - elapsed);
+      setTimeLeft(remaining);
+      if (remaining <= 0) {
+        clearInterval(timerRef.current!);
+        timerRef.current = null;
+      }
+    }, 50);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [onUndo, undoTtlMs]);
+
+  const pct = onUndo ? Math.max(0, (timeLeft / undoTtlMs) * 100) : 100;
+
   return (
     <div
       role="status"
@@ -58,15 +82,23 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
     >
       {meta.icon}
       <span className="sr-only">{meta.label}:</span>
-      <span className="flex-1">{message}</span>
+      <span className="flex-1 min-w-0">{message}</span>
       {onUndo && (
-        <button
-          type="button"
-          onClick={onUndo}
-          className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[#D7FF00] font-semibold transition-colors shrink-0"
-        >
-          {undoLabel}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="w-16 h-1 rounded-full bg-white/10 overflow-hidden shrink-0">
+            <div
+              className="h-full bg-[#D7FF00] transition-all duration-[50ms]"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={onUndo}
+            className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[#D7FF00] font-semibold transition-colors shrink-0 text-[10px]"
+          >
+            {undoLabel}
+          </button>
+        </div>
       )}
       {onDismiss && (
         <button

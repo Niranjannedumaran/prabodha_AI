@@ -1,11 +1,12 @@
-import React from 'react';
-import { Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Eye, EyeOff } from 'lucide-react';
 
 interface FieldWrapperProps {
   label?: string;
   hint?: string;
   error?: string;
   id?: string;
+  required?: boolean;
   children: React.ReactNode;
   className?: string;
 }
@@ -15,13 +16,15 @@ export const FieldWrapper: React.FC<FieldWrapperProps> = ({
   hint,
   error,
   id,
+  required = false,
   children,
   className = '',
 }) => (
   <div className={`flex flex-col gap-1.5 ${className}`}>
     {label && (
-      <label htmlFor={id} className="text-xs font-semibold text-[var(--text-secondary)]">
+      <label htmlFor={id} className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1">
         {label}
+        {required && <span className="text-[var(--status-error)]">*</span>}
       </label>
     )}
     {children}
@@ -39,6 +42,8 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   error?: string;
   leftSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
+  required?: boolean;
+  showPasswordToggle?: boolean;
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -48,13 +53,20 @@ export const Input: React.FC<InputProps> = ({
   leftSlot,
   rightSlot,
   id,
+  required = false,
+  showPasswordToggle = false,
   className = '',
   ...props
 }) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const [passwordVisible, setPasswordVisible] = useState<boolean>(false);
+
+  const isPassword = props.type === 'password';
+  const showToggle = isPassword && showPasswordToggle;
+
   return (
-    <FieldWrapper label={label} hint={hint} error={error} id={inputId}>
-      <div className="relative flex items-center">
+    <FieldWrapper label={label} hint={hint} error={error} id={inputId} required={required}>
+      <div className={`relative flex items-center ${showToggle ? 'pr-10' : ''}`}>
         {leftSlot && (
           <span className="absolute left-3 text-[var(--text-muted)] pointer-events-none flex items-center">
             {leftSlot}
@@ -62,11 +74,26 @@ export const Input: React.FC<InputProps> = ({
         )}
         <input
           id={inputId}
+          type={showToggle ? (passwordVisible ? 'text' : 'password') : props.type}
           className={`w-full h-10 rounded-[10px] border bg-[var(--bg-elevated)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:outline-none focus:ring-2 focus:ring-[#8B2CF5]/30 focus:border-[#8B2CF5] disabled:opacity-50 ${
             error ? 'border-[var(--status-error)]' : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
           } ${leftSlot ? 'pl-9' : 'px-3.5'} ${rightSlot ? 'pr-9' : 'px-3.5'} ${className}`}
           {...props}
         />
+        {showToggle && (
+          <button
+            type="button"
+            onClick={() => setPasswordVisible((prev) => !prev)}
+            aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+            className="absolute right-3 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+          >
+            {passwordVisible ? (
+              <EyeOff className="w-4 h-4" />
+            ) : (
+              <Eye className="w-4 h-4" />
+            )}
+          </button>
+        )}
         {rightSlot && <span className="absolute right-3 flex items-center">{rightSlot}</span>}
       </div>
     </FieldWrapper>

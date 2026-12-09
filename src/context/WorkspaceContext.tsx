@@ -44,8 +44,9 @@ export type AppScreen =
   | 'portfolio'
   | 'roadmap'
   | 'analytics'
+  | 'referrals'
+  | 'offline-library'
   | 'profile'
-  | 'admin'
   | 'settings';
 
 export type AppMode = 'marketing' | 'auth' | 'app';
@@ -330,6 +331,7 @@ const DEFAULT_WEEKLY_FOCUS: DailyFocusEntry[] = [
 const STATE_STORAGE_KEY = 'prabodha_v2_workspace_state';
 const AUTH_SESSION_KEY = 'prabodha_v2_auth_session';
 const AUTH_SESSION_TTL_MS = 10 * 60 * 1000;
+const FREE_MENTOR_TURNS_PER_DAY = 5;
 
 function loadValidAuthSession(): AuthSession | null {
   if (typeof window === 'undefined') return null;
@@ -375,6 +377,7 @@ function loadSavedState(): {
     const raw = window.localStorage.getItem(STATE_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
+    window.localStorage.removeItem(STATE_STORAGE_KEY);
     return null;
   }
 }
@@ -416,15 +419,18 @@ function parseHashRoute(): {
     return { mode: 'auth', screen: 'overview', authTab: 'login', errorCode: null, pendingScreen: null };
   }
   if (hash.startsWith('error/')) {
-    const code = Number(hash.slice(6)) as HttpErrorCode;
+    const rawCode = Number(hash.slice(6));
     const validCodes: HttpErrorCode[] = [
       400, 401, 403, 404, 408, 409, 410, 413, 422, 429, 500, 501, 502, 503, 504,
     ];
+    const code = Number.isFinite(rawCode) && validCodes.includes(rawCode as HttpErrorCode)
+      ? (rawCode as HttpErrorCode)
+      : 404;
     return {
       mode: 'app',
       screen: 'overview',
       authTab: 'login',
-      errorCode: validCodes.includes(code) ? code : 404,
+      errorCode: code,
       pendingScreen: null,
     };
   }
@@ -444,8 +450,9 @@ function parseHashRoute(): {
       'portfolio',
       'roadmap',
       'analytics',
+      'referrals',
+      'offline-library',
       'profile',
-      'admin',
       'settings',
     ];
     const targetScreen = valid.includes(seg) ? seg : 'overview';
@@ -494,7 +501,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     saved?.weeklyFocus ?? DEFAULT_WEEKLY_FOCUS
   );
   const [planTier, setPlanTierState] = useState<PlanTier>(saved?.planTier ?? 'free');
-  const [freePromptsRemaining, setFreePromptsRemaining] = useState<number>(3);
+  const [freePromptsRemaining, setFreePromptsRemaining] = useState<number>(5);
   const [xp, setXp] = useState<number>(saved?.xp ?? 1240);
   const [subscription, setSubscription] = useState<SubscriptionRecord | null>(
     saved?.subscription ?? null
@@ -730,23 +737,23 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setNotificationPrefs((prev) => ({ ...prev, ...patch }));
   }, []);
 
+  // Single XP pipeline. The toast/level-up side effects happen OUTSIDE the
+  // state updater so React StrictMode's double-invoke cannot award twice.
   const awardXp = useCallback(
     (amount: number, reason?: string) => {
       const earned = Math.round(amount * xpMultiplier);
-      setXp((prev) => {
-        const next = prev + earned;
-        const prevLv = Math.floor(prev / xpPerLevel) + 1;
-        const nextLv = Math.floor(next / xpPerLevel) + 1;
-        if (nextLv > prevLv) {
-          const nextTitle = LEVEL_TITLES[Math.min(nextLv - 1, LEVEL_TITLES.length - 1)];
-          showToast(`LEVEL UP! Reached Lv ${nextLv} · ${nextTitle} (+${earned} XP)`);
-        } else if (reason) {
-          showToast(`+${earned} XP · ${reason}`);
-        }
-        return next;
-      });
+      const next = xp + earned;
+      const prevLv = Math.floor(xp / xpPerLevel) + 1;
+      const nextLv = Math.floor(next / xpPerLevel) + 1;
+      setXp(next);
+      if (nextLv > prevLv) {
+        const nextTitle = LEVEL_TITLES[Math.min(nextLv - 1, LEVEL_TITLES.length - 1)];
+        showToast(`LEVEL UP! Reached Lv ${nextLv} · ${nextTitle} (+${earned} XP)`);
+      } else if (reason) {
+        showToast(`+${earned} XP · ${reason}`);
+      }
     },
-    [xpMultiplier, xpPerLevel, showToast]
+    [xp, xpMultiplier, xpPerLevel, showToast]
   );
 
   const openCheckout = useCallback((target: 'student' | 'pro' = 'student') => {
@@ -760,12 +767,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     (record: SubscriptionRecord) => {
       setSubscription(record);
       setPlanTierState(record.tier);
-      setXp((prev) => prev + 200);
-      showToast(
-        `Payment successful! ${
-          record.tier === 'student' ? 'Student (30% Off)' : 'Pro Edition'
-        } activated (+200 XP).`
-      );
+      setFreePromptsRemaining(FREE_MENTOR_TURNS_PER_DAY);
+      awardXp(200, 'Subscription activated');
       addNotification({
         title: 'Subscription Activated',
         detail: `${record.tier === 'student' ? 'Student (30% Off)' : 'Pro Edition'} is now active (${record.txId}).`,
@@ -773,15 +776,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         category: 'agentTasks',
       });
     },
-    [showToast, addNotification]
+    [awardXp, addNotification]
   );
 
   const addApplication = useCallback(
     (app: Omit<JobApplication, 'id'>) => {
       const id = `app-${Date.now()}`;
       setApplications((prev) => [{ ...app, id }, ...prev]);
-      setXp((prev) => prev + 30);
-      showToast(`Tracked ${app.roleTitle} at ${app.company} (+30 XP).`);
+      awardXp(30, `Tracked ${app.roleTitle}`);
       addNotification({
         title: 'Application Tracked',
         detail: `${app.roleTitle} at ${app.company} added to your pipeline.`,
@@ -789,7 +791,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         category: 'jobAlerts',
       });
     },
-    [showToast, addNotification]
+    [awardXp, addNotification]
   );
 
   const updateApplicationStage = useCallback(
@@ -839,42 +841,44 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const markArticleRead = useCallback(
     (articleId: string) => {
-      setReadArticleIds((prev) => {
-        if (prev.includes(articleId)) {
-          showToast('Article already counted toward reading mastery.');
-          return prev;
-        }
-        awardXp(20, 'Article read');
-        return [...prev, articleId];
-      });
+      if (readArticleIds.includes(articleId)) {
+        showToast('Article already counted toward reading mastery.');
+        return;
+      }
+      setReadArticleIds((prev) => (prev.includes(articleId) ? prev : [...prev, articleId]));
+      awardXp(20, 'Article read');
     },
-    [awardXp, showToast]
+    [readArticleIds, awardXp, showToast]
   );
 
   const completePracticeExercise = useCallback(
     (exerciseId: string, correctBonus = false) => {
-      setCompletedPracticeIds((prev) => {
-        if (prev.includes(exerciseId)) {
-          showToast('Practice challenge re-verified.');
-          return prev;
-        }
-        const total = correctBonus ? 50 : 35;
-        awardXp(total, correctBonus ? 'Practice perfected' : 'Practice completed');
-        return [...prev, exerciseId];
-      });
+      if (completedPracticeIds.includes(exerciseId)) {
+        showToast('Practice challenge re-verified.');
+        return;
+      }
+      setCompletedPracticeIds((prev) =>
+        prev.includes(exerciseId) ? prev : [...prev, exerciseId]
+      );
+      const total = correctBonus ? 50 : 35;
+      awardXp(total, correctBonus ? 'Practice perfected' : 'Practice completed');
     },
-    [awardXp, showToast]
+    [completedPracticeIds, awardXp, showToast]
   );
 
+  // Plan changes are a demo preview switcher only: it never creates a receipt.
+  // Real activation flows through completeCheckout() so planTier and
+  // subscription can never disagree.
   const setPlanTier = useCallback(
     (tier: PlanTier) => {
       setPlanTierState(tier);
+      setFreePromptsRemaining(tier === 'free' ? 3 : FREE_MENTOR_TURNS_PER_DAY);
       showToast(
         tier === 'pro'
-          ? 'Switched to Pro Edition UI — full enterprise workspace unlocked.'
+          ? 'Demo preview: Pro Edition UI previewed. Activate from Settings to create a real subscription.'
           : tier === 'student'
-          ? 'Switched to Student Pro UI (30% off) — all learning & career tools unlocked.'
-          : 'Switched to Freemium UI — starter workspace active.'
+            ? 'Demo preview: Student (30% off) UI previewed. Activate from Settings to create a real subscription.'
+            : 'Demo preview: Freemium UI restored.'
       );
     },
     [showToast]
@@ -1226,11 +1230,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         prev.map((s) =>
           s.id === skillId
             ? {
-                ...s,
-                currentLevel: Math.min(100, Math.max(0, newLevel)),
-                state: newState ?? s.state,
-                lastAssessed: 'Today',
-              }
+              ...s,
+              currentLevel: Math.min(100, Math.max(0, newLevel)),
+              state: newState ?? s.state,
+              lastAssessed: 'Today',
+            }
             : s
         )
       );
@@ -1275,9 +1279,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           m.id !== milestoneId
             ? m
             : {
-                ...m,
-                tasks: m.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)),
-              }
+              ...m,
+              tasks: m.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)),
+            }
         );
         const allTasks = milestones.flatMap((m) => m.tasks);
         const allDone = allTasks.length > 0 && allTasks.every((t) => t.done);
@@ -1324,10 +1328,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       prev.map((ms) => {
         if (ms.id !== milestoneId) return ms;
         const target = ms.tasks.find((t) => t.id === taskId);
-        if (target && !target.done) {
+        const wasDone = target?.done ?? false;
+        const tasks = ms.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
+        if (!wasDone) {
           setXp((x) => x + 25);
         }
-        const tasks = ms.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t));
         const allDone = tasks.every((t) => t.done);
         return {
           ...ms,
@@ -1392,7 +1397,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setFreePromptsRemaining((r) => Math.max(0, r - 1));
       }
     },
-    [profile.targetCareerId, skills, roadmap, focusMinutesToday, streakDays, planTier]
+    [profile, skills, roadmap, focusMinutesToday, streakDays, planTier]
   );
 
   const createConversation = useCallback((title = 'New Growth Thread', relatedSkill = 'React Component Architecture') => {
