@@ -32,12 +32,14 @@ import { useTheme } from '../../context/ThemeContext';
 import { CAREER_ROLES, SkillItem } from '../../data/prabodhaData';
 import { ACADEMIC_STREAMS, getStreamActivityFeed } from '../../data/streamsData';
 import { exportReadinessCSV } from '../../utils/exportReport';
-import { Card, Badge, ProgressBar } from '../../components/ui/DisplayPrimitives';
+import { Card, Badge, ProgressBar, NumberCounter } from '../../components/ui/DisplayPrimitives';
+import { Chart } from '../../components/ui/Chart';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/FormControls';
 import { ActivityItem } from '../../components/ui/DataDisplay';
 import { ScoreboardCard } from '../components/ScoreboardCard';
 import { StreamModulePanel } from '../components/StreamModulePanel';
+import { ReferralDashboardCard } from '../components/ReferralDashboardCard';
 
 type GraphPreviewNodeId = 'center' | 'skills' | 'gap' | 'career' | 'evidence';
 type SortKey = 'gap' | 'current' | 'confidence';
@@ -90,33 +92,6 @@ function formatTimer(seconds: number): string {
   const s = seconds % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
-
-const MiniSparkline: React.FC<{ points: number[]; color?: string }> = ({
-  points,
-  color = '#8B2CF5',
-}) => {
-  const min = Math.min(...points) - 4;
-  const max = Math.max(...points) + 4;
-  const coords = points
-    .map((v, i) => {
-      const x = (i / Math.max(1, points.length - 1)) * 72;
-      const y = 24 - ((v - min) / Math.max(1, max - min)) * 20;
-      return `${x},${y}`;
-    })
-    .join(' ');
-  return (
-    <svg width="74" height="26" viewBox="0 0 74 26" className="shrink-0" aria-hidden="true">
-      <polyline
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={coords}
-      />
-    </svg>
-  );
-};
 
 export const OverviewScreen: React.FC = () => {
   const {
@@ -454,6 +429,7 @@ export const OverviewScreen: React.FC = () => {
     return (
       <div className="space-y-6 tabular-nums">
         <StreamModulePanel view="topics" />
+        <ReferralDashboardCard />
 
         {/* 1. Calm Apple-Inspired Hero Focus Banner */}
         <section className="relative overflow-hidden rounded-[22px] border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--bg-elevated)] via-[var(--bg-elevated)] to-[#8B2CF5]/[0.08] p-5 sm:p-7 shadow-card">
@@ -781,6 +757,7 @@ export const OverviewScreen: React.FC = () => {
   return (
     <div className="space-y-6">
       <StreamModulePanel view="topics" />
+      <ReferralDashboardCard />
 
       {/* 1. Executive Control Bar */}
       <section className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 sm:p-5 rounded-[16px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-card">
@@ -873,13 +850,11 @@ export const OverviewScreen: React.FC = () => {
               Readiness Index
             </div>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="font-display font-bold text-2xl text-[var(--text-primary)]">
-                {avgReadiness}%
-              </span>
+              <NumberCounter value={avgReadiness} format="percent" className="font-display font-bold text-2xl text-[var(--text-primary)]" />
               <span className="text-[11px] font-semibold text-[var(--status-success)]">+6.2%</span>
             </div>
             <div className="mt-1.5">
-              <MiniSparkline points={[58, 61, 64, 67, 69, avgReadiness]} />
+              <Chart type="sparkline" data={[{ label: 'Mon', value: 58 }, { label: 'Tue', value: 61 }, { label: 'Wed', value: 64 }, { label: 'Thu', value: 67 }, { label: 'Fri', value: 69 }, { label: 'Today', value: avgReadiness }]} width={200} height={32} />
             </div>
           </div>
           <svg width="52" height="52" viewBox="0 0 52 52" className="shrink-0 -rotate-90">
@@ -961,8 +936,8 @@ export const OverviewScreen: React.FC = () => {
           </div>
           <div className="flex items-baseline justify-between">
             <span className="font-display font-bold text-2xl text-[var(--text-primary)]">
-              {focusMinutesToday}m
-              <span className="text-xs font-normal text-[var(--text-muted)]"> / 15m</span>
+              <NumberCounter value={focusMinutesToday} className="font-display font-bold text-2xl text-[var(--text-primary)]" />
+              <span className="text-xs font-normal text-[var(--text-muted)]">m / 15m</span>
             </span>
             <span className="font-mono text-xs font-medium text-[var(--text-muted)]">{streakDays}d streak</span>
           </div>

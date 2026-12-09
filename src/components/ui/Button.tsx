@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'lime' | 'danger';
@@ -8,6 +9,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   selected?: boolean;
+  magnetic?: boolean;
 }
 
 const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
@@ -42,16 +44,51 @@ export const Button: React.FC<ButtonProps> = ({
   className = '',
   children,
   type = 'button',
+  magnetic = false,
   ...props
 }) => {
   const isDisabled = disabled || loading;
+  const reducedMotion = useReducedMotion();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (reducedMotion || !magnetic || isDisabled || !buttonRef.current) return;
+    const el = buttonRef.current;
+    const handleMove = (e: MouseEvent) => {
+      const rect = el.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = e.clientY - rect.top - rect.height / 2;
+      const distance = Math.sqrt(x * x + y * y);
+      if (distance < 80) {
+        const force = (80 - distance) / 80;
+        setOffset({ x: x * force * 0.3, y: y * force * 0.3 });
+      } else {
+        setOffset({ x: 0, y: 0 });
+      }
+    };
+    const handleLeave = () => setOffset({ x: 0, y: 0 });
+    el.addEventListener('mousemove', handleMove);
+    el.addEventListener('mouseleave', handleLeave);
+    return () => {
+      el.removeEventListener('mousemove', handleMove);
+      el.removeEventListener('mouseleave', handleLeave);
+    };
+  }, [reducedMotion, magnetic, isDisabled]);
+
+  const isTouchDevice = typeof window !== 'undefined' && 'ontouchstart' in window;
 
   return (
     <button
+      ref={buttonRef}
       type={type}
       disabled={isDisabled}
       aria-pressed={selected || undefined}
-      className={`inline-flex items-center justify-center rounded-[8px] font-medium transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B2CF5] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#090511] disabled:opacity-45 disabled:pointer-events-none ${variantClasses[variant]} ${sizeClasses[size]} ${
+      style={{
+        transform: isTouchDevice || reducedMotion || !magnetic ? undefined : `translate(${offset.x}px, ${offset.y}px)`,
+        transition: isTouchDevice || reducedMotion || !magnetic ? undefined : 'transform 0.1s ease-out',
+      }}
+      className={`inline-flex items-center justify-center rounded-[8px] font-medium transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B2CF5] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#090511] disabled:opacity-45 disabled:pointer-events-none active:shadow-none ${variantClasses[variant]} ${sizeClasses[size]} ${
         selected ? 'ring-2 ring-[#8B2CF5] bg-[#E8D5FF]/60 dark:bg-[#8B2CF5]/25' : ''
       } ${className}`}
       {...props}

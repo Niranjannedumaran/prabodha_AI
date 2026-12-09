@@ -82,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenContact, onOpenWatchlist }
                   href={link.href}
                   className={`text-xs font-semibold px-3.5 py-1.5 rounded-full active:scale-[0.96] transition-all duration-150 ${
                     isActive
-                      ? 'bg-white dark:bg-[#7652C8] text-[#7652C8] dark:text-white shadow-sm'
+                      ? 'bg-white dark:bg-[#8B2CF5] text-[#8B2CF5] dark:text-white shadow-sm'
                       : 'text-[#85818D] dark:text-white/60 hover:text-[#17151D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/10'
                   }`}
                 >

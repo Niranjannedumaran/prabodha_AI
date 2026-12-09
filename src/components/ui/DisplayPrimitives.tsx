@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'subtle' | 'elevated' | 'glass' | 'dark';
@@ -204,42 +205,113 @@ export const Tabs: React.FC<{
   activeId: string;
   onChange: (id: string) => void;
   className?: string;
-}> = ({ items, activeId, onChange, className = '' }) => (
-  <div
-    role="tablist"
-    className={`flex sm:inline-flex items-center gap-1 p-1 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] overflow-x-auto w-full sm:w-auto max-w-full ${className}`}
-  >
-    {items.map((item) => {
-      const active = item.id === activeId;
-      return (
-        <button
-          key={item.id}
-          role="tab"
-          type="button"
-          aria-selected={active}
-          onClick={() => onChange(item.id)}
-          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[7px] text-xs font-medium whitespace-nowrap transition-all ${
-            active
-              ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-subtle'
-              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          {item.icon}
-          <span>{item.label}</span>
-          {typeof item.count === 'number' && (
-            <span
-              className={`type-data px-1.5 py-0.2 rounded-full text-[10px] ${
-                active ? 'bg-[#E8D5FF] text-[#5B19C9] dark:bg-[#8B2CF5]/30 dark:text-[#E8D5FF]' : 'bg-black/5 dark:bg-white/10'
-              }`}
-            >
-              {item.count}
-            </span>
-          )}
-        </button>
-      );
-    })}
-  </div>
-);
+}> = ({ items, activeId, onChange, className = '' }) => {
+  const activeIndex = items.findIndex((item) => item.id === activeId);
+
+  return (
+    <div
+      role="tablist"
+      className={`flex sm:inline-flex items-center gap-1 p-1 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] overflow-x-auto w-full sm:w-auto max-w-full relative ${className}`}
+    >
+      {/* Smooth tab indicator (Principle 02) */}
+      {activeIndex >= 0 && (
+        <motion.div
+          layout
+          className="absolute inset-0 rounded-[7px] bg-[var(--bg-elevated)] shadow-subtle -z-10 transition-all duration-200 ease-out"
+          style={{
+            transformOrigin: 'center',
+          }}
+        />
+      )}
+
+      {items.map((item, index) => {
+        const active = item.id === activeId;
+        return (
+          <button
+            key={item.id}
+            role="tab"
+            type="button"
+            aria-selected={active}
+            onClick={() => onChange(item.id)}
+            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[7px] text-xs font-medium whitespace-nowrap relative z-10 transition-all ${
+              active
+                ? 'text-[var(--text-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+            {typeof item.count === 'number' && (
+              <span
+                className={`type-data px-1.5 py-0.2 rounded-full text-[10px] ${
+                  active ? 'bg-[#E8D5FF] text-[#5B19C9] dark:bg-[#8B2CF5]/30 dark:text-[#E8D5FF]' : 'bg-black/5 dark:bg-white/10'
+                }`}
+              >
+                {item.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+export const NumberCounter: React.FC<{
+  value: number;
+  format?: 'plain' | 'percent' | 'currency' | 'compact';
+  className?: string;
+  animate?: boolean;
+}> = ({ value, format = 'plain', className = '', animate = true }) => {
+  const [displayValue, setDisplayValue] = useState<number>(value);
+
+  useEffect(() => {
+    if (!animate) {
+      setDisplayValue(value);
+      return;
+    }
+    const start = displayValue;
+    const end = value;
+    const duration = 600;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+      setDisplayValue(start + (end - start) * eased);
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      }
+    };
+
+    requestAnimationFrame(step);
+  }, [value, displayValue, animate]);
+
+  const formatValue = (v: number): string => {
+    switch (format) {
+      case 'percent':
+        return `${Math.round(v)}%`;
+      case 'currency':
+        return `₹${Math.round(v).toLocaleString()}`;
+      case 'compact':
+        if (v >= 1000000) return `${(v / 1000000).toFixed(1)}M`;
+        if (v >= 1000) return `${(v / 1000).toFixed(1)}K`;
+        return Math.round(v).toString();
+      default:
+        return Math.round(v).toLocaleString();
+    }
+  };
+
+  return (
+    <span
+      className={`type-data font-bold tabular-nums ${className}`}
+      aria-hidden={animate ? 'true' : undefined}
+    >
+      {formatValue(displayValue)}
+    </span>
+  );
+};
 
 export const EmptyState: React.FC<{
   icon: React.ReactNode;
@@ -256,3 +328,21 @@ export const EmptyState: React.FC<{
     {action}
   </div>
 );
+
+export const IconMorph: React.FC<{
+  iconA: React.ReactNode;
+  iconB: React.ReactNode;
+  isB: boolean;
+  className?: string;
+  size?: number;
+}> = ({ iconA, iconB, isB, className = '', size = 20 }) => {
+  return (
+    <motion.span
+      layout
+      className={`inline-block shrink-0 ${className}`}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: size, height: size }}
+    >
+      {isB ? iconB : iconA}
+    </motion.span>
+  );
+};

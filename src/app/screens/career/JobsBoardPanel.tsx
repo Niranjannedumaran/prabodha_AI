@@ -11,6 +11,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useSharedStore } from '../../../store/useSharedStore';
 import { JobOpportunity } from '../../../data/careerStudioData';
 import { STREAM_JOBS } from '../../../data/streamsData';
 import { Card, Badge, ProgressBar } from '../../../components/ui/DisplayPrimitives';
@@ -30,7 +31,28 @@ export const JobsBoardPanel: React.FC<{
     academicStream,
   } = useWorkspace();
 
-  const jobs = STREAM_JOBS[academicStream];
+  const sharedStore = useSharedStore();
+  const jobs = useMemo(() => {
+    const base = STREAM_JOBS[academicStream];
+    const adminJobs: JobOpportunity[] = sharedStore.jobs
+      .filter((j) => j.status === 'Published' && !base.some((b) => b.id === j.id))
+      .map((j) => ({
+        id: j.id,
+        title: j.title,
+        company: j.company,
+        location: j.location,
+        level: (j.level as JobOpportunity['level']) || 'Entry',
+        workType: (j.workType as JobOpportunity['workType']) || 'Hybrid',
+        compensation: j.compensation,
+        requiredSkills: j.requiredSkills,
+        roleAlignment: 'Admin Published Role',
+        applyUrl: '#apply',
+        highlights: ['Published via Prabodha Admin Portal'],
+        posted: 'Admin Published',
+        applicantsLabel: 'Open',
+      }));
+    return [...adminJobs, ...base];
+  }, [academicStream, sharedStore.jobs]);
 
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<'All' | JobOpportunity['level'] | 'Saved'>('All');

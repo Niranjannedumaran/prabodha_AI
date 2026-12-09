@@ -65,12 +65,14 @@ export interface AuthPageProps {
   initialTab?: 'login' | 'signup';
   onSuccess: (user: { name: string; email: string; isNewSignup: boolean }) => void;
   onBackToSite: () => void;
+  onSelectAdminPortal?: () => void;
 }
 
 export const AuthPage: React.FC<AuthPageProps> = ({
   initialTab = 'login',
   onSuccess,
   onBackToSite,
+  onSelectAdminPortal,
 }) => {
   const { reducedMotion: themeReduced } = useTheme();
   const shouldReduce = themeReduced || Boolean(useReducedMotion());
@@ -352,6 +354,43 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           </div>
 
           <div>
+            {/* Portal Selection: Student Portal vs Admin Portal */}
+            <div className="mb-4 p-3 rounded-[14px] bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)] space-y-2.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                Welcome to Prabodha · Choose your workspace
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="p-2.5 rounded-[10px] border border-[#8B2CF5] bg-[#8B2CF5]/10">
+                  <div className="text-xs font-bold text-[var(--text-primary)]">Student Portal</div>
+                  <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                    Personal learning, skills, careers & growth
+                  </div>
+                  <div className="mt-1.5 text-[10px] font-semibold text-[#8B2CF5] dark:text-[#C98AFF]">
+                    Continue as Student (Active)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onSelectAdminPortal) {
+                      onSelectAdminPortal();
+                    } else {
+                      window.location.hash = '#/admin/login';
+                    }
+                  }}
+                  className="text-left p-2.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[#8B2CF5]/50 transition-colors"
+                >
+                  <div className="text-xs font-bold text-[var(--text-primary)]">Admin Portal</div>
+                  <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                    Authorized staff & platform operations
+                  </div>
+                  <div className="mt-1.5 text-[10px] font-semibold text-[#8B2CF5] dark:text-[#C98AFF]">
+                    Admin Login →
+                  </div>
+                </button>
+              </div>
+            </div>
+
             <h1 className="type-page-title text-[var(--text-primary)]">
               {forgotMode
                 ? 'Reset your password'

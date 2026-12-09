@@ -58,14 +58,20 @@ const RoadmapScreen = lazy(() =>
 const AnalyticsScreen = lazy(() =>
   import('./app/screens/AnalyticsScreen').then((m) => ({ default: m.AnalyticsScreen }))
 );
+const ReferAndEarnScreen = lazy(() =>
+  import('./app/screens/ReferAndEarnScreen').then((m) => ({ default: m.ReferAndEarnScreen }))
+);
+const OfflineLibraryScreen = lazy(() =>
+  import('./app/screens/OfflineLibraryScreen').then((m) => ({ default: m.OfflineLibraryScreen }))
+);
 const SettingsScreen = lazy(() =>
   import('./app/screens/SettingsScreen').then((m) => ({ default: m.SettingsScreen }))
 );
 const ProfileScreen = lazy(() =>
   import('./app/screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen }))
 );
-const AdminScreen = lazy(() =>
-  import('./app/screens/AdminScreen').then((m) => ({ default: m.AdminScreen }))
+const AdminPortalApp = lazy(() =>
+  import('./admin/AdminPortalApp').then((m) => ({ default: m.AdminPortalApp }))
 );
 
 const isKnownPath = (pathname: string): boolean => {
@@ -75,6 +81,8 @@ const isKnownPath = (pathname: string): boolean => {
     normalized === '/index.html' ||
     normalized === '/dashboard' ||
     normalized === '/app' ||
+    normalized === '/admin' ||
+    normalized.startsWith('/admin/') ||
     normalized === '/login' ||
     normalized === '/signup'
   );
@@ -86,6 +94,8 @@ const AppRouter: React.FC = () => {
     screen,
     setMode,
     navigateTo,
+    openAuth,
+    isAuthenticated,
     authTab,
     completeAuth,
     errorCode,
@@ -94,12 +104,25 @@ const AppRouter: React.FC = () => {
   const [pathname, setPathname] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
   );
+  const [hash, setHash] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.hash : ''
+  );
 
   useEffect(() => {
     const onPopState = () => setPathname(window.location.pathname);
+    const onHashChange = () => setHash(window.location.hash);
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, []);
+
+  const isAdminRoute =
+    hash.startsWith('#/admin') ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/');
 
   useEffect(() => {
     const robotsMeta = document.querySelector('meta[name="robots"]');
@@ -165,6 +188,34 @@ const AppRouter: React.FC = () => {
     );
   }
 
+  if (isAdminRoute) {
+    return (
+      <Suspense fallback={<WorkspaceScreenSkeleton />}>
+        <AdminPortalApp
+          isStudentSessionActive={isAuthenticated}
+          onBackToStudentPortal={() => {
+            window.history.pushState({}, '', '/');
+            setPathname('/');
+            window.location.hash = isAuthenticated ? '#/app/overview' : '#/auth/login';
+            setHash(window.location.hash);
+            if (isAuthenticated) {
+              navigateTo('overview');
+            } else {
+              openAuth('login');
+            }
+          }}
+          onBackToWebsite={() => {
+            window.history.pushState({}, '', '/');
+            setPathname('/');
+            window.location.hash = '';
+            setHash('');
+            setMode('marketing');
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (mode === 'auth') {
     return (
       <Suspense fallback={<WorkspaceScreenSkeleton />}>
@@ -172,6 +223,10 @@ const AppRouter: React.FC = () => {
           initialTab={authTab}
           onSuccess={(user) => completeAuth(user)}
           onBackToSite={() => setMode('marketing')}
+          onSelectAdminPortal={() => {
+            window.location.hash = '#/admin/login';
+            setHash('#/admin/login');
+          }}
         />
       </Suspense>
     );
@@ -213,10 +268,12 @@ const AppRouter: React.FC = () => {
         return <RoadmapScreen />;
       case 'analytics':
         return <AnalyticsScreen />;
+      case 'referrals':
+        return <ReferAndEarnScreen />;
+      case 'offline-library':
+        return <OfflineLibraryScreen />;
       case 'profile':
         return <ProfileScreen />;
-      case 'admin':
-        return <AdminScreen />;
       case 'settings':
         return <SettingsScreen />;
       default:

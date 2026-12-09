@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Search } from 'lucide-react';
 import { IconButton } from './Button';
 
@@ -180,6 +180,47 @@ export const CommandPalette: React.FC<{
           )}
         </div>
       </div>
+    </div>
+  );
+};
+
+export const Tooltip: React.FC<{
+  label: string;
+  children: React.ReactNode;
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  disabled?: boolean;
+}> = ({ label, children, position = 'top', disabled = false }) => {
+  const [open, setOpen] = useState<boolean>(false);
+
+  const positionClasses: Record<string, string> = {
+    top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
+    bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
+    left: 'right-full top-1/2 -translate-y-1/2 mr-2',
+    right: 'left-full top-1/2 -translate-y-1/2 ml-2',
+  };
+
+  const arrowClasses: Record<string, string> = {
+    top: 'top-full left-1/2 -translate-x-1/2 border-t border-[#090511]',
+    bottom: '-top-px left-1/2 -translate-x-1/2 border-b border-[#090511]',
+    left: 'top-1/2 -translate-y-1/2 right-full border-l border-[#090511]',
+    right: 'top-1/2 -translate-y-1/2 left-full border-r border-[#090511]',
+  };
+
+  if (disabled) return <span>{children}</span>;
+
+  return (
+    <div className="relative inline-block" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      {children}
+      {open && (
+        <div
+          className={`absolute z-50 px-2 py-1.5 rounded-[6px] bg-[#090511] text-[#FAF8FF] text-[10px] font-medium whitespace-nowrap shadow-floating ${positionClasses[position]}`}
+        >
+          {label}
+          <span
+            className={`absolute w-2 h-2 rotate-45 bg-[#090511] ${arrowClasses[position]}`}
+          />
+        </div>
+      )}
     </div>
   );
 };

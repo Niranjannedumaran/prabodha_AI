@@ -13,6 +13,8 @@ import {
   Award,
   Map,
   BarChart3,
+  Gift,
+  HardDriveDownload,
   Settings,
   Search,
   Bell,
@@ -52,6 +54,7 @@ import { NotificationToast } from '../components/system/NotificationToast';
 import { ConfirmationDialog } from '../components/system/ConfirmationDialog';
 import { EmptyState } from '../components/system/EmptyState';
 import { SignupSplashModal } from './components/SignupSplashModal';
+import { useSharedStore } from '../store/useSharedStore';
 
 interface NavItem {
   id: AppScreen;
@@ -69,6 +72,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'skills', label: 'Skills', icon: <Layers className="w-4 h-4" />, group: 'core' },
   { id: 'community', label: 'Community', icon: <MessageCircle className="w-4 h-4" />, group: 'core' },
   { id: 'learn', label: 'Learn', icon: <BookOpen className="w-4 h-4" />, group: 'build' },
+  { id: 'offline-library', label: 'Offline Library', icon: <HardDriveDownload className="w-4 h-4" />, group: 'build' },
   { id: 'practice', label: 'Practice', icon: <Dumbbell className="w-4 h-4" />, group: 'build' },
   { id: 'assessment', label: 'Assessment', icon: <ClipboardCheck className="w-4 h-4" />, group: 'build', proFeature: true },
   { id: 'mentor', label: 'AI Mentor', icon: <Sparkles className="w-4 h-4" />, group: 'build' },
@@ -76,6 +80,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'portfolio', label: 'Portfolio', icon: <Award className="w-4 h-4" />, group: 'track', proFeature: true },
   { id: 'roadmap', label: 'Roadmap', icon: <Map className="w-4 h-4" />, group: 'track' },
   { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" />, group: 'track', proFeature: true },
+  { id: 'referrals', label: 'Refer & Earn', icon: <Gift className="w-4 h-4" />, group: 'track' },
   { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" />, group: 'track' },
 ];
 
@@ -104,7 +109,11 @@ const SCREEN_TITLES: Record<AppScreen, { title: string; subtitle: string }> = {
   },
   learn: {
     title: 'Knowledge Hub',
-    subtitle: 'Curated articles, courses, videos, playbooks, and saved learning resources',
+    subtitle: 'Courses, previous year papers, notes, study materials, and saved resources',
+  },
+  'offline-library': {
+    title: 'My Offline Library',
+    subtitle: 'Saved in-app PYQs, notes, and study materials for offline reading',
   },
   practice: { title: 'Practice Engine', subtitle: 'Applied scenarios, code exercises, and rubric feedback' },
   assessment: { title: 'Diagnostic Assessment', subtitle: 'Calibrated evaluations to upgrade AI-inferred skills' },
@@ -113,8 +122,8 @@ const SCREEN_TITLES: Record<AppScreen, { title: string; subtitle: string }> = {
   portfolio: { title: 'Evidence Portfolio', subtitle: 'Auditable proof and configurable public presentation' },
   roadmap: { title: 'Growth Roadmap', subtitle: 'Sequenced milestones, compliance criteria, and dependencies' },
   analytics: { title: 'Growth Analytics', subtitle: 'Progression benchmarks, verification confidence, and focus cadence' },
+  referrals: { title: 'Refer & Earn', subtitle: 'Grow together — invite 5 friends to unlock 15% off your next subscription' },
   profile: { title: 'Professional Profile', subtitle: 'Executive bio, credentials, and multi-domain career & exam track switcher' },
-  admin: { title: 'Platform Admin Console', subtitle: 'User activity, AI cost telemetry, content catalog, and security audit logs' },
   settings: { title: 'Workspace & Identity', subtitle: 'Profile governance, preferences, and accessibility controls' },
 };
 
@@ -149,8 +158,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     xpIntoLevel,
     xpPerLevel,
     openCheckout,
+    authSession,
     signOut,
   } = useWorkspace();
+  const sharedStore = useSharedStore();
+  const currentStudent = sharedStore.students.find(
+    (s) => s.email.toLowerCase() === (authSession?.email || 'alex.rivera@example.com').toLowerCase()
+  );
+  const isSuspended = currentStudent?.accountStatus === 'Suspended';
   const isPro = isProAccess;
   const { isDark, toggleTheme, reducedMotion: themeReducedMotion } = useTheme();
   const framerReduced = useReducedMotion();
@@ -164,6 +179,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [activeTrack, setActiveTrack] = useState(WORKSPACE_TRACKS[0]);
+  const [prevScreen, setPrevScreen] = useState<string | null>(null);
+  const [navDirection, setNavDirection] = useState<'forward' | 'backward' | null>(null);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const helpRef = useRef<HTMLDivElement>(null);
@@ -175,6 +192,28 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     mainRef.current?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
   }, [screen]);
+
+  // Track navigation direction for Principle 09 — Slide Direction
+  useEffect(() => {
+    if (prevScreen === null || prevScreen === screen) {
+      setPrevScreen(screen);
+      return;
+    }
+    const SCREEN_ORDER: AppScreen[] = [
+      'overview', 'growth', 'career', 'skills', 'community',
+      'learn', 'offline-library', 'practice', 'assessment', 'mentor',
+      'projects', 'portfolio', 'roadmap', 'analytics', 'referrals',
+      'profile', 'settings',
+    ];
+    const prevIdx = SCREEN_ORDER.indexOf(prevScreen as AppScreen);
+    const currIdx = SCREEN_ORDER.indexOf(screen);
+    if (prevIdx >= 0 && currIdx >= 0) {
+      setNavDirection(currIdx > prevIdx ? 'forward' : 'backward');
+    } else {
+      setNavDirection('forward');
+    }
+    setPrevScreen(screen);
+  }, [screen, prevScreen]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const avgReadiness = Math.round(
@@ -241,13 +280,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       category: 'Identity',
       icon: <ShieldCheck className="w-4 h-4" />,
       onSelect: () => navigateTo('profile'),
-    },
-    {
-      id: 'nav-admin',
-      label: 'Platform Admin Console',
-      category: 'Governance',
-      icon: <Building2 className="w-4 h-4" />,
-      onSelect: () => navigateTo('admin'),
     },
     {
       id: 'nav-settings',
@@ -847,7 +879,26 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               : 'flex-1 lg:overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto pb-24 lg:pb-10'
           }
         >
-          {screen !== 'mentor' && screen !== 'community' && (
+          {sharedStore.settings.maintenanceBanner && (
+            <div className="mb-4 p-3 rounded-[12px] bg-amber-500/15 border border-amber-500/30 text-xs font-medium text-amber-700 dark:text-amber-300">
+              Platform Notice: Scheduled maintenance window active (configured by Admin Settings).
+            </div>
+          )}
+          {isSuspended ? (
+            <div className="max-w-lg mx-auto my-12 p-6 rounded-[20px] border border-[var(--status-error)]/40 bg-[var(--status-error-bg)] space-y-3 text-center">
+              <div className="font-display font-bold text-lg text-[var(--status-error)]">
+                Account Suspended by Administrator
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Your simulated student account ({currentStudent?.email}) is currently suspended. Restore it from the Admin Portal to resume access.
+              </p>
+              <Button size="sm" variant="outline" onClick={signOut}>
+                Sign Out
+              </Button>
+            </div>
+          ) : (
+            <>
+              {screen !== 'mentor' && screen !== 'community' && (
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -899,15 +950,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <AnimatePresence mode="wait">
             <motion.div
               key={screen}
-              initial={shouldReduce ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduce ? undefined : { opacity: 0, y: -6 }}
+              initial={shouldReduce ? false : { opacity: 0, x: navDirection === 'backward' ? -20 : 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={shouldReduce ? undefined : { opacity: 0, x: navDirection === 'backward' ? 20 : -20 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
               className={screen === 'mentor' || screen === 'community' ? 'flex-1 flex flex-col min-h-0' : undefined}
             >
               {children}
             </motion.div>
           </AnimatePresence>
+            </>
+          )}
         </main>
 
         {/* Mobile Bottom Quick Nav */}

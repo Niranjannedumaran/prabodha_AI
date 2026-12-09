@@ -338,9 +338,6 @@ export const SettingsScreen: React.FC = () => {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="text-[var(--text-muted)]">College & Institutional Cohort Licensing available on request.</span>
-                  <Button size="sm" variant="outline" onClick={() => navigateTo('admin')}>
-                    Open Admin Console
-                  </Button>
                 </div>
               </div>
             </Card>

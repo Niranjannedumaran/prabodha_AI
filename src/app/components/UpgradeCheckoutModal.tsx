@@ -17,6 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import { PlanTier, SubscriptionRecord, useWorkspace } from '../../context/WorkspaceContext';
+import { useSharedStore } from '../../store/useSharedStore';
+import { mockApi } from '../../services/mockApi';
 import { DATA_FIDUCIARY } from './DpdpNoticeModal';
 import { Badge } from '../../components/ui/DisplayPrimitives';
 import { Button } from '../../components/ui/Button';
@@ -143,15 +145,36 @@ export const UpgradeCheckoutModal: React.FC = () => {
     completeCheckout,
     setPlanTier,
     profile,
+    academicStream,
+    authSession,
   } = useWorkspace();
+  const sharedStore = useSharedStore();
+  const activePlans = sharedStore.plans.filter((p) => p.status === 'active');
+  const paidPlans = activePlans.filter((p) => p.monthlyPriceInr > 0);
+  const activeReferral = sharedStore.referralCampaigns.find((c) => c.enabled);
 
-  const [selectedTier, setSelectedTier] = useState<'student' | 'pro'>(checkoutTargetTier);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(
+    checkoutTargetTier === 'student' ? 'plan-student' : 'plan-pro'
+  );
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountInr: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState<string | null>(null);
+  const [applyReferralReward, setApplyReferralReward] = useState(false);
+
+  const currentStudent =
+    sharedStore.students.find(
+      (s) => s.email.toLowerCase() === (authSession?.email || 'alex.rivera@example.com').toLowerCase()
+    ) ?? sharedStore.students[0];
+  const availableReward = sharedStore.referralRewards.find(
+    (rw) => rw.userId === currentStudent.id && rw.status === 'available'
+  );
+  const selectedTier: 'student' | 'pro' = selectedPlanId === 'plan-student' ? 'student' : 'pro';
   const [paymentTab, setPaymentTab] = useState<PaymentTab>('card');
   const [upiMode, setUpiMode] = useState<UpiSubMode>('apps');
 
   // Card inputs
   const [cardNumber, setCardNumber] = useState('');
-  const [cardHolder, setCardHolder] = useState(profile.name.toUpperCase());
+  const [cardHolder, setCardHolder] = useState(profile?.name ? profile.name.toUpperCase() : '');
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
   const [cardFlipped, setCardFlipped] = useState(false);
@@ -173,7 +196,10 @@ export const UpgradeCheckoutModal: React.FC = () => {
 
   React.useEffect(() => {
     if (checkoutOpen) {
-      setSelectedTier(checkoutTargetTier);
+      setSelectedPlanId(checkoutTargetTier === 'student' ? 'plan-student' : 'plan-pro');
+      setAppliedCoupon(null);
+      setCouponMsg(null);
+      setApplyReferralReward(false);
       setStep('form');
       setErrorMsg('');
     }
@@ -200,7 +226,14 @@ export const UpgradeCheckoutModal: React.FC = () => {
 
   const rawDigits = cardNumber.replace(/\D/g, '');
   const cardBrand = detectCardBrand(rawDigits);
-  const amount = selectedTier === 'student' ? STUDENT_PRICE : PRO_PRICE;
+  const activePlanObj =
+    paidPlans.find((p) => p.id === selectedPlanId) ?? paidPlans[0];
+  const baseAmount = activePlanObj?.monthlyPriceInr ?? (selectedTier === 'student' ? STUDENT_PRICE : PRO_PRICE);
+  const referralDiscountInr =
+    applyReferralReward && availableReward
+      ? Math.round((baseAmount * availableReward.discountPercentage) / 100)
+      : 0;
+  const amount = Math.max(0, baseAmount - (appliedCoupon?.discountInr ?? 0) - referralDiscountInr);
 
   // Always mask first 12 digits on the card UI for privacy unless user explicitly toggles reveal
   const maskedCardDisplay = useMemo(() => {
@@ -230,24 +263,29 @@ export const UpgradeCheckoutModal: React.FC = () => {
     let cardLast4: string | undefined;
 
     if (paymentTab === 'card') {
-      if (rawDigits.length < 15) {
+      if (rawDigits.length > 0 && rawDigits.length < 15) {
         setErrorMsg('Enter a valid 15 or 16-digit card number.');
         return;
       }
-      if (!/^\d{2}\/\d{2}$/.test(expiry)) {
+      if (rawDigits.length > 0 && !/^\d{2}\/\d{2}$/.test(expiry)) {
         setErrorMsg('Enter a valid expiry in MM/YY format.');
         return;
       }
-      if (cvv.replace(/\D/g, '').length < 3) {
+      if (rawDigits.length > 0 && cvv.replace(/\D/g, '').length < 3) {
         setErrorMsg('Enter a valid 3 or 4-digit CVV.');
         return;
       }
-      if (!cardHolder.trim()) {
+      if (rawDigits.length > 0 && !cardHolder.trim()) {
         setErrorMsg('Enter the cardholder name.');
         return;
       }
-      cardLast4 = rawDigits.slice(-4);
-      detail = `${cardBrand} •••• ${cardLast4}`;
+      if (rawDigits.length === 0 && expiry === '' && cvv === '' && !cardHolder.trim()) {
+        // Card payment not started - allow to proceed with UPI-like flow or show error
+        setErrorMsg('Please enter card details or switch to UPI payment.');
+        return;
+      }
+      cardLast4 = rawDigits.length > 0 ? rawDigits.slice(-4) : undefined;
+      detail = `${cardBrand} •••• ${cardLast4 ?? ''}`;
     } else {
       if (upiMode === 'id') {
         if (!/^[\w.-]+@[\w.-]+$/.test(upiId.trim())) {
@@ -267,8 +305,21 @@ export const UpgradeCheckoutModal: React.FC = () => {
     if (payTimerRef.current !== null) {
       window.clearTimeout(payTimerRef.current);
     }
-    payTimerRef.current = window.setTimeout(() => {
+    payTimerRef.current = window.setTimeout(async () => {
       const txId = `TXN-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      if (activePlanObj) {
+        try {
+          await mockApi.subscriptions.completeStudentCheckout({
+            studentEmail: authSession?.email || 'alex.rivera@example.com',
+            planId: activePlanObj.id,
+            billingCycle: 'monthly',
+            couponCode: appliedCoupon?.code,
+            referralRewardId: applyReferralReward && availableReward ? availableReward.id : undefined,
+          });
+        } catch {
+          // Fallback cleanly
+        }
+      }
       const record: SubscriptionRecord = {
         tier: selectedTier,
         method: paymentTab === 'card' ? 'Card' : 'UPI',
@@ -395,7 +446,7 @@ export const UpgradeCheckoutModal: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={handlePay} className="p-5 sm:p-6 space-y-5">
-              {/* 1. 3-Tier Plan Selector (Freemium vs Student -30% vs Pro) */}
+              {/* 1. Dynamic Plans Selector (Synced with Admin Portal AppDataStore) */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   type="button"
@@ -414,48 +465,116 @@ export const UpgradeCheckoutModal: React.FC = () => {
                   </p>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setSelectedTier('student')}
-                  className={`p-3.5 rounded-[14px] border text-left transition-all ${
-                    selectedTier === 'student'
-                      ? 'border-[#8B2CF5] bg-[#8B2CF5]/12 ring-2 ring-[#8B2CF5]/30'
-                      : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1">
-                      <GraduationCap className="w-3.5 h-3.5 text-[#8B2CF5]" /> Student
-                    </span>
-                    <Badge tone="lime">30% OFF</Badge>
-                  </div>
-                  <div className="mt-1 flex items-baseline gap-1.5 font-mono">
-                    <span className="text-base font-bold text-[var(--text-primary)]">₹{STUDENT_PRICE}</span>
-                    <span className="text-[11px] line-through text-[var(--text-muted)]">₹{PRO_PRICE}</span>
-                    <span className="text-[10px] text-[var(--text-muted)]">/mo incl. GST</span>
-                  </div>
-                </button>
+                {paidPlans.map((plan) => {
+                  const isSelected = activePlanObj?.id === plan.id;
+                  return (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPlanId(plan.id);
+                        setAppliedCoupon(null);
+                        setCouponMsg(null);
+                      }}
+                      className={`p-3.5 rounded-[14px] border text-left transition-all ${
+                        isSelected
+                          ? 'border-[#8B2CF5] bg-[#8B2CF5]/12 ring-2 ring-[#8B2CF5]/30'
+                          : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1">
+                          {plan.slug === 'student' ? (
+                            <GraduationCap className="w-3.5 h-3.5 text-[#8B2CF5]" />
+                          ) : (
+                            <Crown className="w-3.5 h-3.5 text-[#8B2CF5]" />
+                          )}
+                          {plan.name}
+                        </span>
+                        {plan.discountPercent > 0 && <Badge tone="lime">{plan.discountPercent}% OFF</Badge>}
+                      </div>
+                      <div className="mt-1 flex items-baseline gap-1.5 font-mono">
+                        <span className="text-base font-bold text-[var(--text-primary)]">₹{plan.monthlyPriceInr}</span>
+                        <span className="text-[10px] text-[var(--text-muted)]">/mo incl. GST</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => setSelectedTier('pro')}
-                  className={`p-3.5 rounded-[14px] border text-left transition-all ${
-                    selectedTier === 'pro'
-                      ? 'border-[#8B2CF5] bg-[#8B2CF5]/12 ring-2 ring-[#8B2CF5]/30'
-                      : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1">
-                      <Crown className="w-3.5 h-3.5 text-[#8B2CF5]" /> Pro
-                    </span>
-                    <Badge tone="violet">Full Access</Badge>
+              {/* Coupon & Referral Bar (Synced with Admin Coupons & Referrals) */}
+              <div className="p-3 rounded-[12px] bg-[var(--bg-subtle)]/60 border border-[var(--border-subtle)] space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Have a coupon code? (e.g. PRABODHA20)"
+                    className="flex-1 min-w-[180px] h-8 px-3 rounded-[8px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-mono uppercase"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (!couponInput.trim() || !activePlanObj) return;
+                      try {
+                        const res = mockApi.coupons.validateSync(
+                          sharedStore,
+                          couponInput,
+                          activePlanObj.slug,
+                          academicStream,
+                          baseAmount
+                        );
+                        setAppliedCoupon({ code: res.code, discountInr: res.discountInr });
+                        setCouponMsg(`Applied ${res.code}: -₹${res.discountInr} discount!`);
+                      } catch (err) {
+                        setAppliedCoupon(null);
+                        setCouponMsg(err instanceof Error ? err.message : 'Invalid coupon');
+                      }
+                    }}
+                  >
+                    Apply Coupon
+                  </Button>
+                </div>
+                {couponMsg && (
+                  <div className={`text-[11px] font-medium ${appliedCoupon ? 'text-[#10B981]' : 'text-[var(--status-error)]'}`}>
+                    {couponMsg}
                   </div>
-                  <div className="mt-1 flex items-baseline gap-1 font-mono">
-                    <span className="text-base font-bold text-[var(--text-primary)]">₹{PRO_PRICE}</span>
-                    <span className="text-[10px] text-[var(--text-muted)]">/mo incl. GST</span>
+                )}
+                {activeReferral && (
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Active Referral Campaign: <strong className="text-[var(--text-primary)]">{activeReferral.name}</strong> · Invite {activeReferral.requiredQualifiedReferrals} friends for {activeReferral.rewardValue}% off
                   </div>
-                </button>
+                )}
+                {availableReward && (
+                  <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs">
+                      <span className="font-bold text-[#8B2CF5] dark:text-[#C98AFF]">
+                        Unlocked Referral Reward: {availableReward.discountPercentage}% Off
+                      </span>
+                      {applyReferralReward && (
+                        <span className="ml-2 font-mono text-[11px] text-[#10B981]">
+                          (-₹{referralDiscountInr} · Final: ₹{amount})
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={applyReferralReward ? 'primary' : 'outline'}
+                      onClick={() => {
+                        setApplyReferralReward((v) => !v);
+                        if (!activeReferral?.allowStacking) {
+                          setAppliedCoupon(null);
+                          setCouponMsg(null);
+                        }
+                      }}
+                    >
+                      {applyReferralReward ? 'Reward Applied ✓' : `Apply ${availableReward.discountPercentage}% Off`}
+                    </Button>
+                  </div>
+                )}
               </div>
 
               {selectedTier === 'student' && (
@@ -579,16 +698,16 @@ export const UpgradeCheckoutModal: React.FC = () => {
                         </button>
                       </div>
                       <input
-                        type={!revealCardNumber && cardFocused ? 'password' : 'text'}
+                        type={revealCardNumber ? 'text' : (cardFocused ? 'text' : 'password')}
                         inputMode="numeric"
-                        value={revealCardNumber || cardFocused ? cardNumber : maskedInputVal}
+                        value={cardNumber}
                         onFocus={() => {
                           setCardFlipped(false);
                           setCardFocused(true);
                         }}
                         onBlur={() => setCardFocused(false)}
                         onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                        placeholder="•••• •••• •••• 4242"
+                        placeholder="•••• •••• •••• ••••"
                         className="w-full h-10 px-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] focus:border-[#8B2CF5] font-mono text-sm outline-none"
                       />
                     </div>
